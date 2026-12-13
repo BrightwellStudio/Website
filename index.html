@@ -232,6 +232,43 @@
     text-decoration: none;
   }
   footer a:hover { text-decoration: underline; }
+
+  .progress { background: var(--section-bg); scroll-margin-top: 5rem; }
+  .status-list {
+    margin: 0.4rem 0 0 1.1rem;
+    color: var(--text);
+  }
+  .status-list li { margin-bottom: 0.45rem; }
+  .hero-note { margin-top: 1rem; }
+  .hero-note a {
+    color: var(--blue);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .hero-note a:hover { text-decoration: underline; }
+  .shots {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+  .shots figure { margin: 0; width: min(100%, 280px); }
+  .shots img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    background: #0a1628;
+  }
+  .shots figcaption {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.55rem;
+  }
   @media (max-width: 640px) {
     .hero h1 { font-size: 2.25rem; }
     nav a { display: none; }
@@ -252,6 +289,7 @@
     </div>
     <nav>
       <a href="#features">Features</a>
+      <a href="#progress">Progress</a>
       <a href="#feedback">Feedback</a>
       <a href="#waitlist">Waitlist</a>
       <a href="#waitlist" class="btn" style="padding: 0.5rem 1.1rem; margin-left: 1.25rem;">Join Waitlist</a>
@@ -265,6 +303,7 @@
     <p class="subtitle">by Brightwell Studio</p>
     <p>Organize your day without the overwhelm. Your all-in-one organizational calendar for appointments, to-dos, study planning, and nutrition tracking.</p>
     <a href="#waitlist" class="btn">Join the Waitlist</a>
+    <p class="hero-note"><a href="#progress">See where development is</a></p>
   </div>
 </section>
 
@@ -272,6 +311,44 @@
   <div class="container">
     <h2>One place for what actually matters</h2>
     <p class="lead">LifeNook brings your calendar, study tools, and nutrition tracking together so you can stay organized without switching between apps.</p>
+  </div>
+</section>
+
+<section id="progress" class="progress">
+  <div class="container">
+    <h2>Where we are</h2>
+    <p class="lead">LifeNook is being built right now. Here is what already works in the app, and what is still ahead. Updated December 13, 2026.</p>
+    <div class="features">
+      <div class="card">
+        <h3>In the app now</h3>
+        <ul class="status-list">
+          <li>Home shows today's appointments and to-dos, plus a positive line to start the day.</li>
+          <li>The calendar has day, week, and month.</li>
+          <li>To-dos check off.</li>
+          <li>Study cards flip so you can review.</li>
+          <li>Water and calories are saved on the phone. No account.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Coming soon</h3>
+        <ul class="status-list">
+          <li>Apple Health, so steps can come from the phone.</li>
+          <li>Scanning a food label, and meal ideas from foods you add.</li>
+          <li>Stickers, achievements, and personal goals.</li>
+          <li>The app icon, then a public launch.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="shots">
+      <figure>
+        <img src="images/home.png" alt="LifeNook home screen with today's counts and a positive line">
+        <figcaption>Home, with the day and a positive line</figcaption>
+      </figure>
+      <figure>
+        <img src="images/calendar.png" alt="LifeNook calendar in month view for December 2026">
+        <figcaption>Calendar month view</figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 
@@ -344,7 +421,7 @@
     <p><strong>Brightwell Studio</strong></p>
     <p>Simple tools that make everyday life a little easier.</p>
     <p>Based in Mississippi</p>
-    <p style="margin-top: 0.75rem;"><a href="#feedback">Share Feedback</a></p>
+    <p style="margin-top: 0.75rem;"><a href="#progress">See progress</a> · <a href="#feedback">Share Feedback</a></p>
   </div>
 </footer>
 
