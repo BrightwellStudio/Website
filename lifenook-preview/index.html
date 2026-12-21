@@ -1,6 +1,7 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://xrwlxvmmufwocebmmpgx.supabase.co;script-src 'sha256-fFwO5VgLUVXAD3yxuxBXY0iw7KRefYMFV0CF3s67Ffw=';style-src 'unsafe-inline';img-src data:;font-src data:;base-uri 'none';form-action 'none'"><title>Private review · Brightwell Studio</title><style>body{background:#f7f6f3;color:#233248;font:17px system-ui}#message{margin:14vh auto;max-width:450px;padding:18px}</style></head><body><div id="message">Open the full invitation link to see this private review. JavaScript is required.</div><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://xrwlxvmmufwocebmmpgx.supabase.co;script-src 'sha256-qYhWxpKUOZZCadV9mp/lRMK+rwC7v3oytxmMYq7HjKs=';style-src 'unsafe-inline';img-src data:;font-src data:;base-uri 'none';form-action 'none'"><title>Private review · Brightwell Studio</title><style>body{background:#f7f6f3;color:#233248;font:17px system-ui}#message{margin:14vh auto;max-width:450px;padding:18px}</style></head><body><div id="message">Open the full invitation link to see this private review. JavaScript is required.</div><script>
 (async()=>{
 const key=location.hash.slice(1), body=document.body;
+addEventListener("hashchange",()=>location.reload());
 const closed=()=>{body.textContent='This review has ended. Thank you for helping Brightwell Studio.'};
 if(Date.now()>=Date.parse('2026-12-28T16:15:00Z'))return closed();
 if(!/^[a-zA-Z0-9_-]{43}$/.test(key))return;
@@ -18,6 +19,7 @@ body.replaceChildren(...doc.body.childNodes);
 setTimeout(closed,remaining);
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const form=document.querySelector('#vote'),btn=form.querySelector('button'),status=document.querySelector('#result');
+document.querySelector("a").onclick=e=>{e.preventDefault();form.scrollIntoView();form.querySelector("select").focus()};
 form.onsubmit=async e=>{
 e.preventDefault();
 if(btn.disabled)return;
