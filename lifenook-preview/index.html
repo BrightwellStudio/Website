@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://xrwlxvmmufwocebmmpgx.supabase.co;script-src 'sha256-fFwO5VgLUVXAD3yxuxBXY0iw7KRefYMFV0CF3s67Ffw=';style-src 'unsafe-inline';img-src data:;font-src data:;base-uri 'none';form-action 'none'"><title>Private review · Brightwell Studio</title><style>body{background:#f7f6f3;color:#233248;font:17px system-ui}#message{margin:14vh auto;max-width:450px;padding:18px}</style></head><body><div id="message">Open the full invitation link to see this private review. JavaScript is required.</div><script>
+(async()=>{
+const key=location.hash.slice(1), body=document.body;
+const closed=()=>{body.textContent='This review has ended. Thank you for helping Brightwell Studio.'};
+if(Date.now()>=Date.parse('2026-12-28T16:15:00Z'))return closed();
+if(!/^[a-zA-Z0-9_-]{43}$/.test(key))return;
+const call=(mode,values={})=>fetch('https://xrwlxvmmufwocebmmpgx.supabase.co/functions/v1/design-dec21',{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,key,...values})});
+document.querySelector('#message').textContent='Opening your review…';
+try{
+const r=await call('view');
+if(r.status===410)return closed();
+if(!r.ok)throw Error();
+const {html,remaining}=await r.json();
+if(remaining<=0)return closed();
+const doc=new DOMParser().parseFromString(html,'text/html');
+document.head.append(...doc.head.querySelectorAll('style'));
+body.replaceChildren(...doc.body.childNodes);
+setTimeout(closed,remaining);
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+const form=document.querySelector('#vote'),btn=form.querySelector('button'),status=document.querySelector('#result');
+form.onsubmit=async e=>{
+e.preventDefault();
+if(btn.disabled)return;
+btn.disabled=true;
+status.textContent='Sending…';
+try{
+const res=await call('vote',Object.fromEntries(new FormData(form)));
+if(res.status===410)return closed();
+if(!res.ok)throw Error();
+status.textContent='Thank you! Your feedback was sent.';
+btn.textContent='Sent';
+}catch{status.textContent='Delivery could not be confirmed. Please try again.';btn.disabled=false}
+};
+}catch{body.textContent='This review could not open. Check the full invitation link and try again.'}
+})();
+</script></body></html>
