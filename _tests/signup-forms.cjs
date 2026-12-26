@@ -133,7 +133,7 @@ async function checkSite(browser, width) {
   assert.ok(await page.locator('a[href="lifenook-preview/"]').count());
   assert.ok(await page.locator('img[src="images/home.png"]').count());
   assert.ok(await page.locator('img[src="images/calendar.png"]').count());
-  assert.ok(await page.locator('img[src="assets/blog/features-implementation-learning-curve.jpg"]').count());
+  assert.ok(await page.locator('img[src="assets/blog/features-implementation-learning-curve-v2.jpg"]').count());
   assert.ok(await page.locator('#about').count());
   assert.ok(await page.getByText('Justin DeGraw is the founder of Brightwell Studio, LLC, based in Southaven, Mississippi.').count());
   assert.ok(await page.locator('#feedback').count());
@@ -164,7 +164,7 @@ async function checkSite(browser, width) {
   await page.goto(home + 'blog/');
   assert.equal(await page.locator('nav a[href="./"]').innerText(), 'Blog');
   assert.ok(await page.getByRole('heading', {name:'Blog'}).count());
-  assert.ok(await page.locator('.featured-post img[src="../assets/blog/features-implementation-learning-curve.jpg"]').count());
+  assert.ok(await page.locator('.featured-post img[src="../assets/blog/features-implementation-learning-curve-v2.jpg"]').count());
   assert.equal(await page.locator('.post-card').count(), 2);
   assert.ok(await page.locator('a[href="features-implementation-and-the-learning-curve/"]').count());
   assert.ok(await page.locator('a[href="building-practical-software-for-small-businesses-and-everyday-life/"]').count());
@@ -187,7 +187,7 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByText('December 26, 2026').count());
   assert.equal(await page.locator('.back-link').innerText(), '← Blog');
   assert.equal(await page.locator('.article-kicker').innerText(), 'BLOG');
-  assert.ok(await page.locator('.article-hero-image img[src="../../assets/blog/features-implementation-learning-curve.jpg"]').count());
+  assert.ok(await page.locator('.article-hero-image img[src="../../assets/blog/features-implementation-learning-curve-v2.jpg"]').count());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   await page.goto(home + 'blog/building-practical-software-for-small-businesses-and-everyday-life/');
