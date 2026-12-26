@@ -133,7 +133,7 @@ async function checkSite(browser, width) {
   assert.ok(await page.locator('a[href="lifenook-preview/"]').count());
   assert.ok(await page.locator('img[src="images/home.png"]').count());
   assert.ok(await page.locator('img[src="images/calendar.png"]').count());
-  assert.ok(await page.locator('img[src="assets/blog/building-practical-software.jpg"]').count());
+  assert.ok(await page.locator('img[src="assets/blog/features-implementation-learning-curve.jpg"]').count());
   assert.ok(await page.locator('#about').count());
   assert.ok(await page.getByText('Justin DeGraw is the founder of Brightwell Studio, LLC, based in Southaven, Mississippi.').count());
   assert.ok(await page.locator('#feedback').count());
@@ -147,10 +147,10 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByText('Development preview with sample data.').count());
   assert.ok(await page.locator('a[href="#business-preview"]').count());
   assert.ok(await page.locator('#business-preview').count());
-  assert.ok(await page.locator('a[href="blog/building-practical-software-for-small-businesses-and-everyday-life/"]').count());
+  assert.ok(await page.locator('a[href="blog/features-implementation-and-the-learning-curve/"]').count());
   assert.equal(await page.locator('nav a[href="blog/"]').innerText(), 'Blog');
   assert.equal(await page.locator('nav a[href="#about"]').innerText(), 'About');
-  assert.ok(await page.getByRole('link', {name:'Read the blog'}).count());
+  assert.equal(await page.getByRole('link', {name:'Read the blog'}).getAttribute('href'), 'blog/features-implementation-and-the-learning-curve/');
   assert.equal(await page.locator('#journal h2').innerText(), 'Blog');
   assert.ok(await page.locator('footer a[href="privacy/"]').count());
   assert.ok(await page.locator('footer a[href="terms/"]').count());
@@ -164,9 +164,30 @@ async function checkSite(browser, width) {
   await page.goto(home + 'blog/');
   assert.equal(await page.locator('nav a[href="./"]').innerText(), 'Blog');
   assert.ok(await page.getByRole('heading', {name:'Blog'}).count());
-  assert.ok(await page.locator('.featured-post img[src="../assets/blog/building-practical-software.jpg"]').count());
-  assert.ok(await page.locator('.post-card').count());
+  assert.ok(await page.locator('.featured-post img[src="../assets/blog/features-implementation-learning-curve.jpg"]').count());
+  assert.equal(await page.locator('.post-card').count(), 2);
+  assert.ok(await page.locator('a[href="features-implementation-and-the-learning-curve/"]').count());
   assert.ok(await page.locator('a[href="building-practical-software-for-small-businesses-and-everyday-life/"]').count());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  await page.goto(home + 'blog/features-implementation-and-the-learning-curve/');
+  const newArticle = await page.locator('.article-body').innerText();
+  for (const snippet of [
+    'When I started Brightwell Studio, the public work began with a simple LifeNook landing page and a waitlist.',
+    'LifeNook features taking shape',
+    'Small-business platform features taking shape',
+    'How the work is being implemented',
+    'What the learning curve has looked like',
+    'The iOS launch target is April 30, 2027, subject to testing and App Store review.',
+    'Those screens are not a released product and not live business records.',
+    'What takes more time than it should?',
+    'To learn more about Brightwell Studio and its work, visit brightwell.studio.'
+  ]) assert.ok(newArticle.includes(snippet), snippet);
+  assert.ok(await page.getByText('Justin DeGraw').count());
+  assert.ok(await page.getByText('December 26, 2026').count());
+  assert.equal(await page.locator('.back-link').innerText(), '← Blog');
+  assert.equal(await page.locator('.article-kicker').innerText(), 'BLOG');
+  assert.ok(await page.locator('.article-hero-image img[src="../../assets/blog/features-implementation-learning-curve.jpg"]').count());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   await page.goto(home + 'blog/building-practical-software-for-small-businesses-and-everyday-life/');
