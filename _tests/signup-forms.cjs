@@ -16,6 +16,9 @@ const mime = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.md': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8'
 };
@@ -128,15 +131,32 @@ async function checkSite(browser, width) {
   assert.ok(await page.locator('a[href="lifenook-preview/"]').count());
   assert.ok(await page.locator('img[src="images/home.png"]').count());
   assert.ok(await page.locator('img[src="images/calendar.png"]').count());
+  assert.ok(await page.locator('img[src="assets/blog/building-practical-software.jpg"]').count());
+  assert.ok(await page.locator('#about').count());
+  assert.ok(await page.getByText('Justin DeGraw is the founder of Brightwell Studio, LLC, based in Southaven, Mississippi.').count());
+  assert.ok(await page.locator('#feedback').count());
+  assert.ok(await page.getByRole('heading', {name:'Early Feedback Partners'}).count());
+  assert.ok(await page.getByRole('heading', {name:'Collaborators & Partnerships'}).count());
+  assert.ok(await page.getByText('Early concept / development preview.').count());
   assert.ok(await page.locator('a[href="blog/building-practical-software-for-small-businesses-and-everyday-life/"]').count());
   assert.equal(await page.locator('nav a[href="blog/"]').innerText(), 'Blog');
+  assert.equal(await page.locator('nav a[href="#about"]').innerText(), 'About');
   assert.ok(await page.getByRole('link', {name:'Read the blog'}).count());
   assert.equal(await page.locator('#journal h2').innerText(), 'Blog');
+  assert.ok(await page.locator('footer a[href="privacy/"]').count());
+  assert.ok(await page.locator('footer a[href="terms/"]').count());
+  assert.ok(await page.locator('footer a[href="https://www.facebook.com/Brightwellstudio/"]').count());
+  assert.ok(await page.locator('footer a[href="https://www.instagram.com/brightwellstudiollc/"]').count());
+  assert.ok(await page.locator('footer a[href="https://www.tiktok.com/@brightwellstudiollc?lang=en"]').count());
+  assert.ok(await page.locator('footer a[href="https://x.com/BrightwellDev"]').count());
+  assert.equal(await page.locator('form').count(), 2);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   await page.goto(home + 'blog/');
   assert.equal(await page.locator('nav a[href="./"]').innerText(), 'Blog');
   assert.ok(await page.getByRole('heading', {name:'Blog'}).count());
+  assert.ok(await page.locator('.featured-post img[src="../assets/blog/building-practical-software.jpg"]').count());
+  assert.ok(await page.locator('.post-card').count());
   assert.ok(await page.locator('a[href="building-practical-software-for-small-businesses-and-everyday-life/"]').count());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
@@ -158,13 +178,26 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByText('December 25, 2026').count());
   assert.equal(await page.locator('.back-link').innerText(), '← Blog');
   assert.equal(await page.locator('.article-kicker').innerText(), 'BLOG');
+  assert.ok(await page.locator('.article-hero-image img[src="../../assets/blog/building-practical-software.jpg"]').count());
   assert.ok(await page.locator('a[href="../"]').count());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  await page.goto(home + 'privacy/');
+  assert.ok(await page.getByRole('heading', {name:'Privacy Policy'}).count());
+  assert.ok(await page.getByText('Effective December 2026').count());
+  assert.ok(await page.getByText('We do not sell personal information.').count());
+  assert.ok(await page.locator('a[href="mailto:justin@brightwell.studio"]').count());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  await page.goto(home + 'terms/');
+  assert.ok(await page.getByRole('heading', {name:'Terms of Use'}).count());
+  assert.ok(await page.getByText('Effective December 2026').count());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   const preview = await page.goto(home + 'lifenook-preview/');
   assert.equal(preview.status(), 200);
   assert.equal(errors.length, 0, errors.join('\n'));
-  console.log('PASS', width, 'homepage, blog, blog post, preview route, overflow, console');
+  console.log('PASS', width, 'homepage, about, blog, legal pages, preview route, overflow, console');
   await page.close();
 }
 
