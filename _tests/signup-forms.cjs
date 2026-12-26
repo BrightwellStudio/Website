@@ -127,7 +127,9 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByText('Technology With Purpose').count());
   assert.ok(await page.getByText('Small Business Management Platform').count());
   assert.ok(await page.getByText('This product is in development. Final features, pricing and public availability have not been announced.').count());
-  assert.ok(await page.locator('a[href="mailto:justin@brightwell.studio"]').count());
+  assert.ok(await page.locator('a[href="mailto:hello@brightwell.studio"]').count());
+  assert.equal(await page.locator('a[href^="mailto:justin@"]').count(), 0);
+  assert.equal((await page.content()).includes(['justin', 'brightwell.studio'].join('@')), false);
   assert.ok(await page.locator('a[href="lifenook-preview/"]').count());
   assert.ok(await page.locator('img[src="images/home.png"]').count());
   assert.ok(await page.locator('img[src="images/calendar.png"]').count());
@@ -186,12 +188,15 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByRole('heading', {name:'Privacy Policy'}).count());
   assert.ok(await page.getByText('Effective December 2026').count());
   assert.ok(await page.getByText('We do not sell personal information.').count());
-  assert.ok(await page.locator('a[href="mailto:justin@brightwell.studio"]').count());
+  assert.ok(await page.locator('a[href="mailto:hello@brightwell.studio"]').count());
+  assert.equal((await page.content()).includes(['justin', 'brightwell.studio'].join('@')), false);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   await page.goto(home + 'terms/');
   assert.ok(await page.getByRole('heading', {name:'Terms of Use'}).count());
   assert.ok(await page.getByText('Effective December 2026').count());
+  assert.ok(await page.locator('a[href="mailto:hello@brightwell.studio"]').count());
+  assert.equal((await page.content()).includes(['justin', 'brightwell.studio'].join('@')), false);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   const preview = await page.goto(home + 'lifenook-preview/');
@@ -201,9 +206,24 @@ async function checkSite(browser, width) {
   await page.close();
 }
 
+function assertNoJustinEmail(dir) {
+  for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+    if (entry.name === '.git' || entry.name === 'node_modules') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      assertNoJustinEmail(full);
+      continue;
+    }
+    if (!/\.(html|css|cjs|js|md|txt|svg|json)$/i.test(entry.name)) continue;
+    const text = fs.readFileSync(full, 'utf8');
+    assert.equal(text.includes(['justin', 'brightwell.studio'].join('@')), false, full);
+  }
+}
+
 (async () => {
   assert.equal(fs.readFileSync(path.join(root, 'CNAME'), 'utf8').trim(), 'brightwell.studio');
   assert.ok(fs.existsSync(path.join(root, 'lifenook-preview', 'index.html')));
+  assertNoJustinEmail(root);
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || undefined
   });
