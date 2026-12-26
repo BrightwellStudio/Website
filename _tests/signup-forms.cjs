@@ -129,10 +129,14 @@ async function checkSite(browser, width) {
   assert.ok(await page.locator('img[src="images/home.png"]').count());
   assert.ok(await page.locator('img[src="images/calendar.png"]').count());
   assert.ok(await page.locator('a[href="blog/building-practical-software-for-small-businesses-and-everyday-life/"]').count());
+  assert.equal(await page.locator('nav a[href="blog/"]').innerText(), 'Blog');
+  assert.ok(await page.getByRole('link', {name:'Read the blog'}).count());
+  assert.equal(await page.locator('#journal h2').innerText(), 'Blog');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   await page.goto(home + 'blog/');
-  assert.ok(await page.getByRole('heading', {name:'Notes from the studio.'}).count());
+  assert.equal(await page.locator('nav a[href="./"]').innerText(), 'Blog');
+  assert.ok(await page.getByRole('heading', {name:'Blog'}).count());
   assert.ok(await page.locator('a[href="building-practical-software-for-small-businesses-and-everyday-life/"]').count());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
@@ -152,13 +156,15 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByText('Justin DeGraw').count());
   assert.ok(await page.getByText('Brightwell Studio, LLC').count());
   assert.ok(await page.getByText('December 25, 2026').count());
+  assert.equal(await page.locator('.back-link').innerText(), '← Blog');
+  assert.equal(await page.locator('.article-kicker').innerText(), 'BLOG');
   assert.ok(await page.locator('a[href="../"]').count());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   const preview = await page.goto(home + 'lifenook-preview/');
   assert.equal(preview.status(), 200);
   assert.equal(errors.length, 0, errors.join('\n'));
-  console.log('PASS', width, 'homepage, journal, blog post, preview route, overflow, console');
+  console.log('PASS', width, 'homepage, blog, blog post, preview route, overflow, console');
   await page.close();
 }
 
