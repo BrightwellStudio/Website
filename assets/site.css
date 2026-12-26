@@ -297,6 +297,25 @@ section { padding: 88px 0; }
   text-transform: uppercase;
 }
 .product-panel p:last-of-type { margin-bottom: 22px; }
+.product-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 14px;
+}
+.product-brand img {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  flex: none;
+}
+.product-brand h3 { margin: 0; }
+.lifenook-wordmark {
+  display: block;
+  width: min(460px, 100%);
+  height: auto;
+  margin: 0 0 16px;
+}
 
 .feature-list {
   display: grid;
@@ -484,6 +503,31 @@ section { padding: 88px 0; }
   color: var(--muted);
   font-size: 14px;
 }
+.platform-shots {
+  display: grid;
+  gap: 22px;
+  margin: 28px 0 8px;
+}
+.platform-shots figure { margin: 0; }
+.platform-shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #f1f5f9;
+}
+.platform-shots figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.platform-shot-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+}
+.platform-swipe-hint { display: none; }
 
 .featured-image {
   display: block;
@@ -709,7 +753,7 @@ input:user-invalid + .field-error { display: block; }
   .hero-grid, .mission-grid, .about-grid, .product-pair, .platform-layout, .journal-feature, .status, .contact-grid, .build-grid, .path-grid, .featured-post, .footer-grid {
     grid-template-columns: 1fr;
   }
-  .preview-grid { grid-template-columns: 1fr 1fr; }
+  .preview-grid, .platform-shot-pair { grid-template-columns: 1fr; }
   .preview-grid figure:last-child { grid-column: 1 / -1; max-width: 380px; width: 100%; justify-self: center; }
 }
 
@@ -723,7 +767,10 @@ input:user-invalid + .field-error { display: block; }
   section { padding: 56px 0; }
   h1 { font-size: 42px; }
   .lead, .mission p, .section-head p { font-size: 18px; }
-  .feature-list, .preview-grid, .shot-row, .platform-panels, .post-grid { grid-template-columns: 1fr; }
+  .feature-list, .preview-grid, .shot-row, .platform-panels, .platform-shot-pair, .post-grid { grid-template-columns: 1fr; }
+  .platform-shots figure { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .platform-shots img { width: 760px; max-width: none; }
+  .platform-swipe-hint { display: block; }
   .platform-tabs { grid-template-columns: 1fr 1fr; }
   .article-hero-image { width: calc(100% - 32px); }
   .studio-social { grid-template-columns: 1fr 1fr; }

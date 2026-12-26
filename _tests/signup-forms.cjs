@@ -139,7 +139,14 @@ async function checkSite(browser, width) {
   assert.ok(await page.locator('#feedback').count());
   assert.ok(await page.getByRole('heading', {name:'Early Feedback Partners'}).count());
   assert.ok(await page.getByRole('heading', {name:'Collaborators & Partnerships'}).count());
-  assert.ok(await page.getByText('Early concept / development preview.').count());
+  assert.ok(await page.locator('img[src="assets/lifenook/icon.png"]').count());
+  assert.ok(await page.locator('img[src="assets/lifenook/wordmark.png"]').count());
+  assert.ok(await page.locator('img[src="assets/business/overview.jpg"]').count());
+  assert.ok(await page.locator('img[src="assets/business/inventory.jpg"]').count());
+  assert.ok(await page.locator('img[src="assets/business/reports.jpg"]').count());
+  assert.ok(await page.getByText('Development preview with sample data.').count());
+  assert.ok(await page.locator('a[href="#business-preview"]').count());
+  assert.ok(await page.locator('#business-preview').count());
   assert.ok(await page.locator('a[href="blog/building-practical-software-for-small-businesses-and-everyday-life/"]').count());
   assert.equal(await page.locator('nav a[href="blog/"]').innerText(), 'Blog');
   assert.equal(await page.locator('nav a[href="#about"]').innerText(), 'About');
