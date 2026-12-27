@@ -991,3 +991,51 @@ input:not(.app-preview input) { background: var(--input-bg); color: var(--ink); 
 .business a.text-link:hover { color: var(--gold); }
 .site-footer a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 @media (min-width:721px) { .product-signup .form-card, .product-signup .form-result:target { scroll-margin-top: 12px; } }
+
+/* Release-safe responsive navigation and readable product links. */
+.hero-grid > *, .hero-path > div { min-width: 0; }
+.hero-path { overflow-wrap: anywhere; }
+.hero-path:focus-visible, .product-jumps a:focus-visible, .latest-link:focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 3px;
+}
+.latest-link strong { display: block; line-height: 1.4; margin-top: 4px; }
+.product-jumps a { justify-content: space-between; }
+.product-signup .form-card, .product-signup .form-result:target, #feedback {
+  scroll-margin-top: 12px;
+}
+@media (max-width: 1000px) {
+  /* A wrapping sticky header cannot reliably reserve its height in iOS webviews. */
+  .site-header { position: static; }
+  html { scroll-padding-top: 12px; }
+}
+@media (max-width: 720px) {
+  .nav { padding: 12px 0; gap: 8px; }
+  .nav-links { gap: 4px 8px; }
+  .nav-links a.updates-link { justify-content: flex-start; }
+  .hero { padding: 30px 0 32px; }
+  .hero .lead { line-height: 1.5; }
+  .hero-grid { gap: 20px; }
+  .hero-path { padding: 14px; }
+  .hero-paths { gap: 12px; }
+  .products-intro { padding: 32px 0 12px; }
+  .product-feature-section { padding: 28px 0 36px; }
+  .product-jumps { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .product-jumps a { padding: 10px 14px; }
+  .product-brand img { flex-shrink: 0; }
+  .product-brand h2 { overflow-wrap: anywhere; }
+}
+
+/* Small-screen reading, input and footer polish across public routes. */
+.legal-page a, .article-body a, .form-result a { overflow-wrap: anywhere; }
+.studio-social a { min-height: 44px; }
+.site-footer p { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .blog-hero, .legal-page { padding-top: 32px; }
+  .article-body { padding-top: 18px; }
+  .article-body h2 { margin-top: 32px; }
+  .product-highlights li { padding: 12px 0; }
+}
+@media (max-width: 360px) {
+  .studio-social { grid-template-columns: 1fr; }
+  .hero .actions { display: grid; grid-template-columns: 1fr; }
+}
