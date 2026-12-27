@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const origin = 'https://brightwell.studio/';
 const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/', 'privacy/', 'terms/'];
-const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
+const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 const styles = new Set();
 const sourceCss = fs.readFileSync(path.join(root,'assets/site.css'));
 for (const page of pages) {
@@ -25,6 +25,10 @@ for (const page of pages) {
 }
 assert.equal(styles.size,1,'All public pages reference the same immutable stylesheet');
 console.log('PASS: seven public pages reference a matching fingerprinted stylesheet');
+for(const code of [401,403,429]) {
+  assert.throws(()=>assertPublicResponse({status:()=>code},origin,'Mock public response'),e=>e.message.includes('access denied (HTTP '+code+')'));
+}
+console.log('PASS: access denials are blocking failures');
 if (process.argv.includes('--static-only')) process.exit(0);
 const { chromium, webkit } = require('playwright-core');
 const stylesheet = [...styles][0];
@@ -62,45 +66,70 @@ function verifySitemapContents(xml) {
   const found = [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m=>m[1]).sort();
   assert.deepEqual(found,pages.map(route=>origin+route).sort(),'Sitemap contains exactly the expected public URLs');
 }
-async function waitForDeployment() {
-  // Check that the live routes point at the new immutable stylesheet. HTML delivery
-  // may alter serialization without changing the DOM; assert the actual rendered DOM below.
-  // Finite retries; public, same-origin GETs, never a submission endpoint.
-  const urls = [...pages, 'sitemap.xml', 'robots.txt', stylesheet.slice(1)];
-  const deadline = Date.now()+3*60*1000;
-  do {
-    const results=await Promise.all(urls.map(async route=>{
-      try {
-        const r=await fetch(origin+route,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(10000)});
-        if(!r.ok) return (route||'home')+': HTTP '+r.status;
-        const raw=Buffer.from(await r.arrayBuffer());
-        if(route===''||route.endsWith('/')) {
-          if (!raw.toString('utf8').includes(stylesheet.split('/').pop())) return (route||'home')+': stylesheet fingerprint not present';
-        } else if(route==='sitemap.xml') {
-          try { verifySitemapContents(raw.toString('utf8')); } catch { return route+': unexpected URL list'; }
-        } else if(!raw.equals(fs.readFileSync(path.join(root,route)))) return route+': byte mismatch';
-        return null;
-      } catch(e) { return (route||'home')+': '+e.name; }
-    }));
-    const pending=results.filter(r=>r!==null);
-    if(!pending.length) { console.log('PASS: live pages reference the release stylesheet, sitemap URLs match, robots and CSS bytes match'); return; }
-    console.log('Waiting for Pages to serve release:',pending.join(', '));
-    await new Promise(resolve=>setTimeout(resolve,15000));
-  } while(Date.now()<deadline);
-  throw new Error('Pages did not serve the checked-out release within three minutes');
+function assertPublicResponse(response, url, stage) {
+  assert.ok(response,stage+': no browser response for '+url);
+  const code=response.status();
+  if ([401,403,429].includes(code)) {
+    throw new Error(stage+': access denied (HTTP '+code+') for '+url+'; stopping live verification. No retry or access-control workaround.');
+  }
+  assert.equal(code,200,stage+': HTTP '+code+' for '+url);
 }
-async function verifyLiveAssets(page) {
+async function waitForDeployment(browser) {
+  // A release check belongs in the ordinary browser used by the visual QA,
+  // not an independent HTTP client. Wait only for deployment propagation.
+  // Never retry an access denial.
+  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+  const deadline=Date.now()+3*60*1000;
+  try {
+    await guardLive(page);
+    do {
+      const r=await page.goto(origin,{timeout:20000});
+      assert.ok(r,'No browser response from the homepage');
+      const code=r.status();
+      if ([401,403,429].includes(code)) assertPublicResponse(r,origin,'Deployment readiness');
+      if (code===200) {
+        assert.equal(page.url(),origin,'Deployment readiness: homepage URL');
+        const link=page.locator('link[rel="stylesheet"]');
+        const css=await link.count()===1?await link.getAttribute('href'):null;
+        if (css && new URL(css,origin).href===new URL(stylesheet,origin).href) {
+          console.log('PASS: browser reached the released homepage and stylesheet fingerprint');
+          return;
+        }
+        console.log('Waiting for Pages propagation: homepage still references an earlier stylesheet');
+      } else if ([404,502,503,504].includes(code)) {
+        console.log('Waiting for Pages propagation: HTTP '+code);
+      } else assertPublicResponse(r,origin,'Deployment readiness');
+      if (Date.now()+15000>deadline) break;
+      await new Promise(resolve=>setTimeout(resolve,15000));
+    } while(Date.now()<deadline);
+    throw new Error('Pages did not serve the expected stylesheet fingerprint within three minutes');
+  } finally { await page.close(); }
+}
+async function verifyDeniedDeploymentStops() {
+  let requests=0, closed=false;
+  const mockBrowser={newPage:async()=>({
+    route:async()=>{},
+    goto:async()=>{requests++;return {status:()=>403};},
+    close:async()=>{closed=true;}
+  })};
+  await assert.rejects(()=>waitForDeployment(mockBrowser),/access denied \(HTTP 403\)/);
+  assert.equal(requests,1,'Access denial must not be retried');
+  assert.ok(closed,'Denied browser page must be closed');
+  console.log('PASS: mocked deployment 403 stopped after one navigation');
+}
+async function verifyPublicAssets(page) {
+  // Browser navigations use the same read-only route guard as the HTML checks.
+  // Use the browser's actual response, not an independent API request.
   for(const file of ['sitemap.xml','robots.txt']) {
-    const r=await page.request.get(origin+file,{maxRedirects:0});
-    assert.equal(r.status(),200,file+' live status');
+    const url=origin+file;
+    const r=await page.goto(url);
+    assertPublicResponse(r,url,'Public SEO file');
+    assert.equal(page.url(),url,'Exact public SEO file URL');
     if(file==='sitemap.xml') verifySitemapContents(await r.text());
     else assert.deepEqual(await r.body(),fs.readFileSync(path.join(root,file)),file+' exact deployed bytes');
   }
-  const r=await page.request.get(origin+stylesheet.slice(1),{maxRedirects:0});
-  assert.equal(r.status(),200,'Live versioned CSS status');
-  assert.deepEqual(await r.body(),sourceCss,'Live stylesheet exact bytes');
+  console.log('PASS:',live?'LIVE':'LOCAL','browser delivered the expected sitemap URL set and robots bytes');
 }
-
 async function serveLocal(page) {
   await page.route('**/*', async route => {
     if (route.request().method() !== 'GET') return route.abort();
@@ -113,9 +142,19 @@ async function serveLocal(page) {
 }
 
 async function assertPage(page, route) {
-  const response=await page.goto(origin+route);
-  assert.equal(response.status(),200);
-  await page.evaluate(()=>document.fonts.ready.then(()=>true));
+  // Observe the actual stylesheet response during navigation; do not fetch it a
+  // second time with page.request or Node. Browser context routing disables cache.
+  let cssResponse;
+  const cssURL=new URL(stylesheet,origin).href;
+  const onResponse=response=>{ if(response.url()===cssURL) cssResponse=response; };
+  page.on('response',onResponse);
+  try {
+    const response=await page.goto(origin+route);
+    assertPublicResponse(response,origin+route,'Public page');
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
+    assertPublicResponse(cssResponse,cssURL,'Stylesheet for '+(route||'home'));
+    assert.deepEqual(await cssResponse.body(),sourceCss,route+': actual browser stylesheet bytes match the release');
+  } finally { page.off('response',onResponse); }
   assert.equal(new URL(page.url()).href,origin+route,route+' canonical navigation');
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),origin+route);
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),origin+route);
@@ -173,7 +212,7 @@ async function check(browser, width) {
   page.on('pageerror',e=>errors.push(String(e)));
   try {
     if(live) await guardLive(page); else await serveLocal(page);
-    if(live && width===390) await verifyLiveAssets(page);
+    if(width===390) await verifyPublicAssets(page);
     await assertPage(page,'');
     await capture(page,browser,width,'');
     assert.equal(await page.locator('#lifenook #waitlist form').getAttribute('action'),'https://submit-form.com/0HOfEXgFt');
@@ -234,10 +273,14 @@ async function check(browser, width) {
   } finally { await page.close(); }
 }
 (async()=>{
-  if(live && process.argv.includes('--wait-for-deployment')) await waitForDeployment();
+  if(!live) await verifyDeniedDeploymentStops();
+  let waitForRelease=live && process.argv.includes('--wait-for-deployment');
   for(const type of (process.env.BROWSER==='chromium'?[chromium]:process.env.BROWSER==='webkit'?[webkit]:[chromium,webkit])){
     const browser=await type.launch(type===chromium&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
-    try { for(const width of [320,375,390,430,768,1024,1440]) await check(browser,width); }
+    try {
+      if(waitForRelease) { await waitForDeployment(browser); waitForRelease=false; }
+      for(const width of [320,375,390,430,768,1024,1440]) await check(browser,width);
+    }
     finally { await browser.close(); }
   }
 })().catch(e=>{console.error(e);process.exitCode=1});

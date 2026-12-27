@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
       - name: Check canonical URLs and sitemap
         run: node _tests/seo.cjs
       - name: Verify the stylesheet content fingerprint
@@ -39,6 +41,26 @@ jobs:
         env:
           QA_SCREENSHOT_DIR: qa-screenshots
         run: node _tests/visual-layout.cjs
+      - name: Determine whether this QA-only PR can test current production
+        id: live_scope
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          # GitHub checks out the PR merge commit; its first parent is the base.
+          # Only run the production suite when every non-QA public file is unchanged.
+          set +e
+          git diff --quiet HEAD^1 HEAD -- . ':(exclude)README.md' ':(exclude)_tests/**' ':(exclude).github/workflows/website-browser-qa.yml'
+          result=$?
+          set -e
+          case "$result" in
+            0) echo "eligible=true" >> "$GITHUB_OUTPUT" ;;
+            1) echo "eligible=false" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$result" ;;
+          esac
+      - name: Verify current production before merging QA-only changes
+        if: ${{ steps.live_scope.outputs.eligible == 'true' }}
+        env:
+          QA_SCREENSHOT_DIR: qa-live-screenshots
+        run: node _tests/visual-layout.cjs --live
       - name: Read-only deployed website verification
         if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.live_site) }}
         env:
@@ -50,5 +72,13 @@ jobs:
         with:
           name: website-visual-review
           path: qa-screenshots/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Save current-production QA screenshots
+        if: ${{ always() && steps.live_scope.outputs.eligible == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: website-live-visual-review
+          path: qa-live-screenshots/
           if-no-files-found: warn
           retention-days: 7
