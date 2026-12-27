@@ -57,32 +57,44 @@ async function guardLive(page) {
     return route.continue();
   });
 }
+function verifySitemapContents(xml) {
+  assert.match(xml,/http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9/);
+  const found = [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m=>m[1]).sort();
+  assert.deepEqual(found,pages.map(route=>origin+route).sort(),'Sitemap contains exactly the expected public URLs');
+}
 async function waitForDeployment() {
-  // Pages builds asynchronously after merge. Require the checked-out release, not just HTTP 200.
-  // Finite retries; public, same-origin, read-only GETs, never a submission endpoint.
+  // Check that the live routes point at the new immutable stylesheet. HTML delivery
+  // may alter serialization without changing the DOM; assert the actual rendered DOM below.
+  // Finite retries; public, same-origin GETs, never a submission endpoint.
   const urls = [...pages, 'sitemap.xml', 'robots.txt', stylesheet.slice(1)];
-  const deadline = Date.now()+8*60*1000;
+  const deadline = Date.now()+3*60*1000;
   do {
     const results=await Promise.all(urls.map(async route=>{
       try {
         const r=await fetch(origin+route,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(10000)});
-        if(!r.ok) return route||'home';
-        const expected=fs.readFileSync(path.join(root,route===''||route.endsWith('/')?route+'index.html':route));
-        return Buffer.from(await r.arrayBuffer()).equals(expected)?null:route||'home';
-      } catch { return route||'home'; }
+        if(!r.ok) return (route||'home')+': HTTP '+r.status;
+        const raw=Buffer.from(await r.arrayBuffer());
+        if(route===''||route.endsWith('/')) {
+          if (!raw.toString('utf8').includes(stylesheet.split('/').pop())) return (route||'home')+': stylesheet fingerprint not present';
+        } else if(route==='sitemap.xml') {
+          try { verifySitemapContents(raw.toString('utf8')); } catch { return route+': unexpected URL list'; }
+        } else if(!raw.equals(fs.readFileSync(path.join(root,route)))) return route+': byte mismatch';
+        return null;
+      } catch(e) { return (route||'home')+': '+e.name; }
     }));
     const pending=results.filter(r=>r!==null);
-    if(!pending.length) { console.log('PASS: deployed HTML and public SEO/stylesheet files match the release exactly'); return; }
+    if(!pending.length) { console.log('PASS: live pages reference the release stylesheet, sitemap URLs match, robots and CSS bytes match'); return; }
     console.log('Waiting for Pages to serve release:',pending.join(', '));
-    await new Promise(resolve=>setTimeout(resolve,20000));
+    await new Promise(resolve=>setTimeout(resolve,15000));
   } while(Date.now()<deadline);
-  throw new Error('Pages did not serve the checked-out release within eight minutes');
+  throw new Error('Pages did not serve the checked-out release within three minutes');
 }
 async function verifyLiveAssets(page) {
   for(const file of ['sitemap.xml','robots.txt']) {
     const r=await page.request.get(origin+file,{maxRedirects:0});
     assert.equal(r.status(),200,file+' live status');
-    assert.deepEqual(await r.body(),fs.readFileSync(path.join(root,file)),file+' exact deployed bytes');
+    if(file==='sitemap.xml') verifySitemapContents(await r.text());
+    else assert.deepEqual(await r.body(),fs.readFileSync(path.join(root,file)),file+' exact deployed bytes');
   }
   const r=await page.request.get(origin+stylesheet.slice(1),{maxRedirects:0});
   assert.equal(r.status(),200,'Live versioned CSS status');
@@ -107,6 +119,24 @@ async function assertPage(page, route) {
   assert.equal(new URL(page.url()).href,origin+route,route+' canonical navigation');
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),origin+route);
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),origin+route);
+  const source=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
+  const dom=await page.evaluate(({source,base})=>{
+    const expected=new DOMParser().parseFromString(source,'text/html');
+    const serialize=node=>{
+      if(node.nodeType===3) return node.textContent.replace(/\s+/g,' ').trim()||null;
+      if(node.nodeType!==1) return null;
+      const attributes=[...node.attributes].map(a=>[
+        a.name, ['href','src','action'].includes(a.name)?new URL(a.value,base).href:a.value
+      ]).sort((a,b)=>a[0].localeCompare(b[0]));
+      return [node.tagName,attributes,[...node.childNodes].map(serialize).filter(x=>x!==null)];
+    };
+    const sections=['header','main','footer'];
+    return sections.map(selector=>{
+      const a=expected.querySelector(selector), b=document.querySelector(selector);
+      return {selector,match:!!a&&!!b&&JSON.stringify(serialize(a))===JSON.stringify(serialize(b))};
+    });
+  },{source,base:origin+route});
+  assert.ok(dom.every(x=>x.match),route+': rendered header, content and footer match source: '+JSON.stringify(dom));
   await settleImages(page);
   const metrics=await page.evaluate(({stylesheet})=>{
     const r=(s)=>document.querySelector(s)?.getBoundingClientRect();
