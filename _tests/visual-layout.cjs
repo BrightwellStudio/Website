@@ -1,0 +1,213 @@
+// Run with playwright-core and installed Chromium/WebKit. Default: fully isolated. --live: same-origin GET/HEAD only.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const root = path.resolve(__dirname, '..');
+const origin = 'https://brightwell.studio/';
+const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/', 'privacy/', 'terms/'];
+const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
+const styles = new Set();
+const sourceCss = fs.readFileSync(path.join(root,'assets/site.css'));
+for (const page of pages) {
+  const html = fs.readFileSync(path.join(root,page,'index.html'),'utf8');
+  const match = html.match(/<link rel="stylesheet" href="([^"]+)">/);
+  assert.ok(match, page+' stylesheet link');
+  const url = new URL(match[1],origin+page);
+  assert.equal(url.origin, new URL(origin).origin);
+  assert.match(url.pathname,/^\/assets\/site\.[0-9a-f]{12}\.css$/);
+  const file = path.join(root,url.pathname);
+  const versionedCss = fs.readFileSync(file);
+  assert.deepEqual(versionedCss,sourceCss,page+' versioned CSS matches the editable source');
+  const hash = crypto.createHash('sha256').update(versionedCss).digest('hex').slice(0,12);
+  assert.equal(url.pathname,'/assets/site.'+hash+'.css',page+' CSS cache fingerprint');
+  styles.add(url.pathname);
+}
+assert.equal(styles.size,1,'All public pages reference the same immutable stylesheet');
+console.log('PASS: seven public pages reference a matching fingerprinted stylesheet');
+if (process.argv.includes('--static-only')) process.exit(0);
+const { chromium, webkit } = require('playwright-core');
+const stylesheet = [...styles][0];
+const live = process.argv.includes('--live');
+const evidence = process.env.QA_SCREENSHOT_DIR;
+if (evidence) fs.mkdirSync(evidence, {recursive:true});
+const routeName = route => route ? route.replace(/\/$/,'').replaceAll('/','--') : 'home';
+async function settleImages(page) {
+  for (const img of await page.locator('main img').all()) await img.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>[...document.querySelectorAll('main img')].every(i=>i.complete&&i.naturalWidth>0));
+  await page.evaluate(async()=>{
+    await Promise.all([...document.querySelectorAll('main img')].map(img=>img.decode()));
+    window.scrollTo(0,0);
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
+}
+const shouldCapture = (browser,width) => evidence && ((browser.browserType().name()==='webkit' && width===390) || (browser.browserType().name()==='chromium' && width===1440));
+async function capture(page,browser,width,route) {
+  if(!shouldCapture(browser,width)) return;
+  const prefix = path.join(evidence,browser.browserType().name()+'-'+width+'-'+routeName(route));
+  // Force lazy images to load by putting each into the viewport, then return to the top.
+  await settleImages(page);
+  await page.screenshot({path:prefix+'.png',fullPage:true,animations:'disabled'});
+}
+async function guardLive(page) {
+  // Do not permit requests to any lead endpoint, any third party, or any write method.
+  await page.route('**/*', async route => {
+    const req=route.request();
+    if(!['GET','HEAD'].includes(req.method()) || new URL(req.url()).origin!==new URL(origin).origin) return route.abort();
+    return route.continue();
+  });
+}
+async function waitForDeployment() {
+  // Pages builds asynchronously after merge. Require the checked-out release, not just HTTP 200.
+  // Finite retries; public, same-origin, read-only GETs, never a submission endpoint.
+  const urls = [...pages, 'sitemap.xml', 'robots.txt', stylesheet.slice(1)];
+  const deadline = Date.now()+8*60*1000;
+  do {
+    const results=await Promise.all(urls.map(async route=>{
+      try {
+        const r=await fetch(origin+route,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(10000)});
+        if(!r.ok) return route||'home';
+        const expected=fs.readFileSync(path.join(root,route===''||route.endsWith('/')?route+'index.html':route));
+        return Buffer.from(await r.arrayBuffer()).equals(expected)?null:route||'home';
+      } catch { return route||'home'; }
+    }));
+    const pending=results.filter(r=>r!==null);
+    if(!pending.length) { console.log('PASS: deployed HTML and public SEO/stylesheet files match the release exactly'); return; }
+    console.log('Waiting for Pages to serve release:',pending.join(', '));
+    await new Promise(resolve=>setTimeout(resolve,20000));
+  } while(Date.now()<deadline);
+  throw new Error('Pages did not serve the checked-out release within eight minutes');
+}
+async function verifyLiveAssets(page) {
+  for(const file of ['sitemap.xml','robots.txt']) {
+    const r=await page.request.get(origin+file,{maxRedirects:0});
+    assert.equal(r.status(),200,file+' live status');
+    assert.deepEqual(await r.body(),fs.readFileSync(path.join(root,file)),file+' exact deployed bytes');
+  }
+  const r=await page.request.get(origin+stylesheet.slice(1),{maxRedirects:0});
+  assert.equal(r.status(),200,'Live versioned CSS status');
+  assert.deepEqual(await r.body(),sourceCss,'Live stylesheet exact bytes');
+}
+
+async function serveLocal(page) {
+  await page.route('**/*', async route => {
+    if (route.request().method() !== 'GET') return route.abort();
+    const url = new URL(route.request().url());
+    if (url.origin !== new URL(origin).origin) return route.abort();
+    const file = path.resolve(root,'.'+decodeURIComponent(url.pathname)+(url.pathname.endsWith('/')?'index.html':''));
+    if (!file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return route.abort();
+    return route.fulfill({path:file,contentType:mime[path.extname(file)]||'application/octet-stream'});
+  });
+}
+
+async function assertPage(page, route) {
+  const response=await page.goto(origin+route);
+  assert.equal(response.status(),200);
+  await page.evaluate(()=>document.fonts.ready.then(()=>true));
+  assert.equal(new URL(page.url()).href,origin+route,route+' canonical navigation');
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),origin+route);
+  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),origin+route);
+  await settleImages(page);
+  const metrics=await page.evaluate(({stylesheet})=>{
+    const r=(s)=>document.querySelector(s)?.getBoundingClientRect();
+    return {width:innerWidth,scroll:document.documentElement.scrollWidth,
+      css:[...document.styleSheets].some(sheet=>new URL(sheet.href).pathname===stylesheet && [...sheet.cssRules].some(rule=>rule.selectorText==='.hero-path')),
+      nav:[...document.querySelectorAll('.nav-links a')].map(a=>({x:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right,height:a.getBoundingClientRect().height})),
+      footer:[...document.querySelectorAll('.footer-grid > p:nth-child(2) a')].map(a=>a.getBoundingClientRect().height),
+      header:getComputedStyle(document.querySelector('.site-header')).position,
+      headerBottom:r('.site-header').bottom, headingTop:r('h1').top};
+  },{stylesheet});
+  assert.ok(metrics.css,route+': stylesheet loaded with actual component rules');
+  assert.ok(metrics.scroll<=metrics.width,route+': no horizontal overflow');
+  assert.ok(metrics.nav.every(n=>n.x>=0 && n.right<=metrics.width+1),route+': nav stays on screen');
+  if(metrics.width<=720) assert.ok(metrics.nav.every(n=>n.height>=44),route+': 44px touch targets');
+  if(metrics.width<=720) assert.ok(metrics.footer.every(h=>h>=44),route+': footer touch targets');
+  if(metrics.width<=1000) assert.equal(metrics.header,'static');
+  assert.ok(metrics.headingTop>=metrics.headerBottom,route+': first heading not obscured');
+}
+async function checkAnchor(page, href) {
+  await page.locator('a[href="'+href+'"]').first().click();
+  const id=new URL(page.url()).hash.slice(1);
+  assert.ok(id,href+' anchor present');
+  const metrics=await page.evaluate(id=>{
+    const target=document.getElementById(id), header=document.querySelector('.site-header');
+    const headerBottom=getComputedStyle(header).position==='sticky'?header.getBoundingClientRect().bottom:0;
+    const focus=target.querySelector('h1,h2,h3')||target;
+    return {top:focus.getBoundingClientRect().top,headerBottom,height:innerHeight};
+  },id);
+  assert.ok(metrics.top>=metrics.headerBottom-1 && metrics.top<metrics.height,href+': target heading visible instead of under header');
+}
+async function check(browser, width) {
+  const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce',hasTouch:width<=720,isMobile:width<=720});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  try {
+    if(live) await guardLive(page); else await serveLocal(page);
+    if(live && width===390) await verifyLiveAssets(page);
+    await assertPage(page,'');
+    await capture(page,browser,width,'');
+    assert.equal(await page.locator('#lifenook #waitlist form').getAttribute('action'),'https://submit-form.com/0HOfEXgFt');
+    assert.equal(await page.locator('#business #business-interest form').getAttribute('action'),'https://submit-form.com/5HnhtAlyw');
+    assert.equal(await page.locator('#contact form').count(),0);
+    assert.equal(await page.locator('nav a.button').count(),1);
+    const data=await page.evaluate(()=>{
+      const css=(selector)=>getComputedStyle(document.querySelector(selector));
+      const rect=(el)=>el.getBoundingClientRect();
+      const cards=[...document.querySelectorAll('.hero-path, .latest-link')];
+      const jumps=[...document.querySelectorAll('.product-jumps a')];
+      return {
+        grid:css('.hero-paths').display,
+        card:css('.hero-path').display,
+        cardDecoration:css('.hero-path').textDecorationLine,
+        title:css('.hero-path strong').display,
+        desc:css('.hero-path div > span:not(.path-category)').display,
+        cardGap:rect(cards[1]).top-rect(cards[0]).bottom,
+        updateGap:rect(cards[2]).top-rect(cards[1]).bottom,
+        jumpDisplay:css('.product-jumps').display,
+        jumps:jumps.map(e=>({height:rect(e).height,x:rect(e).left,right:rect(e).right,top:rect(e).top,bottom:rect(e).bottom,decoration:getComputedStyle(e).textDecorationLine})),
+        sectionGap:rect(document.querySelector('#lifenook .eyebrow')).top-rect(document.querySelector('.product-jumps')).bottom
+      };
+    });
+    assert.equal(data.grid,'grid');
+    assert.equal(data.card,'grid');
+    assert.equal(data.cardDecoration,'none');
+    assert.equal(data.title,'block');
+    assert.equal(data.desc,'block');
+    assert.ok(data.cardGap>=10 && data.updateGap>=10,'Cards separated');
+    assert.ok(['grid','flex'].includes(data.jumpDisplay));
+    assert.ok(data.jumps.every(j=>j.height>=44&&j.decoration==='none'),'Distinct touch targets');
+    if(width<=720) {
+      assert.ok(data.jumps[1].top-data.jumps[0].bottom>=8,'Mobile product links are separated');
+      assert.ok(data.sectionGap<=100,'No excessive gap before product section');
+    }
+    await checkAnchor(page,'#products');
+    await checkAnchor(page,'#lifenook');
+    await checkAnchor(page,'#business');
+    await page.goto(origin);
+    await checkAnchor(page,'#contact');
+    await assertPage(page,'development/');
+    await capture(page,browser,width,'development/');
+    assert.equal(await page.locator('.android-gallery').evaluate(e=>getComputedStyle(e).display),'grid');
+    assert.equal(await page.locator('.business-gallery').evaluate(e=>getComputedStyle(e).display),'grid');
+    await checkAnchor(page,'#lifenook-updates');
+    await checkAnchor(page,'#business-updates');
+    await page.locator('#lifenook-updates a.button').click();
+    assert.equal(new URL(page.url()).hash,'#waitlist');
+    assert.ok(await page.locator('#waitlist form').count());
+    await assertPage(page,'development/');
+    await page.locator('#business-updates a.button').click();
+    assert.equal(new URL(page.url()).hash,'#business-interest');
+    assert.ok(await page.locator('#business-interest form').count());
+    for(const route of pages.slice(2)) { await assertPage(page,route); await capture(page,browser,width,route); }
+    assert.deepEqual(errors,[],'No page runtime errors');
+    console.log('PASS:',live?'LIVE':'LOCAL',browser.browserType().name(),width,'all public routes, actual CSS, touch targets, cards, gallery and anchor clearance');
+  } finally { await page.close(); }
+}
+(async()=>{
+  if(live && process.argv.includes('--wait-for-deployment')) await waitForDeployment();
+  for(const type of (process.env.BROWSER==='chromium'?[chromium]:process.env.BROWSER==='webkit'?[webkit]:[chromium,webkit])){
+    const browser=await type.launch(type===chromium&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
+    try { for(const width of [320,375,390,430,768,1024,1440]) await check(browser,width); }
+    finally { await browser.close(); }
+  }
+})().catch(e=>{console.error(e);process.exitCode=1});
