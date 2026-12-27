@@ -1,0 +1,34 @@
+// No browser, network requests, or credentials required.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const origin = 'https://brightwell.studio/';
+const routes = [
+  '', 'development/', 'blog/',
+  'blog/building-practical-software-for-small-businesses-and-everyday-life/',
+  'blog/features-implementation-and-the-learning-curve/',
+  'privacy/', 'terms/'
+];
+const expected = routes.map(route => origin + route).sort();
+for (const route of routes) {
+  const source = fs.readFileSync(path.join(root, route, 'index.html'), 'utf8');
+  const head = source.slice(0, source.indexOf('</head>'));
+  const canon = [...head.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"\s*\/?\s*>/gi)];
+  assert.equal(canon.length, 1, route + ': one canonical declaration');
+  assert.equal(canon[0][1], origin + route, route + ': canonical exact match');
+  const social = [...head.matchAll(/<meta\s+property="og:url"\s+content="([^"]+)"\s*\/?\s*>/gi)];
+  assert.equal(social.length, 1, route + ': one social URL');
+  assert.equal(social[0][1], origin + route, route + ': consistent social URL');
+}
+const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+assert.ok(sitemap.includes('http://www.sitemaps.org/schemas/sitemap/0.9'));
+const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]).sort();
+assert.deepEqual(sitemapUrls, expected, 'Sitemap contains exactly the public canonical pages');
+const robots = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
+assert.match(robots, /^User-agent: \*\nAllow: \/\n/m);
+assert.match(robots, /^Sitemap: https:\/\/brightwell\.studio\/sitemap\.xml$/m);
+const privatePage = fs.readFileSync(path.join(root, 'lifenook-preview', 'index.html'), 'utf8');
+assert.match(privatePage, /<meta name="robots" content="noindex,nofollow,noarchive">/);
+assert.ok(!sitemap.includes('lifenook-preview'), 'Private invitation excluded from sitemap');
+console.log('PASS: seven exact public canonical and social URLs, sitemap, robots, private preview exclusion.');
