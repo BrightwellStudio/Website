@@ -57,6 +57,27 @@ async function guardLive(page) {
     return route.continue();
   });
 }
+async function waitForDeployment() {
+  // Pages builds asynchronously after merge. Require the checked-out release, not just HTTP 200.
+  // Finite retries; public, same-origin, read-only GETs, never a submission endpoint.
+  const urls = [...pages, 'sitemap.xml', 'robots.txt', stylesheet.slice(1)];
+  const deadline = Date.now()+8*60*1000;
+  do {
+    const results=await Promise.all(urls.map(async route=>{
+      try {
+        const r=await fetch(origin+route,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(10000)});
+        if(!r.ok) return route||'home';
+        const expected=fs.readFileSync(path.join(root,route===''||route.endsWith('/')?route+'index.html':route));
+        return Buffer.from(await r.arrayBuffer()).equals(expected)?null:route||'home';
+      } catch { return route||'home'; }
+    }));
+    const pending=results.filter(r=>r!==null);
+    if(!pending.length) { console.log('PASS: deployed HTML and public SEO/stylesheet files match the release exactly'); return; }
+    console.log('Waiting for Pages to serve release:',pending.join(', '));
+    await new Promise(resolve=>setTimeout(resolve,20000));
+  } while(Date.now()<deadline);
+  throw new Error('Pages did not serve the checked-out release within eight minutes');
+}
 async function verifyLiveAssets(page) {
   for(const file of ['sitemap.xml','robots.txt']) {
     const r=await page.request.get(origin+file,{maxRedirects:0});
@@ -183,6 +204,7 @@ async function check(browser, width) {
   } finally { await page.close(); }
 }
 (async()=>{
+  if(live && process.argv.includes('--wait-for-deployment')) await waitForDeployment();
   for(const type of (process.env.BROWSER==='chromium'?[chromium]:process.env.BROWSER==='webkit'?[webkit]:[chromium,webkit])){
     const browser=await type.launch(type===chromium&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
     try { for(const width of [320,375,390,430,768,1024,1440]) await check(browser,width); }

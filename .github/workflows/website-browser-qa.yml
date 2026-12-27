@@ -2,6 +2,8 @@ name: Website browser QA
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       live_site:
@@ -30,18 +32,18 @@ jobs:
       - name: Install Chromium and WebKit
         run: npx --no-install playwright-core install --with-deps chromium webkit
       - name: Run isolated browser tests
-        if: ${{ github.event_name == 'pull_request' || !inputs.live_site }}
+        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.live_site) }}
         run: node _tests/signup-forms.cjs
       - name: Test visual layout and anchors in both engines
-        if: ${{ github.event_name == 'pull_request' || !inputs.live_site }}
+        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.live_site) }}
         env:
           QA_SCREENSHOT_DIR: qa-screenshots
         run: node _tests/visual-layout.cjs
       - name: Read-only deployed website verification
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.live_site }}
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.live_site) }}
         env:
           QA_SCREENSHOT_DIR: qa-screenshots
-        run: node _tests/visual-layout.cjs --live
+        run: node _tests/visual-layout.cjs --live --wait-for-deployment
       - name: Save full-page mobile and desktop screenshots
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
