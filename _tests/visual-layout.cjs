@@ -32,14 +32,21 @@ const live = process.argv.includes('--live');
 const evidence = process.env.QA_SCREENSHOT_DIR;
 if (evidence) fs.mkdirSync(evidence, {recursive:true});
 const routeName = route => route ? route.replace(/\/$/,'').replaceAll('/','--') : 'home';
+async function settleImages(page) {
+  for (const img of await page.locator('main img').all()) await img.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>[...document.querySelectorAll('main img')].every(i=>i.complete&&i.naturalWidth>0));
+  await page.evaluate(async()=>{
+    await Promise.all([...document.querySelectorAll('main img')].map(img=>img.decode()));
+    window.scrollTo(0,0);
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
+}
 const shouldCapture = (browser,width) => evidence && ((browser.browserType().name()==='webkit' && width===390) || (browser.browserType().name()==='chromium' && width===1440));
 async function capture(page,browser,width,route) {
   if(!shouldCapture(browser,width)) return;
   const prefix = path.join(evidence,browser.browserType().name()+'-'+width+'-'+routeName(route));
   // Force lazy images to load by putting each into the viewport, then return to the top.
-  for (const img of await page.locator('main img').all()) await img.scrollIntoViewIfNeeded();
-  await page.waitForFunction(()=>[...document.querySelectorAll('main img')].every(i=>i.complete&&i.naturalWidth>0));
-  await page.evaluate(()=>window.scrollTo(0,0));
+  await settleImages(page);
   await page.screenshot({path:prefix+'.png',fullPage:true,animations:'disabled'});
 }
 async function guardLive(page) {
@@ -79,14 +86,13 @@ async function assertPage(page, route) {
   assert.equal(new URL(page.url()).href,origin+route,route+' canonical navigation');
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),origin+route);
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),origin+route);
-  for(const img of await page.locator('main img').all()) await img.scrollIntoViewIfNeeded();
-  await page.waitForFunction(()=>[...document.querySelectorAll('main img')].every(i=>i.complete&&i.naturalWidth>0));
-  await page.evaluate(()=>window.scrollTo(0,0));
+  await settleImages(page);
   const metrics=await page.evaluate(({stylesheet})=>{
     const r=(s)=>document.querySelector(s)?.getBoundingClientRect();
     return {width:innerWidth,scroll:document.documentElement.scrollWidth,
       css:[...document.styleSheets].some(sheet=>new URL(sheet.href).pathname===stylesheet && [...sheet.cssRules].some(rule=>rule.selectorText==='.hero-path')),
       nav:[...document.querySelectorAll('.nav-links a')].map(a=>({x:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right,height:a.getBoundingClientRect().height})),
+      footer:[...document.querySelectorAll('.footer-grid > p:nth-child(2) a')].map(a=>a.getBoundingClientRect().height),
       header:getComputedStyle(document.querySelector('.site-header')).position,
       headerBottom:r('.site-header').bottom, headingTop:r('h1').top};
   },{stylesheet});
@@ -94,6 +100,7 @@ async function assertPage(page, route) {
   assert.ok(metrics.scroll<=metrics.width,route+': no horizontal overflow');
   assert.ok(metrics.nav.every(n=>n.x>=0 && n.right<=metrics.width+1),route+': nav stays on screen');
   if(metrics.width<=720) assert.ok(metrics.nav.every(n=>n.height>=44),route+': 44px touch targets');
+  if(metrics.width<=720) assert.ok(metrics.footer.every(h=>h>=44),route+': footer touch targets');
   if(metrics.width<=1000) assert.equal(metrics.header,'static');
   assert.ok(metrics.headingTop>=metrics.headerBottom,route+': first heading not obscured');
 }

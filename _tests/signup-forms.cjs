@@ -183,7 +183,8 @@ async function checkSite(browser, width) {
   assert.equal(await page.locator('nav a[href="./"]').innerText(), 'Blog');
   assert.ok(await page.getByRole('heading', {name:'Blog'}).count());
   assert.ok(await page.locator('.featured-post img[src="../assets/blog/features-implementation-learning-curve-v2.jpg"]').count());
-  assert.equal(await page.locator('.post-card').count(), 2);
+  assert.equal(await page.locator('.post-card').count(), 1);
+  assert.equal(await page.locator('.featured-post').count(), 1);
   assert.ok(await page.locator('a[href="features-implementation-and-the-learning-curve/"]').count());
   assert.ok(await page.locator('a[href="building-practical-software-for-small-businesses-and-everyday-life/"]').count());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

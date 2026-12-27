@@ -1039,3 +1039,25 @@ input:not(.app-preview input) { background: var(--input-bg); color: var(--ink); 
   .studio-social { grid-template-columns: 1fr; }
   .hero .actions { display: grid; grid-template-columns: 1fr; }
 }
+
+/* Keep connected content together and prevent orphaned link arrows. */
+.link-end { white-space: nowrap; }
+#mission, #about, #journal, #contact { padding: 56px 0; }
+.archive-heading { margin-top: 40px; }
+.journal-feature > a { display: block; }
+@media (max-width: 950px) {
+  .mission-grid, .about-grid { gap: 12px; }
+  .mission-grid h2, .about-grid h2 { margin-bottom: 0; }
+}
+@media (max-width: 720px) {
+  #mission, #about, #journal, #contact { padding: 36px 0; }
+  .journal-feature { gap: 20px; padding-top: 20px; }
+  #journal .section-head, .archive-heading { margin-bottom: 20px; }
+  .footer-grid > p:nth-child(2) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px 12px; }
+  .footer-grid > p:nth-child(2) br { display: none; }
+  .footer-grid > p:nth-child(2) a { display: flex; align-items: center; min-height: 44px; line-height: 1.3; }
+}
+@media (max-width: 480px) {
+  .hero .actions { display: grid; grid-template-columns: 1fr; }
+  .hero .actions .button { width: 100%; justify-content: center; text-align: center; }
+}
