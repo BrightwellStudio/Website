@@ -181,7 +181,7 @@ async function checkSite(browser, width) {
     'Small-business platform features taking shape',
     'How the work is being implemented',
     'What the learning curve has looked like',
-    'The iOS launch target is April 30, 2027, subject to testing and App Store review.',
+    'iOS release timing is subject to testing and App Store review.',
     'Those screens are not a released product and not live business records.',
     'What takes more time than it should?',
     'To learn more about Brightwell Studio and its work, visit brightwell.studio.'
