@@ -140,7 +140,10 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByRole('heading', {name:'Early Feedback Partners'}).count());
   assert.ok(await page.getByRole('heading', {name:'Collaborators & Partnerships'}).count());
   assert.ok(await page.locator('img[src="assets/lifenook/icon.png"]').count());
-  assert.ok(await page.locator('img[src="assets/lifenook/wordmark.png"]').count());
+  assert.equal(await page.locator('.lifenook-wordmark strong').innerText(), 'Your LifeNook');
+  assert.equal(await page.locator('img[src="assets/lifenook/wordmark.png"]').count(), 0);
+  assert.equal(await page.locator('#waitlist .contact-grid form').count(), 2);
+  assert.equal(await page.getByRole('heading', {name:'Get in touch',exact:true}).count(), 1);
   assert.ok(await page.locator('img[src="assets/business/overview.jpg"]').count());
   assert.ok(await page.locator('img[src="assets/business/inventory.jpg"]').count());
   assert.ok(await page.locator('img[src="assets/business/reports.jpg"]').count());
@@ -173,8 +176,8 @@ async function checkSite(browser, width) {
   await page.goto(home + 'blog/features-implementation-and-the-learning-curve/');
   const newArticle = await page.locator('.article-body').innerText();
   for (const snippet of [
-    'When I started Brightwell Studio, the public work began with a simple LifeNook landing page and a waitlist.',
-    'LifeNook features taking shape',
+    'When I started Brightwell Studio, the public work began with a simple Your LifeNook landing page and a waitlist.',
+    'Your LifeNook features taking shape',
     'Small-business platform features taking shape',
     'How the work is being implemented',
     'What the learning curve has looked like',
@@ -198,7 +201,7 @@ async function checkSite(browser, width) {
     'Why Small-Business Management Can Feel Fragmented',
     'Organizing operational information: Making it easier to keep important business details in a more coherent place.',
     'These are areas of product exploration, not a finalized feature list.',
-    'Introducing LifeNook: A Personal Productivity Application in Development',
+    'Introducing Your LifeNook: A Personal Productivity Application in Development',
     'Using AI-Assisted Development Responsibly',
     'What part of managing your business takes more time than it should?',
     'To learn more about Brightwell Studio and its work, visit brightwell.studio.'
