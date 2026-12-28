@@ -28,8 +28,8 @@ body{font:18px/1.5 var(--sans);color:var(--ink);background:var(--paper)}
 a,summary{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
 a:hover,summary:hover{text-decoration:underline;text-underline-offset:.22em}
 :focus-visible{outline:3px solid #ffca65;outline-offset:4px}
-.skip{position:absolute;left:10px;top:-100px;background:var(--paper);padding:8px;z-index:10}
-.skip:focus{top:4px}
+.skip{position:fixed;left:10px;top:8px;transform:translateY(calc(-100% - 24px));background:var(--paper);color:var(--ink);padding:10px;z-index:1000;min-height:44px}
+.skip:focus,.skip:focus-visible,.skip:focus-within{transform:none}
 button,input,fieldset{font:inherit;color:inherit}
 button,summary,label:has(input[type=radio]){cursor:pointer}
 button{border:0;padding:0;background:transparent}

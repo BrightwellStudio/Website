@@ -223,6 +223,7 @@ async function check(browser, width) {
     requireOK(await page.goto(origin),'Homepage keyboard entry');
     if (browser.browserType().name()==='webkit' && width<=720) await page.locator('.skip').focus();
     else await page.keyboard.press('Tab');
+    await page.waitForFunction(()=>{const e=document.querySelector('.skip');return document.activeElement===e && e.getBoundingClientRect().top>=0;},{},{timeout:2000});
     const skip=await page.locator('.skip').evaluate(e=>({
       focused:document.activeElement===e, active:document.activeElement?.tagName+' '+document.activeElement?.className,
       top:e.getBoundingClientRect().top, bottom:e.getBoundingClientRect().bottom, viewport:innerHeight
