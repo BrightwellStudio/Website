@@ -132,7 +132,7 @@ async function checkSite(browser, width) {
   assert.equal(await page.locator('a[href^="mailto:justin@"]').count(), 0);
   assert.equal((await page.content()).includes(['justin', 'brightwell.studio'].join('@')), false);
   assert.equal(await page.locator('a[href="lifenook-preview/"]').count(), 0);
-  assert.equal(await page.locator('nav a[href="#updates"]').innerText(), 'Updates');
+  assert.equal(await page.locator('nav a[href="development/"]').innerText(), 'Updates');
   assert.equal(await page.locator('nav a[href="#contact"]').innerText(), 'Get in touch');
   assert.equal(await page.locator('footer a[href="blog/"]').innerText(), 'Blog');
   assert.equal(await page.locator('nav a[href="#about"]').innerText(), 'About');
@@ -141,7 +141,7 @@ async function checkSite(browser, width) {
   assert.equal(await page.locator('#waitlist form').count(), 1);
   assert.equal(await page.locator('#business-interest form').count(), 1);
   assert.equal(await page.locator('#contact form').count(), 0);
-  assert.equal(await page.locator('#contact').getByRole('heading',{name:'Collaborators & Partnerships'}).count(),1);
+  assert.equal(await page.locator('#business-interest').getByRole('heading',{name:'Collaborators & partnerships'}).count(),1);
   assert.equal(await page.getByRole('heading', {name:'Let’s talk.',exact:true}).count(), 1);
   assert.ok(await page.locator('#progress').count());
   assert.ok(await page.locator('#business-preview').count());
