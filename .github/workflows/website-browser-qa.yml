@@ -37,8 +37,13 @@ jobs:
         run: node _tests/visual-layout.cjs --static-only
       - name: Install pinned Playwright
         run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.62.1
-      - name: Install Chromium and WebKit
-        run: npx --no-install playwright-core install --with-deps chromium webkit
+      # Use the system Chrome installation with the runner's supported Linux sandbox.
+      - name: Select sandboxed Chrome and install WebKit
+        run: |
+          chrome="$(command -v google-chrome)"
+          "$chrome" --version
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+          npx --no-install playwright-core install --with-deps webkit
       # Browsers test these files first. On main, require the Pages build to match them.
       - name: Run isolated browser tests
         run: node _tests/signup-forms.cjs
