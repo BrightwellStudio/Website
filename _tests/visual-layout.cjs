@@ -250,7 +250,11 @@ async function check(browser, width) {
       top:e.getBoundingClientRect().top, bottom:e.getBoundingClientRect().bottom, viewport:innerHeight
     }));
     assert.ok(skip.focused && skip.top>=0 && skip.bottom<=skip.viewport,'Keyboard skip link visible: '+JSON.stringify(skip));
-    await page.keyboard.press('Enter');
+    // The browser can report the same-page URL just after Enter returns.
+    await Promise.all([
+      page.waitForURL(origin+'#main', {waitUntil:'commit', timeout:4000}),
+      page.keyboard.press('Enter')
+    ]);
     assert.equal(new URL(page.url()).hash,'#main','Skip link activates main content');
     await assertPage(page,'');
     await capture(page,browser,width,'');
