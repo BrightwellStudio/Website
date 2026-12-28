@@ -91,15 +91,26 @@ async function waitForDeployment() {
   } while(Date.now()<deadline);
   throw new Error('Pages did not serve the checked-out release within three minutes');
 }
+function requireOK(response, label) {
+  if (response.status() === 403) {
+    // Only expose a validated request ID and the challenge flag, never cookies or response bodies.
+    const headers = response.headers();
+    const ray = headers['cf-ray'];
+    const id = /^[a-f0-9]{12,32}-[A-Z]{3}$/i.test(ray) ? ' CF-Ray ' + ray : '';
+    const challenge = headers['cf-mitigated'] === 'challenge' ? ' Cloudflare challenge.' : '';
+    throw new Error(label + ' HTTP 403. Live verification blocked.' + challenge + id);
+  }
+  assert.equal(response.status(),200,label+' live status');
+}
 async function verifyLiveAssets(page) {
   for(const file of ['sitemap.xml','robots.txt']) {
     const r=await page.request.get(origin+file,{maxRedirects:0});
-    assert.equal(r.status(),200,file+' live status');
+    requireOK(r,file);
     if(file==='sitemap.xml') verifySitemapContents(await r.text());
     else assert.deepEqual(await r.body(),fs.readFileSync(path.join(root,file)),file+' exact deployed bytes');
   }
   const r=await page.request.get(origin+stylesheet.slice(1),{maxRedirects:0});
-  assert.equal(r.status(),200,'Live versioned CSS status');
+  requireOK(r,'Versioned CSS');
   assert.deepEqual(await r.body(),sourceCss,'Live stylesheet exact bytes');
 }
 
@@ -116,7 +127,7 @@ async function serveLocal(page) {
 
 async function assertPage(page, route) {
   const response=await page.goto(origin+route);
-  assert.equal(response.status(),200);
+  requireOK(response,route || 'Homepage');
   await page.evaluate(()=>document.fonts.ready.then(()=>true));
   assert.equal(new URL(page.url()).href,origin+route,route+' canonical navigation');
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),origin+route);
