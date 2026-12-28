@@ -11,9 +11,14 @@ const routes = [
   'privacy/', 'terms/'
 ];
 const expected = routes.map(route => origin + route).sort();
+const descriptions = new Set();
 for (const route of routes) {
   const source = fs.readFileSync(path.join(root, route, 'index.html'), 'utf8');
   const head = source.slice(0, source.indexOf('</head>'));
+  const description = [...head.matchAll(/<meta name="description" content="([^"]+)">/g)];
+  assert.equal(description.length,1,route+" unique description declaration");
+  assert.ok(!descriptions.has(description[0][1]),route+" duplicate meta description");
+  descriptions.add(description[0][1]);
   const canon = [...head.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"\s*\/?\s*>/gi)];
   assert.equal(canon.length, 1, route + ': one canonical declaration');
   assert.equal(canon[0][1], origin + route, route + ': canonical exact match');
