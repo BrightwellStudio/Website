@@ -23,7 +23,8 @@ for (const page of pages) {
   assert.deepEqual(versionedCss,sourceCss,page+' versioned CSS matches the editable source');
   const hash = crypto.createHash('sha256').update(versionedCss).digest('hex').slice(0,12);
   assert.equal(url.pathname,'/assets/'+stem+'.'+hash+'.css',page+' CSS cache fingerprint');
-  styles.set(stem,url.pathname);
+  assert.equal(url.search, url.pathname==='/assets/sage.65b4ae3964a2.css' ? '?v=48718ac' : '');
+  styles.set(stem,url.pathname+url.search);
 }
 assert.equal(styles.size,2,'Home and supporting pages use their own immutable stylesheets');
 console.log('PASS: seven public pages reference a matching fingerprinted stylesheet');
@@ -68,10 +69,11 @@ async function waitForDeployment() {
   // Check that the live routes point at the new immutable stylesheet. HTML delivery
   // may alter serialization without changing the DOM; assert the actual rendered DOM below.
   // Finite retries; public, same-origin GETs, never a submission endpoint.
-  const urls = [...pages, 'sitemap.xml', 'robots.txt', ...[...styles.values()].map(s=>s.slice(1))];
+  // A premature asset request can cache a 404 at the CDN. Wait for HTML first.
+  const urls = [...pages, 'sitemap.xml', 'robots.txt'];
   const deadline = Date.now()+3*60*1000;
   do {
-    const results=await Promise.all(urls.map(async route=>{
+    const checkRoute=async route=>{
       try {
         const r=await fetch(origin+route,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(10000)});
         if(!r.ok) return (route||'home')+': HTTP '+r.status;
@@ -80,10 +82,14 @@ async function waitForDeployment() {
           if (!raw.toString('utf8').includes(cssPath(route).split('/').pop())) return (route||'home')+': stylesheet fingerprint not present';
         } else if(route==='sitemap.xml') {
           try { verifySitemapContents(raw.toString('utf8')); } catch { return route+': unexpected URL list'; }
-        } else if(!raw.equals(fs.readFileSync(path.join(root,route)))) return route+': byte mismatch';
+        } else if(!raw.equals(fs.readFileSync(path.join(root,route.split('?')[0])))) return route+': byte mismatch';
         return null;
       } catch(e) { return (route||'home')+': '+e.name; }
-    }));
+    };
+    const results=await Promise.all(urls.map(checkRoute));
+    if(results.every(result=>result===null)) {
+      results.push(...await Promise.all([...styles.values()].map(s=>checkRoute(s.slice(1)))));
+    }
     const pending=results.filter(r=>r!==null);
     if(!pending.length) { console.log('PASS: live pages reference the release stylesheet, sitemap URLs match, robots and CSS bytes match'); return; }
     console.log('Waiting for Pages to serve release:',pending.join(', '));
@@ -146,7 +152,7 @@ async function assertPage(page, route) {
   const metrics=await page.evaluate(({stylesheet})=>{
     const r=(s)=>document.querySelector(s)?.getBoundingClientRect();
     return {width:innerWidth,scroll:document.documentElement.scrollWidth,
-      css:[...document.styleSheets].some(sheet=>new URL(sheet.href).pathname===stylesheet && [...sheet.cssRules].some(rule=>rule.selectorText===(stylesheet.includes('/sage.')?'.choice':'.hero-path'))),
+      css:[...document.styleSheets].some(sheet=>sheet.href===new URL(stylesheet,location.href).href && [...sheet.cssRules].some(rule=>rule.selectorText===(stylesheet.includes('/sage.')?'.choice':'.hero-path'))),
       nav:[...document.querySelectorAll('.nav-links a')].map(a=>({x:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right,height:a.getBoundingClientRect().height})),
       footer:[...document.querySelectorAll('.footer-grid > p:nth-child(2) a, .end a')].map(a=>a.getBoundingClientRect().height),
       header:getComputedStyle(document.querySelector('.site-header')).position,
