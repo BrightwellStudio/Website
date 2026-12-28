@@ -1,0 +1,118 @@
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const code = '\n' + fs.readFileSync(path.join(__dirname, '../_scripts/theme.js'), 'utf8').replaceAll('\r\n','\n').trim() + '\n';
+const hash = createHash('sha256').update(code).digest('base64');
+const policy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash + "'; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'";
+
+function checkSource(html, route) {
+  assert.equal(html.match(/<script\b/gi)?.length, 1, route+' only the theme script');
+  assert.ok(html.includes('<script id="theme">' + code + '</script>'), route+' exact script');
+  assert.ok(html.includes('<meta http-equiv="Content-Security-Policy" content="' + policy + '">'), route+' exact policy');
+  const start = html.indexOf('<script id="theme">');
+  assert.ok(html.indexOf(policy) < start && start < html.indexOf('<link rel="stylesheet"'), route+' restore before painting');
+}
+
+const control = page => page.getByRole('switch', {name:'Dark mode', exact:true});
+async function checkMode(page, dark) {
+  // Include the next paint for touch input and reduced-motion transitions.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  const state = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme,
+    tint: document.querySelector('meta[name="theme-color"]').content,
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+    checked: document.querySelector('.palette').getAttribute('aria-checked'),
+    paper: getComputedStyle(document.body).backgroundColor,
+    footer: getComputedStyle(document.querySelector('footer')).backgroundColor
+  }));
+  assert.deepEqual(state, {
+    theme: dark ? 'midnight' : 'light', tint: dark ? '#0F172A' : '#FFFFFF',
+    scheme: dark ? 'dark' : 'light', checked: String(dark),
+    paper: dark ? 'rgb(15, 23, 42)' : 'rgb(247, 249, 250)',
+    footer: dark ? 'rgb(10, 17, 32)' : 'rgb(235, 243, 246)'
+  }, page.url()+' theme');
+}
+
+async function checkControl(page) {
+  const button = control(page);
+  assert.equal(await button.count(), 1);
+  assert.ok(await button.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const nav = el.closest('.nav').getBoundingClientRect();
+    return box.height >= 44 && box.width >= 44 && Math.abs(box.right - nav.right) < 1 &&
+      box.top < 40 && [...document.querySelectorAll('header a')].every(link => {
+        const r = link.getBoundingClientRect();
+        return r.right <= box.left || r.top >= box.bottom || r.bottom <= box.top;
+      });
+  }), page.url()+' top-right switch with no overlap');
+  await checkMode(page, false);
+  if (page.viewportSize().width <= 720) await button.tap();
+  else await button.click();
+  await checkMode(page, true);
+  await button.press('Space');
+  await checkMode(page, false);
+}
+
+async function checkVisits(browser, origin, configure, local) {
+  // Asking for a dark OS theme must still yield Light on the first visit.
+  const context = await browser.newContext({colorScheme:'dark'});
+  const errors = [];
+  context.on('weberror', event => errors.push(event.error().message));
+  async function open(route='') {
+    const page = await context.newPage();
+    await configure(page);
+    await page.goto(origin + route);
+    return page;
+  }
+  try {
+    const page = await open();
+    await checkMode(page, false);
+    assert.equal(await page.evaluate(() => localStorage.getItem('brightwell.theme')), null);
+    await page.locator('#faq details summary').first().click();
+    await control(page).press('Enter');
+    assert.ok(await page.locator('#faq details').first().evaluate(e => e.open));
+    assert.equal(await page.evaluate(() => localStorage.getItem('brightwell.theme')), 'midnight');
+    await page.reload();
+    await checkMode(page, true);
+    await page.locator('nav a', {hasText:'Updates'}).click();
+    await page.waitForURL(origin+'development/');
+    await checkMode(page, true);
+    await page.close();
+    const next = await open('blog/');
+    await checkMode(next, true);
+    const tab = await open();
+    await control(next).click();
+    await tab.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, {timeout:5000});
+    await checkMode(tab, false);
+    await next.reload();
+    await checkMode(next, false);
+    assert.equal(await next.evaluate(() => localStorage.getItem('brightwell.theme')), 'light');
+    if (local) {
+      await next.evaluate(() => localStorage.setItem('brightwell.theme','unexpected'));
+      await next.reload();
+      await checkMode(next, false);
+      await next.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {get() { throw new DOMException('Storage disabled','SecurityError'); }});
+      });
+      await next.reload();
+      await checkMode(next, false);
+      await control(next).click();
+      await checkMode(next, true);
+      await next.reload();
+      await checkMode(next, false);
+      const plain = await browser.newPage({javaScriptEnabled:false});
+      try {
+        await configure(plain);
+        await plain.goto(origin);
+        assert.ok(await plain.locator('.palette').isHidden());
+        assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(247, 249, 250)');
+        assert.ok(await plain.locator('.card-join').first().isVisible());
+      } finally { await plain.close(); }
+    }
+    assert.deepEqual(errors, []);
+    console.log('PASS:',browser.browserType().name(),'Light default, saved choices, navigation, return visits and tab sync'+(local?', invalid or blocked storage and disabled JavaScript':''));
+  } finally { await context.close(); }
+}
+module.exports = {checkSource, checkControl, checkVisits, code, policy};

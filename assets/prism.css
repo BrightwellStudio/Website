@@ -507,3 +507,127 @@ footer a:focus-visible { outline-color:var(--gold); }
 .contact-links .inline { min-height:44px; }
 #contact #feedback { color:var(--cyan); }
 #contact #partnership { color:var(--gold); }
+
+/* Light is the default, including when scripts are unavailable. */
+:root[data-theme="midnight"] {color-scheme:dark}
+:root:not([data-theme="midnight"]) {
+  color-scheme:light;
+  --paper:#f7f9fa; --card:#fff; --light:#e6f4f5; --ink:#11233c;
+  --muted:#45586b; --line:#d1dfe5; --cyan:#006b7c; --gold:#8f5005;
+  --teal-fill:#007684; --gold-fill:#ffc65a;
+}
+:where(html:not([data-theme="midnight"])) header { background:white; }
+:where(html:not([data-theme="midnight"])) .studio-logo rect { fill:transparent; }
+:where(html:not([data-theme="midnight"])) :focus-visible,
+:where(html:not([data-theme="midnight"])) .switch input:focus-visible+span,
+:where(html:not([data-theme="midnight"])) footer a:focus-visible {outline-color:#184ca0}
+:where(html:not([data-theme="midnight"])) header .btn,
+:where(html:not([data-theme="midnight"])) .btn {background:var(--teal-fill);color:white}
+:where(html:not([data-theme="midnight"])) .btn:hover,
+:where(html:not([data-theme="midnight"])) .choice.lifenook .card-join:hover {background:#005762;color:white}
+:where(html:not([data-theme="midnight"])) .hero,
+:where(html:not([data-theme="midnight"])) .updates-hero,
+:where(html:not([data-theme="midnight"])) .blog-hero {
+  background:
+    radial-gradient(ellipse 61% 106% at 2% 54%,#dbf4f5 0%,transparent 85%),
+    radial-gradient(ellipse 60% 103% at 99% 33%,#fff0d7 0%,transparent 81%),
+    #fdfdfb;
+}
+:where(html:not([data-theme="midnight"])) .hero em {color:#007580}
+:where(html:not([data-theme="midnight"])) .choice {box-shadow:0 9px 28px #233d5310,0 2px 5px #233d5305}
+:where(html:not([data-theme="midnight"])) .choice.lifenook {border-color:#bcdde1;border-top-color:#0aa4b6}
+:where(html:not([data-theme="midnight"])) .choice.business {border-color:#ebd9b8;border-top-color:#efa827}
+:where(html:not([data-theme="midnight"])) .choice.lifenook .choose {background-image:radial-gradient(ellipse 53% 87% at 94% 52%,#edfafa,transparent)}
+:where(html:not([data-theme="midnight"])) .choice.business .choose {background-image:radial-gradient(ellipse 53% 87% at 94% 52%,#fff7e8,transparent)}
+:where(html:not([data-theme="midnight"])) .card-screen {box-shadow:0 8px 16px #162c4329,0 1px 3px #162c431c}
+:where(html:not([data-theme="midnight"])) .choice.lifenook .card-join,
+:where(html:not([data-theme="midnight"])) .zoom button {background:var(--teal-fill);color:white}
+:where(html:not([data-theme="midnight"])) .choice.business .card-join,
+:where(html:not([data-theme="midnight"])) .business .btn {background:var(--gold-fill);color:#17243a}
+:where(html:not([data-theme="midnight"])) .choice.business .card-join:hover,
+:where(html:not([data-theme="midnight"])) .business .btn:hover {background:#ffb638;color:#101f33}
+:where(html:not([data-theme="midnight"])) .choice.lifenook .news {background:#f1fafb;border-color:#d5eaed}
+:where(html:not([data-theme="midnight"])) .choice.business .news {background:#fff9ee;border-color:#f1e1c5}
+:where(html:not([data-theme="midnight"])) .choice .news:hover {box-shadow:inset 0 0 0 120px #14253d07}
+:where(html:not([data-theme="midnight"])) .lifenook .news small:before,
+:where(html:not([data-theme="midnight"])) .lifenook .stamp:before {background:#078894}
+:where(html:not([data-theme="midnight"])) .business .news small:before,
+:where(html:not([data-theme="midnight"])) .business .stamp:before {background:#d8820c}
+:where(html:not([data-theme="midnight"])) .choice .symbol svg {background:#ffedc7}
+:where(html:not([data-theme="midnight"])) .phones,
+:where(html:not([data-theme="midnight"])) .android-gallery .update-shot a {background:linear-gradient(140deg,#e3f5f7,#cce8ee)}
+:where(html:not([data-theme="midnight"])) .stock,
+:where(html:not([data-theme="midnight"])) .business-gallery .update-shot a {background:linear-gradient(135deg,#fff4df,#f6e3c1)}
+:where(html:not([data-theme="midnight"])) .photo {box-shadow:0 8px 21px #2d3b4d24}
+:where(html:not([data-theme="midnight"])) .switch span {border-color:#778c9e}
+:where(html:not([data-theme="midnight"])) .switch input:checked+span {color:white}
+:where(html:not([data-theme="midnight"])) .bar {background:linear-gradient(to right,#e69f2f var(--used),#fff var(--used) calc(var(--used) + 3px),#028997 calc(var(--used) + 3px))}
+:where(html:not([data-theme="midnight"])) .previous {background:#fff5e3}
+:where(html:not([data-theme="midnight"])) #contact,
+:where(html:not([data-theme="midnight"])) footer {background:#ebf3f6}
+:where(html:not([data-theme="midnight"])) #contact p,
+:where(html:not([data-theme="midnight"])) footer a,
+:where(html:not([data-theme="midnight"])) .end {color:var(--muted)}
+:where(html:not([data-theme="midnight"])) #contact .kicker,
+:where(html:not([data-theme="midnight"])) #contact a,
+:where(html:not([data-theme="midnight"])) .email summary {color:var(--cyan)}
+:where(html:not([data-theme="midnight"])) .email,
+:where(html:not([data-theme="midnight"])) .foot {border-color:#c5d8df}
+:where(html:not([data-theme="midnight"])) .email div {background:#fff}
+:where(html:not([data-theme="midnight"])) #contact a.btn {color:white}
+:where(html:not([data-theme="midnight"])) ::selection {background:#bfe9ee;color:#11233c}
+
+/* Theme control and responsive header */
+.nav{display:grid;grid-template-columns:max-content 1fr max-content;column-gap:20px;align-items:center}
+.nav-links{justify-content:end;column-gap:20px}
+.studio-heading{gap:16px}
+.studio-social{gap:13px;padding-left:16px}
+:root:not([data-theme]) .palette{display:none}
+.palette{--size:32px;--track:#23354d;--edge:#475a76;--thumb:#0d1a30;--shadow:#01091877;
+display:inline-flex;min-height:44px;align-items:center;justify-content:center;border-radius:30px;flex-shrink:0;text-decoration:none}
+.palette[aria-checked="false"]{--track:#ecf2f5;--edge:#d1dfe5;--thumb:#fff;--shadow:#29404e2b}
+.palette>span{display:flex;align-items:center;padding:3px;background:var(--track);border:1px solid var(--edge);border-radius:30px}
+.palette svg{box-sizing:border-box;display:block;width:var(--size);height:var(--size);padding:6px;border-radius:50%;color:#c0cede}
+.palette[aria-checked="false"] svg{color:#54667a}
+.palette[aria-checked="true"] .moon,.palette[aria-checked="false"] .sun{background:var(--thumb);box-shadow:0 1px 5px var(--shadow)}
+.palette[aria-checked="false"] .sun{color:#ad5c00}
+.palette[aria-checked="true"] .moon{color:#72dfe9}
+.palette:hover span,.palette:focus-visible span{border-color:var(--cyan)}
+.palette:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+@media(max-width:1180px){
+ .studio-social span{display:none}
+ .studio-social{gap:0;padding-left:10px}
+ .studio-social a{justify-content:center;width:44px;min-height:44px}
+ .studio-heading{gap:12px}
+ .nav-links{column-gap:15px}
+ .nav{column-gap:12px}
+}
+@media(min-width:801px) and (max-width:1040px){
+ .nav{padding:10px 0;row-gap:5px}
+ .nav-links a{display:flex;align-items:center;min-height:44px}
+}
+@media(max-width:1040px){
+ .nav{grid-template-columns:minmax(0,1fr) max-content}
+ .nav-links{grid-row:2;grid-column:1/-1;justify-content:space-between;width:100%}
+ .palette{grid-column:2;grid-row:1}
+ .studio-heading{width:100%;justify-content:start}
+}
+@media(max-width:800px){
+ .studio-heading{justify-content:space-between;gap:0}
+ .studio-social{padding-left:0}
+ .nav{gap:7px 10px}
+ .nav-links{column-gap:4px}
+ .palette{--size:28px}
+ .palette svg{padding:5px}
+}
+@media(max-width:475px){
+ .nav{column-gap:6px}
+ .studio-social a{width:clamp(32px,8.4vw,38px)}
+ .studio-heading .brand{font-size:17px;gap:6px}
+ .studio-heading .studio-logo{width:30px;height:30px}
+}
+@media(max-width:389px){.palette{--size:25px}.palette>span{padding:2px}.palette svg{padding:4px}.studio-heading .brand{font-size:16px;gap:5px}}
+@media(max-width:372px){.studio-heading .brand{width:105px;white-space:normal;line-height:1.06}.studio-heading .studio-logo{flex-shrink:0;width:27px;height:27px}}
+@media(prefers-reduced-motion:no-preference){
+ .palette span{transition:border-color .15s}
+}
