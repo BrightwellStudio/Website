@@ -29,8 +29,7 @@ a,summary{color:var(--accent);text-decoration-thickness:1px;text-underline-offse
 a:hover,summary:hover{text-decoration:underline;text-underline-offset:.22em}
 :focus-visible{outline:3px solid #ffca65;outline-offset:4px}
 .skip{position:fixed;left:10px;top:8px;transform:translateY(calc(-100% - 24px));background:var(--paper);color:var(--ink);padding:10px;z-index:1000;min-height:44px}
-.skip:not(:focus){clip-path:inset(50%)}
-.skip:focus{transform:none}
+.skip:focus,.skip:focus-visible,.skip:focus-within{transform:none}
 button,input,fieldset{font:inherit;color:inherit}
 button,summary,label:has(input[type=radio]){cursor:pointer}
 button{border:0;padding:0;background:transparent}

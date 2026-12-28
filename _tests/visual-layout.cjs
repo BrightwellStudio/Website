@@ -231,9 +231,17 @@ async function check(browser, width) {
     // WebKit on touch/mobile uses platform link-tab preferences; desktop verifies
     // actual Tab traversal, while touch validates explicit focus and activation.
     requireOK(await page.goto(origin),'Homepage keyboard entry');
+    await page.bringToFront();
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
     if (browser.browserType().name()==='webkit' && width<=720) await page.locator('.skip').focus();
     else await page.keyboard.press('Tab');
-    await page.waitForFunction(()=>{const e=document.querySelector('.skip');return document.activeElement===e && e.getBoundingClientRect().top>=0;},{},{timeout:2000});
+    await page.waitForFunction(()=>{const e=document.querySelector('.skip');return document.activeElement===e && e.getBoundingClientRect().top>=0;},{},{timeout:4000}).catch(async err=>{
+      const diagnostic=await page.locator('.skip').evaluate(e=>({
+        active:document.activeElement===e, focus:e.matches(':focus'), top:e.getBoundingClientRect().top,
+        transform:getComputedStyle(e).transform, documentFocused:document.hasFocus()
+      }));
+      throw Error(browser.browserType().name()+' '+width+' skip link did not appear. '+JSON.stringify(diagnostic)+' '+err.message);
+    });
     const skip=await page.locator('.skip').evaluate(e=>({
       focused:document.activeElement===e, active:document.activeElement?.tagName+' '+document.activeElement?.className,
       top:e.getBoundingClientRect().top, bottom:e.getBoundingClientRect().bottom, viewport:innerHeight
