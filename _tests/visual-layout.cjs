@@ -217,10 +217,20 @@ async function check(browser, width) {
   try {
     if(live) await guardLive(page); else await serveLocal(page);
     if(live && width===390) await verifyLiveAssets(page);
+    // Check initial keyboard navigation before scrolling lazy images into view.
+    // WebKit on touch/mobile uses platform link-tab preferences; desktop verifies
+    // actual Tab traversal, while touch validates explicit focus and activation.
+    requireOK(await page.goto(origin),'Homepage keyboard entry');
+    if (browser.browserType().name()==='webkit' && width<=720) await page.locator('.skip').focus();
+    else await page.keyboard.press('Tab');
+    const skip=await page.locator('.skip').evaluate(e=>({
+      focused:document.activeElement===e, active:document.activeElement?.tagName+' '+document.activeElement?.className,
+      top:e.getBoundingClientRect().top, bottom:e.getBoundingClientRect().bottom, viewport:innerHeight
+    }));
+    assert.ok(skip.focused && skip.top>=0 && skip.bottom<=skip.viewport,'Keyboard skip link visible: '+JSON.stringify(skip));
+    await page.keyboard.press('Enter');
+    assert.equal(new URL(page.url()).hash,'#main','Skip link activates main content');
     await assertPage(page,'');
-    await page.keyboard.press('Tab');
-    assert.ok(await page.locator('.skip').evaluate(e=>document.activeElement===e && e.getBoundingClientRect().top>=0),'Keyboard skip link visible');
-    await page.locator('.skip').evaluate(e=>e.blur());
     await capture(page,browser,width,'');
     assert.equal(await page.locator('#waitlist form').getAttribute('action'),'https://submit-form.com/0HOfEXgFt');
     assert.equal(await page.locator('#business-interest form').getAttribute('action'),'https://submit-form.com/5HnhtAlyw');
