@@ -31,6 +31,8 @@ jobs:
         run: node --test _tests/pages-deployment.test.cjs
       - name: Check canonical URLs and sitemap
         run: node _tests/seo.cjs
+      - name: Check social metadata and PNGs locally
+        run: node _tests/social-cards.cjs
       - name: Verify the stylesheet content fingerprint
         run: node _tests/visual-layout.cjs --static-only
       - name: Install pinned Playwright

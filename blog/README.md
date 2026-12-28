@@ -28,7 +28,7 @@ assets/blog/weekly-notes-2027-01-02.jpg
     <img class="featured-image" src="../assets/blog/weekly-notes-2027-01-02.jpg" width="1920" height="1080" alt="Featured image for the post title.">
   </a>
   <div>
-    <p class="journal-meta">Latest post · January 2, 2027 · Justin DeGraw · Brightwell Studio, LLC · 4 min read</p>
+    <p class="journal-meta">Latest post · January 2, 2027 · Justin · Brightwell Studio, LLC · 4 min read</p>
     <h2><a href="weekly-notes-2027-01-02/">Post title</a></h2>
     <p>Short excerpt.</p>
     <a class="button secondary" href="weekly-notes-2027-01-02/">Read the full post</a>
