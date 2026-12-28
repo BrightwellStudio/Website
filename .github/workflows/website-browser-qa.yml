@@ -31,18 +31,17 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.62.1
       - name: Install Chromium and WebKit
         run: npx --no-install playwright-core install --with-deps chromium webkit
+      # Verify the checkout independently of the public host. Keep the live check required.
       - name: Run isolated browser tests
-        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.live_site) }}
         run: node _tests/signup-forms.cjs
       - name: Test visual layout and anchors in both engines
-        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.live_site) }}
         env:
-          QA_SCREENSHOT_DIR: qa-screenshots
+          QA_SCREENSHOT_DIR: qa-screenshots/checkout
         run: node _tests/visual-layout.cjs
       - name: Read-only deployed website verification
         if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.live_site) }}
         env:
-          QA_SCREENSHOT_DIR: qa-screenshots
+          QA_SCREENSHOT_DIR: qa-screenshots/live
         run: node _tests/visual-layout.cjs --live --wait-for-deployment
       - name: Save full-page mobile and desktop screenshots
         if: ${{ always() }}
