@@ -6,19 +6,20 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const origin = 'https://brightwell.studio/';
 const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/', 'privacy/', 'terms/'];
+const sharePages = ['development/lifenook/', 'development/business/'];
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
 const sourceCss = fs.readFileSync(path.join(root,'assets/prism.css'));
 const hash = crypto.createHash('sha256').update(sourceCss).digest('hex').slice(0,12);
 const stylesheet = '/assets/prism.'+hash+'.css';
 assert.deepEqual(fs.readFileSync(path.join(root,stylesheet)),sourceCss,'Versioned CSS matches the editable source');
-for (const page of pages) {
+for (const page of [...pages, ...sharePages]) {
   const html = fs.readFileSync(path.join(root,page,'index.html'),'utf8');
   const matches = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)];
   assert.equal(matches.length,1,page+' has exactly one stylesheet');
   assert.equal(new URL(matches[0][1],origin+page).href,origin+stylesheet.slice(1),page+' Prism cache fingerprint');
   assert.ok(html.includes('<meta name="color-scheme" content="dark">') && html.includes('<meta name="theme-color" content="#0F172A">'),page+' Prism browser colors');
 }
-console.log('PASS: seven public pages reference a matching fingerprinted stylesheet');
+console.log('PASS: seven site pages and two product pages reference a matching fingerprinted stylesheet');
 const homeSource=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const homeFiles=new Set([...homeSource.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map(m=>m[1]).concat([...sourceCss.toString().matchAll(/url\("([^"]+\.woff2)"\)/g)].map(m=>'assets/'+m[1]), [stylesheet.slice(1),'index.html']));
 assert.ok([...homeFiles].every(f=>!f.includes('://')&&!f.startsWith('/')),'Homepage assets are same-origin relative paths');
@@ -67,7 +68,7 @@ async function waitForDeployment() {
   // may alter serialization without changing the DOM; assert the actual rendered DOM below.
   // Finite retries; public, same-origin GETs, never a submission endpoint.
   // A premature asset request can cache a 404 at the CDN. Wait for HTML first.
-  const urls = [...pages, 'sitemap.xml', 'robots.txt'];
+  const urls = [...pages, ...sharePages, 'sitemap.xml', 'robots.txt'];
   const deadline = Date.now()+3*60*1000;
   do {
     const checkRoute=async route=>{
@@ -138,6 +139,14 @@ async function assertPage(page, route) {
   assert.equal(new URL(page.url()).href,origin+route,route+' canonical navigation');
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),origin+route);
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),origin+route);
+  const socials=page.locator('header .studio-heading .studio-social a');
+  assert.equal(await socials.count(),4,route+' four social links next to the brand');
+  assert.equal(await page.locator('footer .studio-social').count(),0,route+' no duplicate footer socials');
+  assert.ok(await socials.evaluateAll(links=>links.every(link=>{
+    const b=link.getBoundingClientRect();
+    return b.height>=44 && b.width>=32 && b.left>=0 && b.right<=innerWidth+1 &&
+      link.getAttribute('aria-label') && link.relList.contains('noopener') && link.relList.contains('noreferrer');
+  })),route+' usable social links');
   const source=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
   const dom=await page.evaluate(({source,base})=>{
     const expected=new DOMParser().parseFromString(source,'text/html');
@@ -164,7 +173,7 @@ async function assertPage(page, route) {
     const color=x=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=x;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(n=>{const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});};
     const lum=x=>color(x).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
     const bg=e=>{while(e){const c=getComputedStyle(e).backgroundColor;if(c!=='rgba(0, 0, 0, 0)'&&c!=='transparent')return c;e=e.parentElement;}return 'rgb(15,23,42)'};
-    return [...document.querySelectorAll('header nav a, main .btn, main .card-join, main .field input, main h1, main p, footer a')].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0).map(e=>{
+    return [...document.querySelectorAll('header nav a, main .btn, main .card-join, main h1, main p, footer a')].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0).map(e=>{
       const a=lum(getComputedStyle(e).color),b=lum(bg(e));return {tag:e.tagName,text:(e.textContent||e.getAttribute('aria-label')||'field').trim().slice(0,35),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
     });
   });
@@ -181,6 +190,7 @@ async function assertPage(page, route) {
       paper:getComputedStyle(document.body).backgroundColor,
       footerColor:getComputedStyle(document.querySelector('footer')).backgroundColor,
       header:getComputedStyle(document.querySelector('.site-header')).position,
+
       headerBottom:r('.site-header').bottom, headingTop:r('h1').top};
   },{stylesheet});
   assert.equal(metrics.paper,'rgb(15, 23, 42)',route+' Prism background');
@@ -221,9 +231,17 @@ async function check(browser, width) {
     // WebKit on touch/mobile uses platform link-tab preferences; desktop verifies
     // actual Tab traversal, while touch validates explicit focus and activation.
     requireOK(await page.goto(origin),'Homepage keyboard entry');
+    await page.bringToFront();
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
     if (browser.browserType().name()==='webkit' && width<=720) await page.locator('.skip').focus();
     else await page.keyboard.press('Tab');
-    await page.waitForFunction(()=>{const e=document.querySelector('.skip');return document.activeElement===e && e.getBoundingClientRect().top>=0;},{},{timeout:2000});
+    await page.waitForFunction(()=>{const e=document.querySelector('.skip');return document.activeElement===e && e.getBoundingClientRect().top>=0;},{},{timeout:4000}).catch(async err=>{
+      const diagnostic=await page.locator('.skip').evaluate(e=>({
+        active:document.activeElement===e, focus:e.matches(':focus'), top:e.getBoundingClientRect().top,
+        transform:getComputedStyle(e).transform, documentFocused:document.hasFocus()
+      }));
+      throw Error(browser.browserType().name()+' '+width+' skip link did not appear. '+JSON.stringify(diagnostic)+' '+err.message);
+    });
     const skip=await page.locator('.skip').evaluate(e=>({
       focused:document.activeElement===e, active:document.activeElement?.tagName+' '+document.activeElement?.className,
       top:e.getBoundingClientRect().top, bottom:e.getBoundingClientRect().bottom, viewport:innerHeight
@@ -233,10 +251,13 @@ async function check(browser, width) {
     assert.equal(new URL(page.url()).hash,'#main','Skip link activates main content');
     await assertPage(page,'');
     await capture(page,browser,width,'');
-    assert.equal(await page.locator('#waitlist form').getAttribute('action'),'https://submit-form.com/0HOfEXgFt');
-    assert.equal(await page.locator('#business-interest form').getAttribute('action'),'https://submit-form.com/5HnhtAlyw');
+    assert.equal(await page.locator('form, iframe').count(),0);
+    assert.deepEqual(await page.locator('a.card-join').evaluateAll(ls=>ls.map(l=>l.href)),['https://tally.so/r/9NOGxX','https://tally.so/r/WJP9QR']);
     assert.equal(await page.locator('#contact form').count(),0);
     assert.equal(await page.locator('nav a.btn').count(),1);
+    assert.equal(await page.locator('.story>.btn,.join').count(),0);
+    assert.deepEqual(await page.locator('.features h3').allTextContents(),['Features in development','Features in development']);
+    assert.deepEqual(await page.locator('.features dt').allTextContents(),['Unwind','Meal plan','Learn','Production','Stock planning','Costing']);
     const data=await page.evaluate(()=>{
       const rect=el=>el.getBoundingClientRect();
       const cards=[...document.querySelectorAll('.choice')];
@@ -248,25 +269,24 @@ async function check(browser, width) {
         cardGap:innerWidth>800?b.left-a.right:b.top-a.bottom,
         aligned:innerWidth<=800||a.top===b.top,
         paired:cards.every(c=>rect(c.querySelector('.choose')).bottom<=rect(c.querySelector('.card-join')).top && rect(c.querySelector('.card-join')).bottom<=rect(c.querySelector('.news')).top),
-        links:cards.flatMap(c=>[...c.querySelectorAll('a')].map(e=>[e.hash,rect(e).height,getComputedStyle(e).textDecorationLine])),
+        links:cards.flatMap(c=>[...c.querySelectorAll('a')].map(e=>[e.hash||e.href,rect(e).height,getComputedStyle(e).textDecorationLine])),
         sectionGap:rect(document.querySelector('#lifenook')).top-rect(document.querySelector('.hero')).bottom,
         height:document.documentElement.scrollHeight,
-        waitlistOrder:rect(document.querySelector('#waitlists')).top < rect(document.querySelector('#updates')).top,
-        partnership:!!document.querySelector('#business-interest #partnership') && !document.querySelector('#contact #partnership'),
-        enabled:[...document.querySelectorAll('form button')].every(btn=>!btn.matches(':disabled')&&btn.type==='submit')
+        partnership:!!document.querySelector('#contact #partnership') && !document.querySelector('#waitlists'),
+        enabled:[...document.querySelectorAll('a.card-join')].every(a=>a.relList.contains('noreferrer'))
       };
     });
     assert.equal(data.grid,'grid');
     assert.deepEqual(data.titles,['Your LifeNook','Business management platform']);
     assert.ok(data.cardGap>=10 && data.aligned && data.paired,'Distinct product cards and attached updates');
-    assert.deepEqual(data.links.map(l=>l[0]),['#lifenook','#waitlist','#lifenook-updates','#business','#business-interest','#business-updates']);
+    assert.deepEqual(data.links.map(l=>l[0]),['#lifenook','https://tally.so/r/9NOGxX','#lifenook-updates','#business','https://tally.so/r/WJP9QR','#business-updates']);
     assert.ok(data.links.every(([,h,d])=>h>=44&&d==='none'),'Distinct touch targets');
     assert.ok(data.sectionGap<=100 && data.sectionGap>=0,'Product section spacing');
-    assert.ok(data.waitlistOrder && data.partnership,'Product waitlists precede updates; partnership belongs with business');
+    assert.ok(data.partnership,'Contact contains partnership and no duplicate signup section');
     if(width===390) assert.ok(data.height <= 6500,'Mobile homepage stays within the 6500px layout budget: '+data.height);
     assert.equal(await page.locator('.demo-disclosure[open]').count(),0,'Examples collapsed at first load');
-    assert.ok(data.enabled,'Enabled waitlists');
-    for(const hash of ['#lifenook-updates','#business-updates','#waitlist','#business-interest','#faq','#about']) await checkAnchor(page,hash);
+    assert.ok(data.enabled,'Protected respondent links');
+    for(const hash of ['#lifenook-updates','#business-updates','#faq','#about']) await checkAnchor(page,hash);
     const contact=page.locator('#contact .email summary');
     await contact.focus();
     await page.keyboard.press('Enter');
@@ -300,13 +320,12 @@ async function check(browser, width) {
     assert.equal(await page.locator('.business-gallery').evaluate(e=>getComputedStyle(e).display),'grid');
     await checkAnchor(page,'#lifenook-updates');
     await checkAnchor(page,'#business-updates');
-    await page.locator('#lifenook-updates a.button').click();
-    assert.equal(new URL(page.url()).hash,'#waitlist');
-    assert.ok(await page.locator('#waitlist form').count());
-    await assertPage(page,'development/');
-    await page.locator('#business-updates a.button').click();
-    assert.equal(new URL(page.url()).hash,'#business-interest');
-    assert.ok(await page.locator('#business-interest form').count());
+    assert.deepEqual(await page.locator('.update-actions a.button').evaluateAll(links=>links.map(a=>a.href)),['https://tally.so/r/9NOGxX','https://tally.so/r/WJP9QR']);
+    for(const [i,route] of sharePages.entries()) {
+      await assertPage(page,route);
+      assert.deepEqual(await page.locator('.update-actions a.button').evaluateAll(links=>links.map(a=>a.href)),[i?'https://tally.so/r/WJP9QR':'https://tally.so/r/9NOGxX']);
+      await capture(page,browser,width,route);
+    }
     for(const route of pages.slice(2)) { await assertPage(page,route); await capture(page,browser,width,route); }
     assert.deepEqual(errors,[],'No page runtime errors');
     console.log('PASS:',live?'LIVE':'LOCAL',browser.browserType().name(),width,'all public routes, contrast, CSS, keyboard, touch targets, cards, gallery and anchor clearance');
@@ -315,7 +334,7 @@ async function check(browser, width) {
 (async()=>{
   if(live && process.argv.includes('--wait-for-deployment')) await waitForDeployment();
   for(const type of (process.env.BROWSER==='chromium'?[chromium]:process.env.BROWSER==='webkit'?[webkit]:[chromium,webkit])){
-    const browser=await type.launch(type===chromium&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
+    const browser=await type.launch(type===chromium&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,chromiumSandbox:true}:{});
     try { for(const width of [320,375,390,430,768,1024,1440]) await check(browser,width); }
     finally { await browser.close(); }
   }

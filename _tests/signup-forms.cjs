@@ -7,9 +7,9 @@ const { chromium } = require('playwright-core');
 const root = path.join(__dirname, '..');
 const source = process.argv[2] || path.join(root, 'index.html');
 const home = 'https://brightwell.studio/';
-const forms = [
-  ['interest', '5HnhtAlyw', {name:'Test Person', business:'Test Store', email:'demo@example.com', location:'Example, MS'}],
-  ['waitlist', '0HOfEXgFt', {email:'demo@example.com', name:'Test Person'}]
+const waitlists = [
+  ['waitlist','https://tally.so/r/9NOGxX','Your LifeNook'],
+  ['business-interest','https://tally.so/r/WJP9QR','business']
 ];
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -45,73 +45,37 @@ async function serveLocal(page) {
         return route.fulfill({path: file, contentType: type});
       }
     }
-    if (url.startsWith('https://submit-form.com/') && request.method() === 'POST') {
-      const data = Object.fromEntries(new URLSearchParams(request.postData()));
-      postsFor(page).push([url, data]);
-      return route.fulfill({status:200, contentType:'text/html', body:'<p>Mock Formspark response</p>'});
-    }
+    blockedFor(page).push([request.method(), url]);
     return route.abort();
   });
 }
 
-const postBags = new WeakMap();
-function postsFor(page) {
-  if (!postBags.has(page)) postBags.set(page, []);
-  return postBags.get(page);
+const blockedRequests = new WeakMap();
+function blockedFor(page) {
+  if (!blockedRequests.has(page)) blockedRequests.set(page, []);
+  return blockedRequests.get(page);
 }
 
 async function check(browser, width) {
   const page = await browser.newPage({viewport:{width, height:844}, reducedMotion:'reduce'});
   page.setDefaultTimeout(4000);
-  const posts = postsFor(page);
-  let outcome;
   await serveLocal(page);
-  for (const [id, endpoint, values] of forms) {
-    await page.goto('about:blank');
-    await page.goto(home);
-    assert.equal(await page.locator('form').count(), 2);
-    assert.equal(await page.locator('form input:required:enabled').count(), 6);
-    const target = 'https://submit-form.com/' + endpoint;
-    const form = page.locator('form[action="' + target + '"]');
-    const submit = form.locator('button');
-    const alert = form.locator('.submission-error');
-    assert.equal(await form.locator('input:not([type=hidden])').count(), Object.keys(values).length);
-    assert.equal(await alert.isVisible(), false);
-    const start = posts.length;
-    const fill = async () => {
-      for (const [name, value] of Object.entries(values))
-        await form.locator('input[name=' + name + ']').fill(value);
-    };
-    await fill();
-    for (const [name,value] of Object.entries(values)) {
-      const input = form.locator('input[name=' + name + ']');
-      assert.ok(await input.evaluate(el => el.required));
-      for (const bad of ['', name === 'email' ? 'bad-address' : '   ']) {
-        await input.fill(bad);
-        await submit.click();
-        assert.equal(posts.length, start);
-        assert.ok(await input.evaluate(el => document.activeElement === el && !el.validity.valid), id+' '+name);
-        assert.ok(await form.locator('input[name=' + name + '] + .field-error').isVisible());
-        assert.ok(await alert.isVisible());
-        await input.fill(value);
-        assert.equal(await alert.isVisible(), false);
-      }
-    }
-    for (outcome of ['_error','_redirect']) {
-      await fill();
-      const expected = {...values, _redirect:home+'#'+id+'-sent', _error:home+'#'+id+'-error', _append:'false'};
-      await submit.click();
-      await page.goto(posts.at(-1)[1][outcome]);
-      await page.locator('#'+id+(outcome==='_error'?'-error':'-sent')).waitFor();
-      assert.deepEqual(posts.at(-1), [target,expected]);
-      assert.equal(await form.isVisible(), outcome==='_error');
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    }
-    assert.equal(posts.length, start+2);
-    await page.locator('#'+id+'-sent a').click();
-    assert.ok(await form.isVisible());
-    console.log('PASS',width,id,'invalid inputs, error, retry, success and reset');
+  await page.goto(home);
+  assert.equal(await page.locator('form,iframe,script').count(),0);
+  assert.equal(await page.locator('.card-join').count(),2);
+  const csp=await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  for(const policy of ["form-action 'none'","frame-src 'none'","script-src 'none'"]) assert.ok(csp.includes(policy));
+  for (const [id,url,product] of waitlists) {
+    const link=page.locator(id==='waitlist'?'.choice.lifenook .card-join':'.choice.business .card-join');
+    assert.ok(await link.isVisible());
+    assert.equal(await link.getAttribute('href'),url);
+    assert.ok((await link.innerText()).includes(product));
+    assert.equal(await link.getAttribute('rel'),'noreferrer');
+    await link.focus();
+    assert.ok(await link.evaluate(el=>el===document.activeElement));
   }
+  assert.deepEqual(blockedFor(page),[], 'No external requests before choosing Tally');
+  console.log('PASS',width,'both published Tally destinations, keyboard, placement and privacy controls');
   await page.close();
 }
 
@@ -127,7 +91,7 @@ async function checkSite(browser, width) {
   assert.equal(await page.locator('h1').first().textContent(), 'Plan your day. Run your business.');
   assert.ok(await page.getByText('About Brightwell Studio').count());
   assert.ok(await page.getByText('Business management platform').count());
-  assert.ok(await page.getByText('Both are still in development.').count());
+  assert.ok(await page.getByText('Both products are still in development.').count());
   assert.ok(await page.locator('a[href="mailto:hello@brightwell.studio"]').count());
   assert.equal(await page.locator('a[href^="mailto:justin@"]').count(), 0);
   assert.equal((await page.content()).includes(['justin', 'brightwell.studio'].join('@')), false);
@@ -137,16 +101,28 @@ async function checkSite(browser, width) {
   assert.equal(await page.locator('footer a[href="blog/"]').innerText(), 'Blog');
   assert.equal(await page.locator('nav a[href="#about"]').innerText(), 'About');
   assert.ok(await page.locator('#about').count());
-  assert.ok(await page.getByText('Justin DeGraw started Brightwell Studio').count());
-  assert.equal(await page.locator('#waitlist form').count(), 1);
-  assert.equal(await page.locator('#business-interest form').count(), 1);
+  assert.equal(await page.locator('#about h2').innerText(), 'Built in Mississippi.');
+  assert.equal(await page.locator('#about').getByText('Justin started Brightwell Studio').count(),1);
+  const faq=page.locator('#faq details');
+  assert.equal(await faq.count(),4);
+  assert.deepEqual(await faq.first().locator('a').evaluateAll(ls=>ls.map(a=>a.href)),waitlists.map(w=>w[1]));
+  assert.equal(await page.locator('.story>.btn,.join,.tally-notice').count(),0);
+  assert.match(await faq.first().textContent(),/early access testing and founder perks/);
+  const pricing=faq.nth(1);
+  await pricing.locator('summary').click();
+  assert.deepEqual(await pricing.locator('.faq-plan strong').allTextContents(),
+    ['$9.99/month','$89.99/year','$29.89','$14.99/month','$134.99/year','$44.89','$11.25/month']);
+  assert.match(await faq.nth(2).textContent(),/email.*beta testing.*again.*App Store/);
+  assert.equal(await faq.last().locator('a[href^="mailto:"]').getAttribute('href'),'mailto:hello@brightwell.studio');
+  await pricing.locator('summary').click();
+  assert.equal(await page.locator('#waitlists,.tally-link').count(),0);
   assert.equal(await page.locator('#contact form').count(), 0);
-  assert.equal(await page.locator('#business-interest').getByRole('heading',{name:'Collaborators & partnerships'}).count(),1);
+  assert.equal(await page.locator('#contact a#partnership').count(),1);
   assert.equal(await page.getByRole('heading', {name:'Let’s talk.',exact:true}).count(), 1);
   assert.ok(await page.locator('#progress').count());
   assert.ok(await page.locator('#business-preview').count());
   assert.ok(await page.locator('#feedback').count());
-  assert.equal(await page.locator('img[src*="assets/development/"]').count(),4);
+  assert.equal(await page.locator('img[src*="assets/development/"]:not(.card-screen)').count(),4);
   assert.equal(await page.locator('img[src*="assets/business/"]').count(),2);
   assert.equal(await page.locator('.app-preview').count(),0);
   assert.ok(await page.locator('img[src="assets/lifenook/icon.png"]').count());
@@ -154,31 +130,52 @@ async function checkSite(browser, width) {
   assert.ok(await page.locator('a[href="blog/features-implementation-and-the-learning-curve/"]').count());
   assert.ok(await page.locator('footer a[href="privacy/"]').count());
   assert.ok(await page.locator('footer a[href="terms/"]').count());
-  assert.ok(await page.locator('footer a[href="https://www.facebook.com/Brightwellstudio/"]').count());
-  assert.ok(await page.locator('footer a[href="https://www.instagram.com/brightwellstudiollc/"]').count());
-  assert.ok(await page.locator('footer a[href="https://www.tiktok.com/@brightwellstudiollc?lang=en"]').count());
-  assert.ok(await page.locator('footer a[href="https://x.com/BrightwellDev"]').count());
-  assert.equal(await page.locator('form').count(), 2);
+  assert.ok(await page.locator('header a[href="https://www.facebook.com/Brightwellstudio/"]').count());
+  assert.ok(await page.locator('header a[href="https://www.instagram.com/brightwellstudiollc/"]').count());
+  assert.ok(await page.locator('header a[href="https://www.tiktok.com/@brightwellstudiollc?lang=en"]').count());
+  assert.ok(await page.locator('header a[href="https://x.com/BrightwellDev"]').count());
+  assert.equal(await page.locator('form').count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   await page.locator('footer a[href="development/"]').click();
   assert.equal(new URL(page.url()).pathname,'/development/');
-  assert.equal(await page.locator('#lifenook-updates .update-shot img').count(),4);
-  assert.equal(await page.locator('#business-updates .business-gallery img').count(),3);
-  await page.locator('#lifenook-updates .update-shot img').last().scrollIntoViewIfNeeded();
-  await page.locator('#business-updates .business-gallery img').last().scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => [...document.images].every(img=>img.complete && img.naturalWidth>0));
-  assert.ok(await page.getByText('synthetic test records', {exact:false}).count());
-  assert.ok(await page.getByText("They are not screenshots of today's latest candidate.", {exact:false}).count());
+  const groups = [
+    ['#lifenook-updates', ['sound-nook','study-cards','reading-nook','pantry']],
+    ['#business-updates', ['business-inventory','business-production','business-margin','business-report']]
+  ];
+  for (const [selector, names] of groups) {
+    const section = page.locator(selector);
+    const shots = section.locator('.update-shot');
+    assert.equal(await shots.count(), names.length);
+    for (const [index,name] of names.entries()) {
+      const shot = shots.nth(index);
+      const expected = '../assets/development/2026-12-27-preview/'+name+'.png';
+      const link = shot.locator('a');
+      const img = shot.locator('img');
+      assert.equal(await link.getAttribute('href'), expected);
+      assert.equal(await link.getAttribute('target'),'_blank');
+      assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+      assert.equal(await img.getAttribute('src'), expected);
+      assert.equal(await shot.locator('time').getAttribute('datetime'),name==='reading-nook'?'2026-12-26':'2026-12-27');
+      await img.scrollIntoViewIfNeeded();
+      await img.evaluate(el=>el.decode());
+      assert.ok(await img.evaluate(el => el.alt && el.naturalWidth===Number(el.getAttribute('width')) &&
+        el.naturalHeight===Number(el.getAttribute('height')) &&
+        Math.abs(el.height-el.width*el.naturalHeight/el.naturalWidth)<2), name+' displayed without distortion');
+    }
+    const history = section.locator('.update-history');
+    assert.ok(!await history.locator('p').isVisible());
+    await history.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    assert.ok(await history.locator('p').isVisible());
+    await history.locator('summary').click();
+  }
+  assert.match(await page.locator('#lifenook-updates .update-notice').textContent(),/synthetic test records/);
+  assert.match(await page.locator('#business-updates .update-notice').textContent(),/fictional business data/);
+  assert.equal(await page.locator('#business-updates .update-actions a').count(),1);
   assert.equal(await page.locator('form').count(),0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.locator('#lifenook-updates a.button').click();
-  assert.equal(new URL(page.url()).hash,'#waitlist');
-  assert.equal(await page.locator('#waitlist form').count(),1);
-  await page.goto(home+'development/');
-  await page.locator('#business-updates a.button').click();
-  assert.equal(new URL(page.url()).hash,'#business-interest');
-  assert.equal(await page.locator('#business-interest form').count(),1);
+  assert.deepEqual(await page.locator('.update-actions a.button').evaluateAll(links=>links.map(a=>a.href)),['https://tally.so/r/9NOGxX','https://tally.so/r/WJP9QR']);
 
   await page.goto(home + 'blog/');
   assert.equal(await page.locator('nav a[href="./"]').innerText(), 'Blog');
@@ -198,12 +195,13 @@ async function checkSite(browser, width) {
     'Small-business platform features taking shape',
     'How the work is being implemented',
     'What the learning curve has looked like',
+
     'iOS release timing is subject to testing and App Store review.',
     'Those screens are not a released product and not live business records.',
     'What takes more time than it should?',
     'To learn more about Brightwell Studio and its work, visit brightwell.studio.'
   ]) assert.ok(newArticle.includes(snippet), snippet);
-  assert.ok(await page.getByText('Justin DeGraw').count());
+  assert.equal(await page.locator('.byline span').first().innerText(),'Justin');
   assert.ok(await page.getByText('December 26, 2026').count());
   assert.equal(await page.locator('.back-link').innerText(), '← Blog');
   assert.equal(await page.locator('.article-kicker').innerText(), 'BLOG');
@@ -214,6 +212,7 @@ async function checkSite(browser, width) {
   const article = await page.locator('.article-body').innerText();
   for (const snippet of [
     'Running a small business often means keeping track of a remarkable number of details.',
+
     'My primary focus is a small-business management platform designed for independent sellers, retailers and service businesses.',
     'Why Small-Business Management Can Feel Fragmented',
     'Organizing operational information: Making it easier to keep important business details in a more coherent place.',
@@ -221,9 +220,11 @@ async function checkSite(browser, width) {
     'Introducing Your LifeNook: A Personal Productivity Application in Development',
     'Using AI-Assisted Development Responsibly',
     'What part of managing your business takes more time than it should?',
+
     'To learn more about Brightwell Studio and its work, visit brightwell.studio.'
   ]) assert.ok(article.includes(snippet), snippet);
-  assert.ok(await page.getByText('Justin DeGraw').count());
+
+  assert.equal(await page.locator('.byline span').first().innerText(),'Justin');
   assert.ok(await page.getByText('Brightwell Studio, LLC').count());
   assert.ok(await page.getByText('December 25, 2026').count());
   assert.equal(await page.locator('.back-link').innerText(), '← Blog');
@@ -236,6 +237,10 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByRole('heading', {name:'Privacy Policy'}).count());
   assert.ok(await page.getByText('Effective December 2026').count());
   assert.ok(await page.getByText('We do not sell personal information.').count());
+  const privacy = await page.locator('main').innerText();
+  assert.match(privacy, /Your LifeNook\. Your name and preferred testing platform are optional\./);
+  assert.match(privacy, /Business Management Platform\. Your name and business name are required/);
+  assert.match(privacy, /Your business type and general location are optional\./);
   assert.ok(await page.locator('a[href="mailto:hello@brightwell.studio"]').count());
   assert.equal((await page.content()).includes(['justin', 'brightwell.studio'].join('@')), false);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -273,7 +278,7 @@ function assertNoJustinEmail(dir) {
   assert.ok(fs.existsSync(path.join(root, 'lifenook-preview', 'index.html')));
   assertNoJustinEmail(root);
   const browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH || undefined
+    executablePath: process.env.CHROME_PATH || undefined, chromiumSandbox: true
   });
   try {
     await Promise.all([390, 1440].map(width => check(browser,width)));

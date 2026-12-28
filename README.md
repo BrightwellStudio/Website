@@ -4,9 +4,23 @@ Company website for Brightwell Studio, LLC, served at [brightwell.studio](https:
 
 The site introduces the studio, Your LifeNook, the small-business management platform in development, and the studio blog.
 
+### Website and waitlists
+
+The website links to the two published Tally respondent pages. Production submissions create real records. The automated tests verify URLs and browser behavior without sending entries. The studio contact email is a separate channel.
+
+### Social previews
+
+The initial HTML contains X and Open Graph tags. Use the homepage to share the mobile planner and sample inventory together. For individual links, use `/development/lifenook/` and `/development/business/`. These pages reuse the corresponding development sections and are kept outside the sitemap to avoid duplicate listings.
+
+To render new images using the browser QA installation from the repository root, run `node _scripts/social-cards.cjs ../Card-exports`. Check the results before applying them with `node _scripts/link-previews.cjs ../Card-exports`.
+
+To update metadata and regenerate the product pages, run `node _scripts/link-previews.cjs assets/social`. The script reuses the current versioned PNGs. To replace the artwork, pass a separate directory containing the nine approved 1200 × 600 files named home.png, development.png, lifenook.png, business.png, blog.png, building.png, learning.png, privacy.png and terms.png. The first 12 characters of the SHA-256 digest become part of each file name. Keep previously published files available for cached pages.
+
+Run `node _tests/social-cards.cjs` for loopback tests. After deployment, run `node _tests/social-cards.cjs --live` to test the production URLs, then check fresh links in an empty X composer without posting. A request with a Twitterbot user agent checks HTTP delivery. Only an actual platform preview can confirm its rendering.
+
 ### CSS release and visual QA
 
-All seven public pages use `assets/prism.css`. Edit that file, run `node _scripts/fingerprint-css.cjs` and commit the regenerated CSS and affected public page references together. Keep prior fingerprinted stylesheets available for cached HTML. The private invitation is separate. Previous stylesheet releases remain available for visitors with cached HTML. CI checks the stylesheet bytes, tests both Chromium and WebKit at representative phone, tablet and desktop widths, and uses mocked forms only.
+The seven sitemap pages and both direct product pages use `assets/prism.css`. Edit that file, run `node _scripts/fingerprint-css.cjs` and commit the regenerated CSS and affected public page references together. Keep prior fingerprinted stylesheets available for cached HTML. The private invitation is separate. Previous stylesheet releases remain available for visitors with cached HTML. CI checks the stylesheet bytes, tests both Chromium and WebKit at representative phone, tablet and desktop widths, and validates the Tally destinations without submissions.
 
 ### Release verification
 

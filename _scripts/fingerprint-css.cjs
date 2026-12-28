@@ -11,6 +11,7 @@ if (fs.existsSync(dest) && !fs.readFileSync(dest).equals(css)) throw new Error('
 fs.writeFileSync(dest, css);
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const routes = [...sitemap.matchAll(/<loc>https:\/\/brightwell\.studio\/([^<]*)<\/loc>/g)].map(m => m[1]);
+routes.push('development/lifenook/', 'development/business/');
 if (!routes.includes('')) throw new Error('Expected homepage in sitemap');
 for (const route of routes) {
   if (!/^(?:[a-z0-9-]+\/)*$/.test(route)) throw new Error('Unexpected public route');
