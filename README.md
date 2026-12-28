@@ -6,7 +6,7 @@ The site introduces the studio, Your LifeNook, the small-business management pla
 
 ### CSS release and visual QA
 
-All seven public pages use `assets/sage.css`. Edit that file, run `node _scripts/fingerprint-css.cjs` and commit the regenerated CSS and affected public page references together. Keep prior fingerprinted stylesheets available for cached HTML. The private invitation is separate. The legacy blue stylesheet is no longer linked from public pages. CI checks the stylesheet bytes, tests both Chromium and WebKit at representative phone, tablet and desktop widths, and uses mocked forms only.
+All seven public pages use `assets/prism.css`. Edit that file, run `node _scripts/fingerprint-css.cjs` and commit the regenerated CSS and affected public page references together. Keep prior fingerprinted stylesheets available for cached HTML. The private invitation is separate. Previous stylesheet releases remain available for visitors with cached HTML. CI checks the stylesheet bytes, tests both Chromium and WebKit at representative phone, tablet and desktop widths, and uses mocked forms only.
 
 ### Release verification
 
