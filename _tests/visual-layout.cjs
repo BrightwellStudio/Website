@@ -7,18 +7,24 @@ const root = path.resolve(__dirname, '..');
 const origin = 'https://brightwell.studio/';
 const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/', 'privacy/', 'terms/'];
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
-const sourceCss = fs.readFileSync(path.join(root,'assets/sage.css'));
+const sourceCss = fs.readFileSync(path.join(root,'assets/prism.css'));
 const hash = crypto.createHash('sha256').update(sourceCss).digest('hex').slice(0,12);
-const stylesheet = '/assets/sage.'+hash+'.css';
+const stylesheet = '/assets/prism.'+hash+'.css';
 assert.deepEqual(fs.readFileSync(path.join(root,stylesheet)),sourceCss,'Versioned CSS matches the editable source');
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root,page,'index.html'),'utf8');
   const matches = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)];
   assert.equal(matches.length,1,page+' has exactly one stylesheet');
-  assert.equal(new URL(matches[0][1],origin+page).href,origin+stylesheet.slice(1),page+' Sage cache fingerprint');
-  assert.ok(html.includes('<meta name="color-scheme" content="light">') && html.includes('<meta name="theme-color" content="#E9F0E9">'),page+' Sage browser colors');
+  assert.equal(new URL(matches[0][1],origin+page).href,origin+stylesheet.slice(1),page+' Prism cache fingerprint');
+  assert.ok(html.includes('<meta name="color-scheme" content="dark">') && html.includes('<meta name="theme-color" content="#0F172A">'),page+' Prism browser colors');
 }
 console.log('PASS: seven public pages reference a matching fingerprinted stylesheet');
+const homeSource=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const homeFiles=new Set([...homeSource.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map(m=>m[1]).concat([...sourceCss.toString().matchAll(/url\("([^"]+\.woff2)"\)/g)].map(m=>'assets/'+m[1]), [stylesheet.slice(1),'index.html']));
+assert.ok([...homeFiles].every(f=>!f.includes('://')&&!f.startsWith('/')),'Homepage assets are same-origin relative paths');
+const transferBudget=[...homeFiles].reduce((sum,f)=>sum+fs.statSync(path.join(root,f)).size,0);
+assert.ok(transferBudget<=1100000,'Homepage source asset budget: '+transferBudget);
+console.log('PASS: homepage static resource budget '+transferBudget+' bytes (not a load-time measure).');
 if (process.argv.includes('--static-only')) process.exit(0);
 const { chromium, webkit } = require('playwright-core');
 
@@ -151,6 +157,19 @@ async function assertPage(page, route) {
   },{source,base:origin+route});
   assert.ok(dom.every(x=>x.match),route+': rendered header, content and footer match source: '+JSON.stringify(dom));
   await settleImages(page);
+  // Targeted accessible color pairs. This is not a complete WCAG audit.
+  const contrast=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+    const ctx=canvas.getContext('2d');
+    const color=x=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=x;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(n=>{const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});};
+    const lum=x=>color(x).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+    const bg=e=>{while(e){const c=getComputedStyle(e).backgroundColor;if(c!=='rgba(0, 0, 0, 0)'&&c!=='transparent')return c;e=e.parentElement;}return 'rgb(15,23,42)'};
+    return [...document.querySelectorAll('header nav a, main .btn, main .card-join, main .field input, main h1, main p, footer a')].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0).map(e=>{
+      const a=lum(getComputedStyle(e).color),b=lum(bg(e));return {tag:e.tagName,text:(e.textContent||e.getAttribute('aria-label')||'field').trim().slice(0,35),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+    });
+  });
+  assert.ok(contrast.every(c=>c.ratio>=4.5),route+' contrast below 4.5:1: '+JSON.stringify(contrast.filter(c=>c.ratio<4.5)));
+  assert.equal(await page.locator('script[src]').count(),0,route+' no external scripts');
   const metrics=await page.evaluate(({stylesheet})=>{
     const r=(s)=>document.querySelector(s)?.getBoundingClientRect();
     return {width:innerWidth,scroll:document.documentElement.scrollWidth,
@@ -164,10 +183,10 @@ async function assertPage(page, route) {
       header:getComputedStyle(document.querySelector('.site-header')).position,
       headerBottom:r('.site-header').bottom, headingTop:r('h1').top};
   },{stylesheet});
-  assert.equal(metrics.paper,'rgb(233, 240, 233)',route+' Sage background');
-  assert.equal(metrics.footerColor,'rgb(24, 52, 43)',route+' Sage footer');
+  assert.equal(metrics.paper,'rgb(15, 23, 42)',route+' Prism background');
+  assert.equal(metrics.footerColor,'rgb(10, 17, 32)',route+' Prism footer');
   assert.deepEqual(metrics.navLinks,[
-    ['Products',origin+'#products'],['Updates',origin+'#updates'],['Blog',origin+'blog/'],
+    ['Products',origin+'#products'],['Updates',origin+'development/'],['Blog',origin+'blog/'],
     ['FAQ',origin+'#faq'],['About',origin+'#about'],['Get in touch',origin+'#contact']
   ],route+' shared navigation');
   assert.deepEqual(metrics.footerLinks,[origin+'development/',origin+'blog/',origin+'privacy/',origin+'terms/',origin+route+'#top'],route+' shared footer');
@@ -198,6 +217,20 @@ async function check(browser, width) {
   try {
     if(live) await guardLive(page); else await serveLocal(page);
     if(live && width===390) await verifyLiveAssets(page);
+    // Check initial keyboard navigation before scrolling lazy images into view.
+    // WebKit on touch/mobile uses platform link-tab preferences; desktop verifies
+    // actual Tab traversal, while touch validates explicit focus and activation.
+    requireOK(await page.goto(origin),'Homepage keyboard entry');
+    if (browser.browserType().name()==='webkit' && width<=720) await page.locator('.skip').focus();
+    else await page.keyboard.press('Tab');
+    await page.waitForFunction(()=>{const e=document.querySelector('.skip');return document.activeElement===e && e.getBoundingClientRect().top>=0;},{},{timeout:2000});
+    const skip=await page.locator('.skip').evaluate(e=>({
+      focused:document.activeElement===e, active:document.activeElement?.tagName+' '+document.activeElement?.className,
+      top:e.getBoundingClientRect().top, bottom:e.getBoundingClientRect().bottom, viewport:innerHeight
+    }));
+    assert.ok(skip.focused && skip.top>=0 && skip.bottom<=skip.viewport,'Keyboard skip link visible: '+JSON.stringify(skip));
+    await page.keyboard.press('Enter');
+    assert.equal(new URL(page.url()).hash,'#main','Skip link activates main content');
     await assertPage(page,'');
     await capture(page,browser,width,'');
     assert.equal(await page.locator('#waitlist form').getAttribute('action'),'https://submit-form.com/0HOfEXgFt');
@@ -208,47 +241,61 @@ async function check(browser, width) {
       const rect=el=>el.getBoundingClientRect();
       const cards=[...document.querySelectorAll('.choice')];
       const [a,b]=cards.map(rect);
-      const amount=document.querySelector('.comparison .total');
-      const range=document.createRange();
-      range.selectNodeContents(amount);
+      
       return {
         grid:getComputedStyle(document.querySelector('#products')).display,
         titles:cards.map(c=>c.querySelector('h2').textContent),
         cardGap:innerWidth>800?b.left-a.right:b.top-a.bottom,
         aligned:innerWidth<=800||a.top===b.top,
-        paired:cards.every(c=>Math.abs(rect(c.querySelector('.choose')).bottom-rect(c.querySelector('.news')).top)<1),
+        paired:cards.every(c=>rect(c.querySelector('.choose')).bottom<=rect(c.querySelector('.card-join')).top && rect(c.querySelector('.card-join')).bottom<=rect(c.querySelector('.news')).top),
         links:cards.flatMap(c=>[...c.querySelectorAll('a')].map(e=>[e.hash,rect(e).height,getComputedStyle(e).textDecorationLine])),
         sectionGap:rect(document.querySelector('#lifenook')).top-rect(document.querySelector('.hero')).bottom,
-        amount:[amount.textContent,range.getClientRects().length,amount.clientWidth>=amount.scrollWidth],
+        height:document.documentElement.scrollHeight,
+        waitlistOrder:rect(document.querySelector('#waitlists')).top < rect(document.querySelector('#updates')).top,
+        partnership:!!document.querySelector('#business-interest #partnership') && !document.querySelector('#contact #partnership'),
         enabled:[...document.querySelectorAll('form button')].every(btn=>!btn.matches(':disabled')&&btn.type==='submit')
       };
     });
     assert.equal(data.grid,'grid');
     assert.deepEqual(data.titles,['Your LifeNook','Business management platform']);
     assert.ok(data.cardGap>=10 && data.aligned && data.paired,'Distinct product cards and attached updates');
-    assert.deepEqual(data.links.map(l=>l[0]),['#lifenook','#lifenook-updates','#business','#business-updates']);
+    assert.deepEqual(data.links.map(l=>l[0]),['#lifenook','#waitlist','#lifenook-updates','#business','#business-interest','#business-updates']);
     assert.ok(data.links.every(([,h,d])=>h>=44&&d==='none'),'Distinct touch targets');
     assert.ok(data.sectionGap<=100 && data.sectionGap>=0,'Product section spacing');
-    assert.deepEqual(data.amount,['$150.00',1,true],'Entire stock value remains readable');
+    assert.ok(data.waitlistOrder && data.partnership,'Product waitlists precede updates; partnership belongs with business');
+    if(width===390) assert.ok(data.height <= 6500,'Mobile homepage stays within the 6500px layout budget: '+data.height);
+    assert.equal(await page.locator('.demo-disclosure[open]').count(),0,'Examples collapsed at first load');
     assert.ok(data.enabled,'Enabled waitlists');
     for(const hash of ['#lifenook-updates','#business-updates','#waitlist','#business-interest','#faq','#about']) await checkAnchor(page,hash);
-    const contact=page.locator('#partnership summary');
+    const contact=page.locator('#contact .email summary');
     await contact.focus();
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('.email strong').innerText(),'hello@brightwell.studio');
     assert.ok(await page.locator('.email strong').isVisible());
     assert.equal(await page.locator('.email a').getAttribute('href'),'mailto:hello@brightwell.studio');
+    await page.locator('#business .demo-disclosure summary').click();
     await page.locator('#wax2').click();
     assert.deepEqual(await page.locator('.state:visible .money b').allInnerTexts(),['$7.00','$7.00']);
+    await page.locator('#lifenook .demo-disclosure summary').click();
     await page.locator('#day1').click();
     assert.ok(await page.locator('#lifenook .s1').isVisible());
+    await page.locator('#lifenook .demo-disclosure summary').click();
+    await page.locator('#business .demo-disclosure summary').click();
     await checkAnchor(page,'#products');
     await checkAnchor(page,'#lifenook');
     await checkAnchor(page,'#business');
     await page.goto(origin);
     await checkAnchor(page,'#contact');
+    const gallery=page.locator('#lifenook .photo').first();
+    await gallery.focus();
+    await page.keyboard.press('Enter');
+    assert.ok(await page.locator('#planner').isVisible(),'Keyboard opens image');
+    await page.keyboard.press('Escape');
+    assert.ok(!(await page.locator('#planner').isVisible()),'Escape closes image');
     await assertPage(page,'development/');
     await capture(page,browser,width,'development/');
+    const amount=await page.locator('.comparison .total').evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);return [el.textContent,range.getClientRects().length,el.clientWidth>=el.scrollWidth]});
+    assert.deepEqual(amount,['$150.00',1,true],'Entire stock value remains readable on updates page');
     assert.equal(await page.locator('.android-gallery').evaluate(e=>getComputedStyle(e).display),'grid');
     assert.equal(await page.locator('.business-gallery').evaluate(e=>getComputedStyle(e).display),'grid');
     await checkAnchor(page,'#lifenook-updates');
@@ -262,7 +309,7 @@ async function check(browser, width) {
     assert.ok(await page.locator('#business-interest form').count());
     for(const route of pages.slice(2)) { await assertPage(page,route); await capture(page,browser,width,route); }
     assert.deepEqual(errors,[],'No page runtime errors');
-    console.log('PASS:',live?'LIVE':'LOCAL',browser.browserType().name(),width,'all public routes, actual CSS, touch targets, cards, gallery and anchor clearance');
+    console.log('PASS:',live?'LIVE':'LOCAL',browser.browserType().name(),width,'all public routes, contrast, CSS, keyboard, touch targets, cards, gallery and anchor clearance');
   } finally { await page.close(); }
 }
 (async()=>{
