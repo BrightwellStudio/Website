@@ -385,7 +385,7 @@ footer a:focus-visible { outline-color:var(--gold); }
   .logs { margin-bottom:0; gap:20px; }
   .lists { padding-bottom:32px; }
 }
-@media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:0.01ms !important; transition:none !important; } }
 
 
 .studio-heading{display:flex;align-items:center;gap:20px}

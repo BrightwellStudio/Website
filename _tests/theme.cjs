@@ -17,8 +17,6 @@ function checkSource(html, route) {
 
 const control = page => page.getByRole('switch', {name:'Dark mode', exact:true});
 async function checkMode(page, dark) {
-  // Include the next paint for touch input and reduced-motion transitions.
-  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   const state = await page.evaluate(() => ({
     theme: document.documentElement.dataset.theme,
     tint: document.querySelector('meta[name="theme-color"]').content,
@@ -41,12 +39,14 @@ async function checkControl(page) {
   assert.ok(await button.evaluate(el => {
     const box = el.getBoundingClientRect();
     const nav = el.closest('.nav').getBoundingClientRect();
-    return box.height >= 44 && box.width >= 44 && Math.abs(box.right - nav.right) < 1 &&
+    const instant = !matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      getComputedStyle(document.body).transitionProperty === 'none';
+    return instant && box.height >= 44 && box.width >= 44 && Math.abs(box.right - nav.right) < 1 &&
       box.top < 40 && [...document.querySelectorAll('header a')].every(link => {
         const r = link.getBoundingClientRect();
         return r.right <= box.left || r.top >= box.bottom || r.bottom <= box.top;
       });
-  }), page.url()+' top-right switch with no overlap');
+  }), page.url()+' top-right switch, no overlap or reduced-motion delay');
   await checkMode(page, false);
   if (page.viewportSize().width <= 720) await button.tap();
   else await button.click();
