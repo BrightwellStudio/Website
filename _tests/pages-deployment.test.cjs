@@ -25,3 +25,12 @@ test('rejects an unexpected branch, publisher, destination or unsuccessful deplo
 test('propagates API access errors', async () => {
   await assert.rejects(published(sha, async () => { throw new Error('HTTP 403'); }), /403/);
 });
+
+test('requires the build verifier to succeed for the deployed commit', async () => {
+  const read = async url => url.includes('/statuses?') ? success : deployment;
+  await assert.rejects(published(sha, read, (record, commit) => {
+    assert.equal(record, success);
+    assert.equal(commit, sha);
+    throw new Error('Pages build differs');
+  }), /build differs/);
+});
