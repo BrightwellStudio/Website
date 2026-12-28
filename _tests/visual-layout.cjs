@@ -7,26 +7,17 @@ const root = path.resolve(__dirname, '..');
 const origin = 'https://brightwell.studio/';
 const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/', 'privacy/', 'terms/'];
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
-const styles = new Map();
-const cssPath = route => styles.get(route ? 'site' : 'sage');
+const sourceCss = fs.readFileSync(path.join(root,'assets/sage.css'));
+const hash = crypto.createHash('sha256').update(sourceCss).digest('hex').slice(0,12);
+const stylesheet = '/assets/sage.'+hash+'.css';
+assert.deepEqual(fs.readFileSync(path.join(root,stylesheet)),sourceCss,'Versioned CSS matches the editable source');
 for (const page of pages) {
-  const stem=page ? "site" : "sage";
-  const sourceCss = fs.readFileSync(path.join(root,"assets",stem+".css"));
   const html = fs.readFileSync(path.join(root,page,'index.html'),'utf8');
-  const match = html.match(/<link rel="stylesheet" href="([^"]+)">/);
-  assert.ok(match, page+' stylesheet link');
-  const url = new URL(match[1],origin+page);
-  assert.equal(url.origin, new URL(origin).origin);
-  assert.match(url.pathname,/^\/assets\/(?:site|sage)\.[0-9a-f]{12}\.css$/);
-  const file = path.join(root,url.pathname);
-  const versionedCss = fs.readFileSync(file);
-  assert.deepEqual(versionedCss,sourceCss,page+' versioned CSS matches the editable source');
-  const hash = crypto.createHash('sha256').update(versionedCss).digest('hex').slice(0,12);
-  assert.equal(url.pathname,'/assets/'+stem+'.'+hash+'.css',page+' CSS cache fingerprint');
-  assert.equal(url.search, url.pathname==='/assets/sage.65b4ae3964a2.css' ? '?v=48718ac' : '');
-  styles.set(stem,url.pathname+url.search);
+  const matches = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)];
+  assert.equal(matches.length,1,page+' has exactly one stylesheet');
+  assert.equal(new URL(matches[0][1],origin+page).href,origin+stylesheet.slice(1),page+' Sage cache fingerprint');
+  assert.ok(html.includes('<meta name="color-scheme" content="light">') && html.includes('<meta name="theme-color" content="#E9F0E9">'),page+' Sage browser colors');
 }
-assert.equal(styles.size,2,'Home and supporting pages use their own immutable stylesheets');
 console.log('PASS: seven public pages reference a matching fingerprinted stylesheet');
 if (process.argv.includes('--static-only')) process.exit(0);
 const { chromium, webkit } = require('playwright-core');
@@ -79,7 +70,7 @@ async function waitForDeployment() {
         if(!r.ok) return (route||'home')+': HTTP '+r.status;
         const raw=Buffer.from(await r.arrayBuffer());
         if(route===''||route.endsWith('/')) {
-          if (!raw.toString('utf8').includes(cssPath(route).split('/').pop())) return (route||'home')+': stylesheet fingerprint not present';
+          if (!raw.toString('utf8').includes(stylesheet.split('/').pop())) return (route||'home')+': stylesheet fingerprint not present';
         } else if(route==='sitemap.xml') {
           try { verifySitemapContents(raw.toString('utf8')); } catch { return route+': unexpected URL list'; }
         } else if(!raw.equals(fs.readFileSync(path.join(root,route.split('?')[0])))) return route+': byte mismatch';
@@ -88,9 +79,12 @@ async function waitForDeployment() {
     };
     const results=await Promise.all(urls.map(checkRoute));
     if(results.every(result=>result===null)) {
-      results.push(...await Promise.all([...styles.values()].map(s=>checkRoute(s.slice(1)))));
+      results.push(await checkRoute(stylesheet.slice(1)));
     }
     const pending=results.filter(r=>r!==null);
+    if (pending.some(reason=>reason.endsWith('HTTP 403'))) {
+      throw new Error('Public site denied this runner access (HTTP 403). Deployment unverified here. '+pending.join(', '));
+    }
     if(!pending.length) { console.log('PASS: live pages reference the release stylesheet, sitemap URLs match, robots and CSS bytes match'); return; }
     console.log('Waiting for Pages to serve release:',pending.join(', '));
     await new Promise(resolve=>setTimeout(resolve,15000));
@@ -104,12 +98,9 @@ async function verifyLiveAssets(page) {
     if(file==='sitemap.xml') verifySitemapContents(await r.text());
     else assert.deepEqual(await r.body(),fs.readFileSync(path.join(root,file)),file+' exact deployed bytes');
   }
-  for (const [stem,stylesheet] of styles) {
-  const sourceCss=fs.readFileSync(path.join(root,'assets',stem+'.css'));
   const r=await page.request.get(origin+stylesheet.slice(1),{maxRedirects:0});
   assert.equal(r.status(),200,'Live versioned CSS status');
   assert.deepEqual(await r.body(),sourceCss,'Live stylesheet exact bytes');
-  }
 }
 
 async function serveLocal(page) {
@@ -152,12 +143,23 @@ async function assertPage(page, route) {
   const metrics=await page.evaluate(({stylesheet})=>{
     const r=(s)=>document.querySelector(s)?.getBoundingClientRect();
     return {width:innerWidth,scroll:document.documentElement.scrollWidth,
-      css:[...document.styleSheets].some(sheet=>sheet.href===new URL(stylesheet,location.href).href && [...sheet.cssRules].some(rule=>rule.selectorText===(stylesheet.includes('/sage.')?'.choice':'.hero-path'))),
+      css:[...document.styleSheets].some(sheet=>sheet.href===new URL(stylesheet,location.href).href && [...sheet.cssRules].some(rule=>rule.selectorText==='.choice')),
       nav:[...document.querySelectorAll('.nav-links a')].map(a=>({x:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right,height:a.getBoundingClientRect().height})),
       footer:[...document.querySelectorAll('.footer-grid > p:nth-child(2) a, .end a')].map(a=>a.getBoundingClientRect().height),
+      navLinks:[...document.querySelectorAll('.nav-links a')].map(a=>[a.textContent,a.href]),
+      footerLinks:[...document.querySelectorAll('.end a')].map(a=>a.href),
+      paper:getComputedStyle(document.body).backgroundColor,
+      footerColor:getComputedStyle(document.querySelector('footer')).backgroundColor,
       header:getComputedStyle(document.querySelector('.site-header')).position,
       headerBottom:r('.site-header').bottom, headingTop:r('h1').top};
-  },{stylesheet:cssPath(route)});
+  },{stylesheet});
+  assert.equal(metrics.paper,'rgb(233, 240, 233)',route+' Sage background');
+  assert.equal(metrics.footerColor,'rgb(24, 52, 43)',route+' Sage footer');
+  assert.deepEqual(metrics.navLinks,[
+    ['Products',origin+'#products'],['Updates',origin+'#updates'],['Blog',origin+'blog/'],
+    ['FAQ',origin+'#faq'],['About',origin+'#about'],['Get in touch',origin+'#contact']
+  ],route+' shared navigation');
+  assert.deepEqual(metrics.footerLinks,[origin+'development/',origin+'blog/',origin+'privacy/',origin+'terms/',origin+route+'#top'],route+' shared footer');
   assert.ok(metrics.css,route+': stylesheet loaded with actual component rules');
   assert.ok(metrics.scroll<=metrics.width,route+': no horizontal overflow');
   assert.ok(metrics.nav.every(n=>n.x>=0 && n.right<=metrics.width+1),route+': nav stays on screen');

@@ -1,25 +1,23 @@
-// Run after editing assets/site.css or assets/sage.css. Keep older content-addressed files for cached HTML.
+// Publish a single immutable Sage stylesheet. Retain previous versions for cached pages.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const root = path.resolve(__dirname,'..');
-for (const stem of ['site','sage']) {
-const css = fs.readFileSync(path.join(root,'assets',stem+'.css'));
+const root = path.resolve(__dirname, '..');
+const css = fs.readFileSync(path.join(root, 'assets/sage.css'));
 const hash = crypto.createHash('sha256').update(css).digest('hex').slice(0,12);
-const name = stem+'.'+hash+'.css';
-// The original release URL briefly cached a 404 during Pages deployment.
-const href = name === 'sage.65b4ae3964a2.css' ? name+'?v=48718ac' : name;
-const dest = path.join(root,'assets',name);
+const name = 'sage.' + hash + '.css';
+const dest = path.join(root, 'assets', name);
 if (fs.existsSync(dest) && !fs.readFileSync(dest).equals(css)) throw new Error('CSS fingerprint collision');
-fs.writeFileSync(dest,css);
-for (const page of ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/', 'privacy/', 'terms/']) {
-  if ((page==='') !== (stem==='sage')) continue;
-  const filename=path.join(root,page,'index.html');
-  const text=fs.readFileSync(filename,'utf8');
-  const pattern=/(<link rel="stylesheet" href="(?:\.\.\/)*assets\/)(?:site|sage)(?:\.[a-f0-9]{12})?\.css(?:\?v=[0-9a-f]+)?(">)/g;
-  const matches=[...text.matchAll(pattern)];
-  if(matches.length!==1) throw new Error(page+': expected precisely one site stylesheet');
-  fs.writeFileSync(filename,text.replace(pattern,(_,a,b)=>a+href+b));
+fs.writeFileSync(dest, css);
+const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+const routes = [...sitemap.matchAll(/<loc>https:\/\/brightwell\.studio\/([^<]*)<\/loc>/g)].map(m => m[1]);
+if (!routes.includes('')) throw new Error('Expected homepage in sitemap');
+for (const route of routes) {
+  if (!/^(?:[a-z0-9-]+\/)*$/.test(route)) throw new Error('Unexpected public route');
+  const file = path.join(root, route, 'index.html');
+  const html = fs.readFileSync(file, 'utf8');
+  const link = /(<link rel="stylesheet" href="(?:\.\.\/)*assets\/)(?:site|sage)(?:\.[a-f0-9]{12})?\.css(?:\?v=[0-9a-f]+)?(">)/g;
+  if ([...html.matchAll(link)].length !== 1) throw new Error(route + ': expected precisely one stylesheet');
+  fs.writeFileSync(file, html.replace(link, (_, prefix, suffix) => prefix + name + suffix));
 }
-console.log('Updated references to assets/'+href);
-}
+console.log(routes.length + ' pages reference assets/' + name);
