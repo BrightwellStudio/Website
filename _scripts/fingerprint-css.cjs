@@ -13,12 +13,23 @@ const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const routes = [...sitemap.matchAll(/<loc>https:\/\/brightwell\.studio\/([^<]*)<\/loc>/g)].map(m => m[1]);
 routes.push('development/lifenook/', 'development/business/');
 if (!routes.includes('')) throw new Error('Expected homepage in sitemap');
+// Authorize only the exact theme script and run it before the stylesheet loads.
+const theme = '\n' + fs.readFileSync(path.join(root, '_scripts/theme.js'), 'utf8').replaceAll('\r\n', '\n').trim() + '\n';
+const policy = "script-src 'sha256-" + crypto.createHash('sha256').update(theme).digest('base64') + "'";
 for (const route of routes) {
   if (!/^(?:[a-z0-9-]+\/)*$/.test(route)) throw new Error('Unexpected public route');
   const file = path.join(root, route, 'index.html');
   const html = fs.readFileSync(file, 'utf8');
   const link = /(<link rel="stylesheet" href="(?:\.\.\/)*assets\/)(?:site|sage|prism)(?:\.[a-f0-9]{12})?\.css(?:\?v=[0-9a-f]+)?(">)/g;
   if ([...html.matchAll(link)].length !== 1) throw new Error(route + ': expected precisely one stylesheet');
-  fs.writeFileSync(file, html.replace(link, (_, prefix, suffix) => prefix + name + suffix));
+  const script = /<script id="theme">[\s\S]*?<\/script>/g;
+  const directive = /script-src 'sha256-[a-zA-Z0-9+/=]+'/g;
+  if (html.match(script)?.length !== 1 || html.match(directive)?.length !== 1) {
+    throw new Error(route + ': expected a single theme script and hash');
+  }
+  fs.writeFileSync(file, html
+    .replace(script, () => '<script id="theme">' + theme + '</script>')
+    .replace(directive, () => policy)
+    .replace(link, (_, prefix, suffix) => prefix + name + suffix));
 }
 console.log(routes.length + ' pages reference assets/' + name);

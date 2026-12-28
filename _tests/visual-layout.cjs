@@ -8,16 +8,18 @@ const origin = 'https://brightwell.studio/';
 const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/', 'privacy/', 'terms/'];
 const sharePages = ['development/lifenook/', 'development/business/'];
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
+const theme = require('./theme.cjs');
 const sourceCss = fs.readFileSync(path.join(root,'assets/prism.css'));
 const hash = crypto.createHash('sha256').update(sourceCss).digest('hex').slice(0,12);
 const stylesheet = '/assets/prism.'+hash+'.css';
 assert.deepEqual(fs.readFileSync(path.join(root,stylesheet)),sourceCss,'Versioned CSS matches the editable source');
 for (const page of [...pages, ...sharePages]) {
   const html = fs.readFileSync(path.join(root,page,'index.html'),'utf8');
+  theme.checkSource(html, page);
   const matches = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)];
   assert.equal(matches.length,1,page+' has exactly one stylesheet');
   assert.equal(new URL(matches[0][1],origin+page).href,origin+stylesheet.slice(1),page+' Prism cache fingerprint');
-  assert.ok(html.includes('<meta name="color-scheme" content="dark">') && html.includes('<meta name="theme-color" content="#0F172A">'),page+' Prism browser colors');
+  assert.ok(html.includes('<meta name="color-scheme" content="light">') && html.includes('<meta name="theme-color" content="#FFFFFF">'),page+' Prism browser colors');
 }
 console.log('PASS: seven site pages and two product pages reference a matching fingerprinted stylesheet');
 const homeSource=fs.readFileSync(path.join(root,'index.html'),'utf8');
@@ -193,8 +195,8 @@ async function assertPage(page, route) {
 
       headerBottom:r('.site-header').bottom, headingTop:r('h1').top};
   },{stylesheet});
-  assert.equal(metrics.paper,'rgb(15, 23, 42)',route+' Prism background');
-  assert.equal(metrics.footerColor,'rgb(10, 17, 32)',route+' Prism footer');
+  assert.equal(metrics.paper,'rgb(247, 249, 250)',route+' Light background');
+  assert.equal(metrics.footerColor,'rgb(235, 243, 246)',route+' Light footer');
   assert.deepEqual(metrics.navLinks,[
     ['Products',origin+'#products'],['Updates',origin+'development/'],['Blog',origin+'blog/'],
     ['FAQ',origin+'#faq'],['About',origin+'#about'],['Get in touch',origin+'#contact']
@@ -206,6 +208,7 @@ async function assertPage(page, route) {
   if(metrics.width<=720) assert.ok(metrics.nav.every(n=>n.height>=44),route+': 44px touch targets');
   if(metrics.width<=720) assert.ok(metrics.footer.every(h=>h>=44),route+': footer touch targets');
   if(metrics.width<=1000) assert.equal(metrics.header,'static');
+  await theme.checkControl(page);
   assert.ok(metrics.headingTop>=metrics.headerBottom,route+': first heading not obscured');
 }
 async function checkAnchor(page, href) {
@@ -335,7 +338,10 @@ async function check(browser, width) {
   if(live && process.argv.includes('--wait-for-deployment')) await waitForDeployment();
   for(const type of (process.env.BROWSER==='chromium'?[chromium]:process.env.BROWSER==='webkit'?[webkit]:[chromium,webkit])){
     const browser=await type.launch(type===chromium&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,chromiumSandbox:true}:{});
-    try { for(const width of [320,375,390,430,768,1024,1440]) await check(browser,width); }
+    try {
+      await theme.checkVisits(browser, origin, live ? guardLive : serveLocal, !live);
+      for(const width of [320,375,390,430,768,1024,1440]) await check(browser,width);
+    }
     finally { await browser.close(); }
   }
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const theme = require('./theme.cjs');
 const { chromium } = require('playwright-core');
 const root = path.join(__dirname, '..');
 const source = process.argv[2] || path.join(root, 'index.html');
@@ -61,10 +62,11 @@ async function check(browser, width) {
   page.setDefaultTimeout(4000);
   await serveLocal(page);
   await page.goto(home);
-  assert.equal(await page.locator('form,iframe,script').count(),0);
+  assert.equal(await page.locator('form,iframe,script[src]').count(),0);
+  assert.deepEqual(await page.locator('script').allTextContents(),[theme.code]);
   assert.equal(await page.locator('.card-join').count(),2);
   const csp=await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-  for(const policy of ["form-action 'none'","frame-src 'none'","script-src 'none'"]) assert.ok(csp.includes(policy));
+  assert.equal(csp,theme.policy);
   for (const [id,url,product] of waitlists) {
     const link=page.locator(id==='waitlist'?'.choice.lifenook .card-join':'.choice.business .card-join');
     assert.ok(await link.isVisible());

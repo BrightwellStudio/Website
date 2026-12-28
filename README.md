@@ -18,6 +18,12 @@ To update metadata and regenerate the product pages, run `node _scripts/link-pre
 
 Run `node _tests/social-cards.cjs` for loopback tests. After deployment, run `node _tests/social-cards.cjs --live` to test the production URLs, then check fresh links in an empty X composer without posting. A request with a Twitterbot user agent checks HTTP delivery. Only an actual platform preview can confirm its rendering.
 
+### Light and Midnight
+
+The public pages start in Light. The header switch stores only the selected value (`light` or `midnight`) under `brightwell.theme` in local storage. If storage is unavailable, the switch works until navigation. Without scripts, Light remains usable and the switch stays hidden.
+
+Edit `_scripts/theme.js` for switch behavior. Run `node _scripts/fingerprint-css.cjs` to update the inline copy and its exact Content Security Policy hash alongside the stylesheet on every page. Never grant general script permission. To verify a release, try a fresh browser profile, switch to Midnight, refresh, open Updates, and return in a new tab. Switch back to Light and repeat.
+
 ### CSS release and visual QA
 
 The seven sitemap pages and both direct product pages use `assets/prism.css`. Edit that file, run `node _scripts/fingerprint-css.cjs` and commit the regenerated CSS and affected public page references together. Keep prior fingerprinted stylesheets available for cached HTML. The private invitation is separate. Previous stylesheet releases remain available for visitors with cached HTML. CI checks the stylesheet bytes, tests both Chromium and WebKit at representative phone, tablet and desktop widths, and validates the Tally destinations without submissions.

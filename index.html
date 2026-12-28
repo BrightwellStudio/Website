@@ -2,14 +2,63 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
-<meta name="theme-color" content="#0F172A">
-<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-I1s4u9Q7rZz6G39cM1YvMf5Dbv/J79gCu/DPfqYgaS8='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light">
+<script id="theme">
+// Runs in the head so the saved colors apply before the first paint.
+(() => {
+  const key = 'brightwell.theme';
+  const root = document.documentElement;
+  const scheme = document.querySelector('meta[name="color-scheme"]');
+  const tint = document.querySelector('meta[name="theme-color"]');
+  let button;
+
+  function apply(value) {
+    const dark = value === 'midnight';
+    root.dataset.theme = dark ? 'midnight' : 'light';
+    scheme.content = dark ? 'dark' : 'light';
+    tint.content = dark ? '#0F172A' : '#FFFFFF';
+    if (button) {
+      button.setAttribute('aria-checked', String(dark));
+      button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+  }
+
+  function restore() {
+    try {
+      apply(localStorage.getItem(key));
+    } catch {
+      apply(root.dataset.theme);
+    }
+  }
+
+  restore();
+  document.addEventListener('DOMContentLoaded', () => {
+    button = document.querySelector('.palette');
+    apply(root.dataset.theme);
+    button.addEventListener('click', () => {
+      apply(root.dataset.theme === 'midnight' ? 'light' : 'midnight');
+      try {
+        localStorage.setItem(key, root.dataset.theme);
+      } catch {
+        // The switch still works on this page when storage is blocked or full.
+      }
+    });
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) restore();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) restore();
+  });
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brightwell Studio | Plan your day. Run your business.</title>
 <meta name="description" content="Brightwell Studio, LLC creates thoughtful digital experiences and supports independent businesses and people organizing everyday life. Your LifeNook and a small-business management platform are in development.">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<link rel="stylesheet" href="assets/prism.873faf536d60.css">
+<link rel="stylesheet" href="assets/prism.628620065176.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brightwell Studio">
 <meta property="og:title" content="Brightwell Studio | Product previews">
@@ -40,6 +89,7 @@
       </div>
   </div>
 <nav class="nav-links" aria-label="Main"><a href="#products">Products</a><a href="development/">Updates</a><a href="blog/">Blog</a><a href="#faq">FAQ</a><a href="#about">About</a><a class="btn" href="#contact">Get in touch</a></nav>
+<button type="button" class="palette" role="switch" aria-label="Dark mode" aria-checked="false" title="Switch to dark mode"><span aria-hidden="true"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.94 4.94l1.4 1.4m11.32 11.32 1.4 1.4M4.94 19.06l1.4-1.4M17.66 6.34l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span></button>
 </div></header>
 <main id="main">
 <section class="hero">
