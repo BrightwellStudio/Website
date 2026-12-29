@@ -14,11 +14,18 @@ const routes = [...sitemap.matchAll(/<loc>https:\/\/brightwell\.studio\/([^<]*)<
 routes.push('development/lifenook/', 'development/business/');
 if (!routes.includes('')) throw new Error('Expected homepage in sitemap');
 // Pin exact scripts for the main site and the isolated signup page.
-const {head:theme,signup} = require('./campaign-source.cjs');
+const {head,legalHead,notice,signup} = require('./campaign-source.cjs');
 const page = path.join(root,'signup/index.html');
 const digest = crypto.createHash('sha256').update(signup).digest('base64');
 fs.writeFileSync(page,fs.readFileSync(page,'utf8').replace(/<script id="campaign">[\s\S]*?<\/script>/, () => '<script id="campaign">'+signup+'</script>').replace(/script-src 'sha256-[a-zA-Z0-9+/=]+'/, "script-src 'sha256-"+digest+"'"));
-const policy = "script-src 'sha256-" + crypto.createHash('sha256').update(theme).digest('base64') + "'";
+const pixelHost = 'https://analytics.tiktok.com';
+function policy(script, tracking) {
+  const hash = crypto.createHash('sha256').update(script).digest('base64');
+  const loader = tracking ? ' ' + pixelHost + '/i18n/pixel/' : '';
+  const network = tracking ? ' ' + pixelHost + '; connect-src ' + pixelHost + "; worker-src 'none'" : '';
+  return "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash + "'" + loader +
+    "; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'" + network + "; font-src 'self'; base-uri 'none'";
+}
 for (const route of routes) {
   if (!/^(?:[a-z0-9-]+\/)*$/.test(route)) throw new Error('Unexpected public route');
   const file = path.join(root, route, 'index.html');
@@ -26,13 +33,21 @@ for (const route of routes) {
   const link = /(<link rel="stylesheet" href="(?:\.\.\/)*assets\/)(?:site|sage|prism)(?:\.[a-f0-9]{12})?\.css(?:\?v=[0-9a-f]+)?(">)/g;
   if ([...html.matchAll(link)].length !== 1) throw new Error(route + ': expected precisely one stylesheet');
   const script = /<script id="theme">[\s\S]*?<\/script>/g;
-  const directive = /script-src 'sha256-[a-zA-Z0-9+/=]+'/g;
+  const directive = /(<meta http-equiv="Content-Security-Policy" content=")[^"]+(">)/g;
   if (html.match(script)?.length !== 1 || html.match(directive)?.length !== 1) {
-    throw new Error(route + ': expected a single theme script and hash');
+    throw new Error(route + ': expected a single site script and policy');
   }
-  fs.writeFileSync(file, html
+  const tracking = route === '' || /^(?:development|blog)\//.test(route);
+  const theme = tracking ? head : legalHead;
+  const markup = html
     .replace(script, () => '<script id="theme">' + theme + '</script>')
-    .replace(directive, () => policy)
-    .replace(link, (_, prefix, suffix) => prefix + name + suffix));
+    .replace(directive, (_, start, end) => start + policy(theme, tracking) + end)
+    .replace(/<\/header>(?:\n<dialog id="ad-choices"[\s\S]*?<\/dialog>)?/, () => '</header>\n' + notice)
+    .replace(/(?:<button type="button" id="ad-settings"[^>]*>Ad choices<\/button>)?<a href="#top">Back to top/, '<button type="button" id="ad-settings" aria-haspopup="dialog" aria-controls="ad-choices">Ad choices</button><a href="#top">Back to top')
+    .replace(link, (_, prefix, suffix) => prefix + name + suffix);
+  for (const id of ['ad-choices','ad-settings']) {
+    if (markup.split('id="' + id + '"').length !== 2) throw Error(route + ': missing or duplicate ' + id);
+  }
+  fs.writeFileSync(file, markup);
 }
 console.log(routes.length + ' pages reference assets/' + name);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-WC7Uel2t61Q5gXK+b3O5Z0A4tezCOIDvVhDTjE7bStU='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-Hzom4JBUJc5PL9becZHkf5/0miPAX8fKEFhh9UPFIjg='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -53,6 +53,99 @@
     if (event.persisted) restore();
   });
 })();
+// Do not contact TikTok, even to initialize its queue, before permission.
+function configureAdChoices(loadPixel) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const key = 'brightwell.tiktok.v1';
+    const panel = document.getElementById('ad-choices');
+    const settings = document.getElementById('ad-settings');
+    const status = document.getElementById('ad-status');
+    const allow = document.getElementById('ad-allow');
+    const decline = document.getElementById('ad-decline');
+    const live = location.origin === 'https://brightwell.studio' && window.self === window.top;
+    const optedOut = () => navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+    let started = false;
+    let storageBlocked = false;
+
+    // The SDK can read the URL. Skip unknown parameters instead of forwarding them.
+    const labels = new Map([
+      ['ttclid', /^[a-zA-Z0-9._~-]{1,1024}$/],
+      ['utm_source', /^tiktok$/i],
+      ['utm_medium', /^(paid_social|paid|social|cpc|cpm)$/i],
+      ...['utm_campaign','utm_id','utm_term','utm_content'].map(name => [name, /^\d{1,24}$/])
+    ]);
+    function eligible() {
+      const query = new URLSearchParams(location.search);
+      for (const [name,value] of query) {
+        if (query.getAll(name).length !== 1 || !labels.get(name)?.test(value)) return false;
+      }
+      if (location.pathname !== new URL(document.querySelector('link[rel="canonical"]').href).pathname) return false;
+      if (location.hash && !document.getElementById(location.hash.slice(1))) return false;
+      if (document.referrer) {
+        const from = new URL(document.referrer);
+        if (from.search || (from.origin !== location.origin && from.pathname !== '/')) return false;
+      }
+      return !!loadPixel;
+    }
+
+    function read() {
+      try {
+        const value = localStorage.getItem(key);
+        return value === 'allow' || value === 'deny' ? value : null;
+      }
+      catch { storageBlocked = true; return null; }
+    }
+    function describe(choice) {
+      allow.disabled = storageBlocked || optedOut();
+      status.textContent = storageBlocked ? 'Measurement is off because this browser blocked saved preferences.'
+        : optedOut() ? 'Measurement is off because of your browser’s privacy signal.'
+        : !live ? 'Private preview. No data goes to TikTok. ' + (choice === 'allow' ? 'Allowed.' : choice === 'deny' ? 'Declined.' : '')
+        : choice === 'allow' ? 'Allowed in this browser.' : choice === 'deny' ? 'Declined in this browser.' : '';
+    }
+    function sync() {
+      const choice = read();
+      describe(choice);
+      if (choice === 'allow' || choice === 'deny' || allow.disabled) panel.close();
+      if (choice === 'allow' && !allow.disabled && live) {
+        if (!started && eligible()) {
+          started = true;
+          loadPixel();
+        }
+      } else if (started) {
+        // Unload the SDK and any event listeners it installed, including in other tabs.
+        try { window.ttq?.revokeConsent?.(); }
+        finally { location.reload(); }
+      }
+    }
+    function choose(choice) {
+      try { localStorage.setItem(key, choice); }
+      catch {
+        storageBlocked = true;
+        // A full store may still allow removal of an earlier permission.
+        try { localStorage.removeItem(key); } catch {}
+      }
+      sync();
+      if (storageBlocked && choice === 'allow') panel.showModal();
+    }
+    settings.addEventListener('click', () => {
+      panel.close();
+      describe(read());
+      panel.showModal();
+    });
+    allow.addEventListener('click', () => choose('allow'));
+    decline.addEventListener('click', () => choose('deny'));
+    window.addEventListener('storage', event => {
+      if (event.key === key || event.key === null) sync();
+    });
+    window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
+    sync();
+    const query = new URLSearchParams(location.search);
+    const fromTikTok = query.has('ttclid') ||
+      (/^tiktok$/i.test(query.get('utm_source')) && /^(paid_social|paid|cpc|cpm)$/i.test(query.get('utm_medium')));
+    if (fromTikTok && eligible() && !allow.disabled && !read()) panel.open = true;
+  });
+}
+configureAdChoices(null);
 (() => {
 // Only propagate recognized paid Meta tags. No cookie, storage, click ID or raw query.
   const params = new URLSearchParams(location.search);
@@ -101,7 +194,7 @@
 <title>Privacy Policy | Brightwell Studio</title>
 <meta name="description" content="How Brightwell Studio, LLC handles information submitted through brightwell.studio.">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../assets/prism.628620065176.css">
+<link rel="stylesheet" href="../assets/prism.ee4e4173a49b.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brightwell Studio">
 <meta property="og:title" content="Privacy policy | Brightwell Studio">
@@ -134,6 +227,19 @@
 <nav class="nav-links" aria-label="Main"><a href="../#products">Products</a><a href="../development/">Updates</a><a href="../blog/">Blog</a><a href="../#faq">FAQ</a><a href="../#about">About</a><a class="btn" href="../#contact">Get in touch</a></nav>
 <button type="button" class="palette" role="switch" aria-label="Dark mode" aria-checked="false" title="Switch to dark mode"><span aria-hidden="true"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.94 4.94l1.4 1.4m11.32 11.32 1.4 1.4M4.94 19.06l1.4-1.4M17.66 6.34l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span></button>
 </div></header>
+<dialog id="ad-choices" aria-labelledby="ad-title" aria-describedby="ad-summary ad-status">
+  <div class="wrap">
+    <div>
+      <strong id="ad-title">Allow TikTok ad measurement?</strong>
+      <p id="ad-summary">With your permission, TikTok can use cookies and information about your visits to measure and personalize ads. You can change this anytime in Ad choices. <a href="/privacy/#tiktok">Privacy details</a></p>
+      <p id="ad-status" role="status"></p>
+    </div>
+    <div class="ad-actions">
+      <button type="button" id="ad-decline">Decline</button>
+      <button type="button" id="ad-allow">Allow</button>
+    </div>
+  </div>
+</dialog>
 <main id="main" class="legal-page">
   <div class="article-wrap">
     <p class="eyebrow">Brightwell Studio, LLC</p>
@@ -149,18 +255,20 @@
         <a href="#studio-contact">Contact</a>
       </nav>
     </details>
-    <p>This policy explains how Brightwell Studio, LLC handles information collected through brightwell.studio. The site is a static company website. We do not sell personal information.</p>
+    <p>This policy explains how Brightwell Studio, LLC handles information collected through brightwell.studio. The site is a static company website. You can use it without allowing advertising cookies.</p>
     <p>If you switch between Light and Midnight, your browser saves that choice on this device for future visits. The setting stays in your browser. You can change it with the switch at the top of any page or remove it by clearing site data for brightwell.studio.</p>
     <h2 id="information-we-collect" tabindex="-1">Information we collect</h2>
     <p>We use Tally to manage separate waitlists for Your LifeNook and the Business Management Platform. Selecting a waitlist link opens a form hosted by <a href="https://tally.so/help/privacy-policy" rel="noreferrer">Tally</a>. When you submit a form, Tally stores your response for Brightwell Studio. We use your email address to identify duplicate entries on that waitlist. Tally also sends the studio owner an email with your answers. We use these details to review and follow up on waitlist requests. The forms use Google reCAPTCHA to help prevent spam. See Google’s <a href="https://policies.google.com/privacy" rel="noreferrer">Privacy Policy</a> and <a href="https://policies.google.com/terms" rel="noreferrer">Terms of Service</a>.</p>
     <p>Both waitlists require your email address and permission to contact you about the product you choose.</p>
     <p><strong>Your LifeNook.</strong> Your name is optional. Choose iOS or Android so we know which platform you want to test.</p>
     <p><strong>Business Management Platform.</strong> Your name and business name are required so we can review your business for potential testing and pilot opportunities. Your business type and general location are optional. Please leave out street addresses and sensitive information.</p>
-    <p><strong>Ad links.</strong> If you follow a tagged ad link, we pass its platform, campaign, ad set, ad and placement labels to Tally. Tally stores them with your completed waitlist or application so we can count how many responses each ad brings in.</p>
+    <p><strong>Meta ad links.</strong> If you follow a recognized paid Meta ad link, we pass its platform, campaign, ad set, ad and placement labels to Tally. Tally stores them with your completed waitlist or application so we can count how many responses each ad brings in.</p>
+    <p id="tiktok"><strong>Optional TikTok ad measurement.</strong> If you choose Allow, we use the TikTok Pixel on our home, development, product and blog pages to measure ad performance. TikTok can use cookies, your IP address, browser and device details, page and referring URLs, ad click identifiers and interactions such as button clicks to measure and personalize ads. See <a href="https://www.tiktok.com/legal/page/us/privacy-policy/en" rel="noreferrer">TikTok’s Privacy Policy</a>. We don’t load the pixel on signup, privacy or terms pages or send it your waitlist answers.</p>
+    <p>We save your choice in this browser until you change it or clear site data. Select <strong>Ad choices</strong> at the bottom of the page to allow or decline measurement. We honor Global Privacy Control and Do Not Track. You can still browse and join either waitlist if you decline. To remove existing cookies, use your browser’s site data settings.</p>
     <p><strong>Optional analytics.</strong> On our signup page you can choose whether to let Google Analytics count a completed signup. If you opt in and submit, Google receives the form type, ad labels and technical details such as browser and device information. Analytics can set session cookies. We do not send your answers or contact details to Analytics. You can leave the box unchecked and still sign up. This choice is separate from the ad labels stored with your response in Tally. See <a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">how Google uses information from partner sites</a>.</p>
     <p>If you email the studio, we receive the information you choose to send.</p>
     <h2 id="how-we-use-information" tabindex="-1">How we use information</h2>
-    <p>We use form and email information to measure signup sources, respond, share product updates, gather feedback, or discuss a possible future pilot or collaboration. We do not sell personal information.</p>
+    <p>We use form and email information to measure signup sources, respond, share product updates, gather feedback, or discuss a possible future pilot or collaboration. We do not sell your waitlist answers or contact details.</p>
     <h2 id="how-long-we-keep-it" tabindex="-1">How long we keep it</h2>
     <p>We keep submitted information only as long as needed for signup reporting, updates, feedback, and follow-up conversations, unless a longer period is required by law.</p>
     <h2 id="requesting-removal" tabindex="-1">Requesting removal</h2>
@@ -171,6 +279,6 @@
   </div>
 </main>
 <footer><div class="wrap"><div class="foot"><a class="brand" href="#top"><svg xmlns="http://www.w3.org/2000/svg" class="studio-logo" role="img" aria-label="Brightwell Studio logo" viewBox="170 170 740 740"><title>Brightwell Studio | Clarity Prism</title><rect width="1080" height="1080" fill="#0F172A"/><g transform="translate(228.0 189.0) scale(1.95)"><polygon points="160,0 309,86 281,102 160,32" fill="#089DBB"/><polygon points="160,0 11,86 39,102 160,32" fill="#1477B1"/><polygon points="0,96 30,113 30,253 155,325 155,360 0,270" fill="#243E91"/><polygon points="320,96 290,113 290,253 165,325 165,360 320,270" fill="#D98A0E"/><polygon points="160,44 43,112 120,157 160,134" fill="#2379B7"/><polygon points="160,44 277,112 200,157 160,134" fill="#0DB0C9"/><polygon points="43,112 43,248 120,203 120,157" fill="#157FAF"/><polygon points="277,112 277,248 200,203 200,157" fill="#E7A126"/><polygon points="43,248 160,316 160,226 120,203" fill="#11AFCC"/><polygon points="277,248 160,316 160,226 200,203" fill="#F1B83C"/><polygon points="160,134 200,157 160,181 120,157" fill="#F8FCFC"/><polygon points="120,157 160,181 160,226 120,203" fill="#BCEAF1"/><polygon points="160,181 200,157 200,203 160,226" fill="#FFE7A8"/></g></svg> Brightwell Studio</a></div>
-<div class="foot end"><span>Brightwell Studio, LLC &nbsp; · &nbsp; Mississippi</span><a href="../development/">Development updates</a><a href="../blog/">Blog</a><a href="./" aria-current="page">Privacy</a><a href="../terms/">Terms</a><a href="#top">Back to top ↑</a></div></div></footer>
+<div class="foot end"><span>Brightwell Studio, LLC &nbsp; · &nbsp; Mississippi</span><a href="../development/">Development updates</a><a href="../blog/">Blog</a><a href="./" aria-current="page">Privacy</a><a href="../terms/">Terms</a><button type="button" id="ad-settings" aria-haspopup="dialog" aria-controls="ad-choices">Ad choices</button><a href="#top">Back to top ↑</a></div></div></footer>
 </body>
 </html>
