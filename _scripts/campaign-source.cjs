@@ -12,5 +12,5 @@ module.exports = {
   signup: '\n' + build('signup.js'),
   head: head(true),
   legalHead: head(false),
-  notice: read('ad-choices.html')
+  notice: read('ad-choices.html.inc')
 };

@@ -61,6 +61,11 @@ async function run(engine, width) {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'https://tally.so/r/9NOGxX');
     assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'https://tally.so/r/WJP9QR');
+    assert.ok(await panel.evaluate(el => !el.matches(':modal') && getComputedStyle(el).position === 'static'));
+    assert.ok(await panel.evaluate(el => el.offsetHeight <= (innerWidth <= 800 ? 155 : 75)), 'compact notice');
+    assert.deepEqual(await panel.locator('button').allTextContents(), ['Decline','Allow']);
+    assert.ok(await panel.evaluate(el => [...el.querySelectorAll('button')].every(b=>b.offsetHeight >= 44)));
+    assert.equal(await panel.locator('a').getAttribute('href'), '/privacy/#tiktok');
     await screenshot('arrival');
     await page.locator('.palette').click();
     await screenshot('midnight');

@@ -1,8 +1,8 @@
 <dialog id="ad-choices" aria-labelledby="ad-title" aria-describedby="ad-summary ad-status">
   <div class="wrap">
     <div>
-      <strong id="ad-title">Allow TikTok ad measurement?</strong>
-      <p id="ad-summary">With your permission, TikTok can use cookies and information about your visits to measure and personalize ads. You can change this anytime in Ad choices. <a href="/privacy/#tiktok">Privacy details</a></p>
+      <span id="ad-title">Allow TikTok to use cookies to measure and personalize ads?</span>
+      <a id="ad-summary" href="/privacy/#tiktok">Privacy details</a>
       <p id="ad-status" role="status"></p>
     </div>
     <div class="ad-actions">
