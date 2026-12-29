@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-WQLs/lLCKTgh1HR/IT7OJyCCl4Ug1msOfUAY9enlEXY=' https://analytics.tiktok.com/i18n/pixel/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com; connect-src https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-+iVup4+whwaNg+P2JFr9oreGZn96ZY94jeiY3XrZHFg=' https://analytics.tiktok.com/i18n/pixel/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com; connect-src https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -54,7 +54,7 @@
   });
 })();
 // Do not contact TikTok, even to initialize its queue, before permission.
-function configureAdChoices(loadPixel) {
+function configureAdChoices(loadPixel, testMarker) {
   document.addEventListener('DOMContentLoaded', () => {
     const key = 'brightwell.tiktok.v1';
     const panel = document.getElementById('ad-choices');
@@ -70,6 +70,9 @@ function configureAdChoices(loadPixel) {
     // The SDK can read the URL. Skip unknown parameters instead of forwarding them.
     const labels = new Map([
       ['ttclid', /^[a-zA-Z0-9._~-]{1,1024}$/],
+      // Events Manager appends this pixel's public ID and a ten-digit test timestamp.
+      // A test marker never grants permission or qualifies a visit as paid by itself.
+      ['tt_test_id', testMarker],
       ['utm_source', /^tiktok$/i],
       ['utm_medium', /^(paid_social|paid|social|cpc|cpm)$/i],
       ...['utm_campaign','utm_id','utm_term','utm_content'].map(name => [name, /^\d{1,24}$/])
@@ -79,6 +82,8 @@ function configureAdChoices(loadPixel) {
       for (const [name,value] of query) {
         if (query.getAll(name).length !== 1 || !labels.get(name)?.test(value)) return false;
       }
+      if (query.has('tt_test_id') && (query.get('utm_source') !== 'tiktok' ||
+          query.get('utm_medium') !== 'paid_social' || query.size !== 3)) return false;
       if (location.pathname !== new URL(document.querySelector('link[rel="canonical"]').href).pathname) return false;
       if (location.hash && !document.getElementById(location.hash.slice(1))) return false;
       if (document.referrer) {
@@ -173,7 +178,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
   ttq.page();
 }(window, document, 'ttq');
 // TikTok Pixel Code End
-});
+}, /^DCPTB63C77U8HS87UMQ0_[0-9]{10}$/);
 (() => {
 // Only propagate recognized paid Meta tags. No cookie, storage, click ID or raw query.
   const params = new URLSearchParams(location.search);
