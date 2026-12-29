@@ -35,7 +35,7 @@ assert.deepEqual(sitemapUrls, expected, 'Sitemap contains exactly the public can
 const robots = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
 assert.match(robots, /^User-agent: \*\nAllow: \/\n/m);
 assert.match(robots, /^Sitemap: https:\/\/brightwell\.studio\/sitemap\.xml$/m);
-const privatePage = fs.readFileSync(path.join(root, 'lifenook-preview', 'index.html'), 'utf8');
-assert.match(privatePage, /<meta name="robots" content="noindex,nofollow,noarchive">/);
+assert.ok(!fs.existsSync(path.join(root, 'lifenook-preview', 'index.html')), 'Retired preview must stay unpublished');
+assert.match(fs.readFileSync(path.join(root,'signup/index.html'),'utf8'), /<meta name="robots" content="noindex">/);
 assert.ok(!sitemap.includes('lifenook-preview'), 'Private invitation excluded from sitemap');
 console.log('PASS: seven exact public canonical and social URLs, sitemap, robots, private preview exclusion.');

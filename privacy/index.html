@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-I1s4u9Q7rZz6G39cM1YvMf5Dbv/J79gCu/DPfqYgaS8='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-If9xZRWA7au1HBSz3GoXrGTWhzk5f/WTGH6Q5kthGxw='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -51,6 +51,49 @@
   });
   window.addEventListener('pageshow', event => {
     if (event.persisted) restore();
+  });
+})();
+(() => {
+// Only propagate recognized paid Meta tags. No cookie, storage, click ID or raw query.
+  const params = new URLSearchParams(location.search);
+  const tags = new URLSearchParams();
+  const source = params.get('utm_source');
+  const unique = key => params.getAll(key).length === 1;
+  if (unique('utm_source') && unique('utm_medium') &&
+      ['fb','ig','an','msg','facebook','instagram'].includes(source) &&
+      params.get('utm_medium') === 'paid_social') {
+    tags.set('utm_source', source);
+    tags.set('utm_medium', 'paid_social');
+    for (const key of ['utm_campaign','utm_id','utm_term','utm_content']) {
+      if (unique(key) && /^\d{1,24}$/.test(params.get(key))) tags.set(key, params.get(key));
+    }
+    if (params.get('utm_campaign') === 'lifenook_beta' && unique('utm_campaign')) {
+      tags.set('utm_campaign','lifenook_beta');
+      if (unique('utm_term') && ['work','study'].includes(params.get('utm_term'))) tags.set('utm_term',params.get('utm_term'));
+    }
+    const placement = params.get('placement');
+    if (unique('placement') && /^(Facebook|Instagram|Messenger|Audience_Network|Threads)(_[a-z_]{1,48})?$/i.test(placement))
+      tags.set('placement', placement);
+  }
+  const forms = new Map([
+    ['lifenook', '9NOGxX'],
+  ]);
+  const measurement = 'G-PXJM3RB9FM'; // Brightwell Studio | Signups
+  const enabled = /^G-[A-Z0-9]{10,12}$/.test(measurement);
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!tags.size) return;
+    for (const link of document.querySelectorAll('a[href]')) {
+      const url = new URL(link.href);
+      if (url.origin === location.origin && !url.pathname.includes('/business/') && url.pathname !== location.pathname &&
+          /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname) && !url.search) {
+        url.search = tags.toString();
+        link.href = url.href;
+      }
+      for (const [key,id] of forms) {
+        if (url.href === 'https://tally.so/r/' + id)
+          link.href = enabled ? '/signup/?form=' + key + '&' + tags : url.href + '?' + tags;
+      }
+    }
   });
 })();
 </script>
@@ -106,18 +149,20 @@
         <a href="#studio-contact">Contact</a>
       </nav>
     </details>
-    <p>This policy explains how Brightwell Studio, LLC handles information collected through brightwell.studio. The site is a static company website. It does not run advertising trackers or sell personal information.</p>
+    <p>This policy explains how Brightwell Studio, LLC handles information collected through brightwell.studio. The site is a static company website. We do not sell personal information.</p>
     <p>If you switch between Light and Midnight, your browser saves that choice on this device for future visits. The setting stays in your browser. You can change it with the switch at the top of any page or remove it by clearing site data for brightwell.studio.</p>
     <h2 id="information-we-collect" tabindex="-1">Information we collect</h2>
     <p>We use Tally to manage separate waitlists for Your LifeNook and the Business Management Platform. Selecting a waitlist link opens a form hosted by <a href="https://tally.so/help/privacy-policy" rel="noreferrer">Tally</a>. When you submit a form, Tally stores your response for Brightwell Studio. We use your email address to identify duplicate entries on that waitlist. Tally also sends the studio owner an email with your answers. We use these details to review and follow up on waitlist requests. The forms use Google reCAPTCHA to help prevent spam. See Google’s <a href="https://policies.google.com/privacy" rel="noreferrer">Privacy Policy</a> and <a href="https://policies.google.com/terms" rel="noreferrer">Terms of Service</a>.</p>
     <p>Both waitlists require your email address and permission to contact you about the product you choose.</p>
-    <p><strong>Your LifeNook.</strong> Your name and preferred testing platform are optional.</p>
+    <p><strong>Your LifeNook.</strong> Your name is optional. Choose iOS or Android so we know which platform you want to test.</p>
     <p><strong>Business Management Platform.</strong> Your name and business name are required so we can review your business for potential testing and pilot opportunities. Your business type and general location are optional. Please leave out street addresses and sensitive information.</p>
+    <p><strong>Ad links.</strong> If you follow a tagged LifeNook ad link, we pass its platform, campaign, ad set, ad and placement labels to Tally. Tally stores them with your completed waitlist or application so we can count how many responses each ad brings in.</p>
+    <p><strong>Optional analytics.</strong> On our LifeNook signup page you can choose whether to let Google Analytics count a completed signup. If you opt in and submit, Google receives the form type, ad labels and technical details such as browser and device information. Analytics can set session cookies. We do not send your answers or contact details to Analytics. You can leave the box unchecked and still sign up. This choice is separate from the ad labels stored with your response in Tally. See <a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">how Google uses information from partner sites</a>.</p>
     <p>If you email the studio, we receive the information you choose to send.</p>
     <h2 id="how-we-use-information" tabindex="-1">How we use information</h2>
-    <p>We use form and email information only to respond, share product updates, gather feedback, or discuss a possible future pilot or collaboration. We do not sell personal information.</p>
+    <p>We use form and email information to measure signup sources, respond, share product updates, gather feedback, or discuss a possible future pilot or collaboration. We do not sell personal information.</p>
     <h2 id="how-long-we-keep-it" tabindex="-1">How long we keep it</h2>
-    <p>We keep submitted information only as long as needed for those updates, feedback, and follow-up conversations, unless a longer period is required by law.</p>
+    <p>We keep submitted information only as long as needed for signup reporting, updates, feedback, and follow-up conversations, unless a longer period is required by law.</p>
     <h2 id="requesting-removal" tabindex="-1">Requesting removal</h2>
     <p>To leave a waitlist, withdraw permission for updates or ask us to correct or delete a response, tell us which product you selected and email <a href="mailto:hello@brightwell.studio">hello@brightwell.studio</a>.</p>
     <h2 id="studio-contact" tabindex="-1">Contact</h2>

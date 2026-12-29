@@ -8,6 +8,12 @@ The site introduces the studio, Your LifeNook, the small-business management pla
 
 The website links to the two published Tally respondent pages. Production submissions create real records. The automated tests verify URLs and browser behavior without sending entries. The studio contact email is a separate channel.
 
+### LifeNook signup attribution
+
+Only recognized paid Meta visits lead to the signup wrapper. Untagged visits keep their direct Tally links. The optional Google tag loads only on a confirmed submission from the expected Tally frame after consent. Form answers never enter the event. Use the Tally responses for total submissions and the GA4 generate_lead key event for the consenting subset. Direct Tally visits skip GA4. Ad labels describe a link and do not prove a unique ad impression.
+
+Run `node _scripts/fingerprint-css.cjs` after changing the scripts, then `node --test _tests/campaign.cjs`. Use only numeric campaign and ad IDs for standard paid links. The LifeNook Messenger campaign also accepts lifenook_beta and work or study. Keep personal details out of URLs.
+
 ### Social previews
 
 The initial HTML contains X and Open Graph tags. Use the homepage to share the mobile planner and sample inventory together. For individual links, use `/development/lifenook/` and `/development/business/`. These pages reuse the corresponding development sections and are kept outside the sitemap to avoid duplicate listings.
@@ -22,7 +28,7 @@ Run `node _tests/social-cards.cjs` for loopback tests. After deployment, run `no
 
 The public pages start in Light. The header switch stores only the selected value (`light` or `midnight`) under `brightwell.theme` in local storage. If storage is unavailable, the switch works until navigation. Without scripts, Light remains usable and the switch stays hidden.
 
-Edit `_scripts/theme.js` for switch behavior. Run `node _scripts/fingerprint-css.cjs` to update the inline copy and its exact Content Security Policy hash alongside the stylesheet on every page. Never grant general script permission. To verify a release, try a fresh browser profile, switch to Midnight, refresh, open Updates, and return in a new tab. Switch back to Light and repeat.
+Edit `_scripts/theme.js` for switch behavior. Campaign filtering lives in `_scripts/campaign.js`. The site uses `_scripts/campaign-links.js` and the isolated signup page uses `_scripts/signup.js`. Run `node _scripts/fingerprint-css.cjs` to update the inline copy and its exact Content Security Policy hash alongside the stylesheet on every page. Never grant general script permission. To verify a release, try a fresh browser profile, switch to Midnight, refresh, open Updates, and return in a new tab. Switch back to Light and repeat.
 
 ### CSS release and visual QA
 

@@ -3,12 +3,12 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const code = '\n' + fs.readFileSync(path.join(__dirname, '../_scripts/theme.js'), 'utf8').replaceAll('\r\n','\n').trim() + '\n';
+const {head:code} = require('../_scripts/campaign-source.cjs');
 const hash = createHash('sha256').update(code).digest('base64');
 const policy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash + "'; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'";
 
 function checkSource(html, route) {
-  assert.equal(html.match(/<script\b/gi)?.length, 1, route+' only the theme script');
+  assert.equal(html.match(/<script\b/gi)?.length, 1, route+' only the authorized site script');
   assert.ok(html.includes('<script id="theme">' + code + '</script>'), route+' exact script');
   assert.ok(html.includes('<meta http-equiv="Content-Security-Policy" content="' + policy + '">'), route+' exact policy');
   const start = html.indexOf('<script id="theme">');

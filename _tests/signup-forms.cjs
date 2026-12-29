@@ -240,7 +240,7 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByText('Effective December 2026').count());
   assert.ok(await page.getByText('We do not sell personal information.').count());
   const privacy = await page.locator('main').innerText();
-  assert.match(privacy, /Your LifeNook\. Your name and preferred testing platform are optional\./);
+  assert.match(privacy, /Your LifeNook\. Your name is optional\. Choose iOS or Android so we know which platform you want to test\./);
   assert.match(privacy, /Business Management Platform\. Your name and business name are required/);
   assert.match(privacy, /Your business type and general location are optional\./);
   assert.ok(await page.locator('a[href="mailto:hello@brightwell.studio"]').count());
@@ -254,10 +254,10 @@ async function checkSite(browser, width) {
   assert.equal((await page.content()).includes(['justin', 'brightwell.studio'].join('@')), false);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
-  const preview = await page.goto(home + 'lifenook-preview/');
-  assert.equal(preview.status(), 200);
+  await page.goto(home + 'signup/');
+  assert.ok(await page.getByRole('heading', {name:'Join a waitlist'}).isVisible());
   assert.equal(errors.length, 0, errors.join('\n'));
-  console.log('PASS', width, 'homepage, about, blog, legal pages, preview route, overflow, console');
+  console.log('PASS', width, 'homepage, about, blog, legal pages, signup fallback, overflow, console');
   await page.close();
 }
 
@@ -277,7 +277,7 @@ function assertNoJustinEmail(dir) {
 
 (async () => {
   assert.equal(fs.readFileSync(path.join(root, 'CNAME'), 'utf8').trim(), 'brightwell.studio');
-  assert.ok(fs.existsSync(path.join(root, 'lifenook-preview', 'index.html')));
+  assert.ok(!fs.existsSync(path.join(root, 'lifenook-preview', 'index.html')));
   assertNoJustinEmail(root);
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || undefined, chromiumSandbox: true

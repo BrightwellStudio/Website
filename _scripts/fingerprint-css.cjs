@@ -13,8 +13,11 @@ const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const routes = [...sitemap.matchAll(/<loc>https:\/\/brightwell\.studio\/([^<]*)<\/loc>/g)].map(m => m[1]);
 routes.push('development/lifenook/', 'development/business/');
 if (!routes.includes('')) throw new Error('Expected homepage in sitemap');
-// Authorize only the exact theme script and run it before the stylesheet loads.
-const theme = '\n' + fs.readFileSync(path.join(root, '_scripts/theme.js'), 'utf8').replaceAll('\r\n', '\n').trim() + '\n';
+// Pin exact scripts for the main site and the isolated signup page.
+const {head:theme,signup} = require('./campaign-source.cjs');
+const page = path.join(root,'signup/index.html');
+const digest = crypto.createHash('sha256').update(signup).digest('base64');
+fs.writeFileSync(page,fs.readFileSync(page,'utf8').replace(/<script id="campaign">[\s\S]*?<\/script>/, () => '<script id="campaign">'+signup+'</script>').replace(/script-src 'sha256-[a-zA-Z0-9+/=]+'/, "script-src 'sha256-"+digest+"'"));
 const policy = "script-src 'sha256-" + crypto.createHash('sha256').update(theme).digest('base64') + "'";
 for (const route of routes) {
   if (!/^(?:[a-z0-9-]+\/)*$/.test(route)) throw new Error('Unexpected public route');
