@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-6R3tY7P4u//1qq3FedDaDCtAl7WVKItgwFnwirdUN1g=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-CxX9KcKYaSFTJBIZTNhALNBX4rhEjczx98NTsBvIr5g=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
 <title>Sign up | Brightwell Studio</title>
 <link rel="icon" href="/assets/favicon.svg">
 <style>
@@ -21,6 +21,38 @@ iframe{display:block;width:100%;height:72vh;height:calc(100dvh - 200px);min-heig
 </style>
 <script id="campaign">
 (() => {
+const metaPixelId = '1722507386248235';
+const metaPreference = 'brightwell.meta.v1';
+function metaAvailable() {
+  return ['https://brightwell.studio', 'http://127.0.0.1:48731'].includes(location.origin) && window.self === window.top &&
+    navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
+}
+function metaAllowed() {
+  try { return metaAvailable() && localStorage.getItem(metaPreference) === 'allow'; }
+  catch { return false; }
+}
+function sendMetaEvent(event, parameters) {
+  if (!metaAllowed() || window.fbq) return;
+  const fbq = function() {
+    if (fbq.callMethod) fbq.callMethod.apply(fbq, arguments);
+    else fbq.queue.push(arguments);
+  };
+  window.fbq = window._fbq = fbq;
+  fbq.push = fbq;
+  fbq.loaded = true;
+  fbq.version = '2.0';
+  fbq.queue = [];
+  fbq('set', 'autoConfig', false, metaPixelId);
+  fbq('init', metaPixelId);
+  fbq('track', event, parameters);
+  const script = document.createElement('script');
+  script.async = true;
+  script.referrerPolicy = 'no-referrer';
+  script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+  document.head.append(script);
+  window.addEventListener('storage', () => { if (!metaAllowed()) location.reload(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+}
 const leadKey = 'brightwell.pendingLead';
 function canMeasureLead() {
   try {
@@ -65,6 +97,7 @@ function canMeasureLead() {
     const clean = new URL('/signup/',location.origin);
     clean.searchParams.set('form',key);
     tags.forEach((value,name) => clean.searchParams.set(name,value));
+    const viaMeta = ['lifenook','business'].includes(key) && location.pathname === '/signup/' && !location.hash && location.search === '?form=' + key + '&via=meta';
     const viaTikTok = (key === 'lifenook' || key === 'business') &&
       location.pathname === '/signup/' && !location.hash &&
       location.search === '?form=' + key + '&via=tiktok';
@@ -78,22 +111,28 @@ function canMeasureLead() {
       tags.size > 0 && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
     document.querySelector('#choice').hidden = !eligible;
     const share = document.querySelector('#share-lead');
+    if (viaMeta) {
+      const copy = document.querySelector('#lead-choice span');
+      copy.firstChild.textContent = 'Optional. Share this completed signup and the waitlist name with Meta for ad measurement. ';
+      copy.querySelector('a').href = '/privacy/#meta';
+    }
+    const permitted = () => viaMeta ? metaAllowed() : canMeasureLead();
     let completed = false;
-    if (viaTikTok) {
+    if (viaTikTok || viaMeta) {
       // This choice covers only this submission. Never restore it from form history.
       const label = document.querySelector('#lead-choice');
       const reset = () => {
         share.checked = false;
-        label.hidden = completed || !canMeasureLead();
+        label.hidden = completed || !permitted();
       };
       reset();
       window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
       window.addEventListener('storage', event => {
-        if (event.key === 'brightwell.tiktok.v1' || event.key === null) reset();
+        if (event.key === (viaMeta ? metaPreference : 'brightwell.tiktok.v1') || event.key === null) reset();
       });
     }
     window.addEventListener('message', event => {
-      if (completed || (viaTikTok && !event.isTrusted) || event.origin !== 'https://tally.so' || event.source !== frame.contentWindow) return;
+      if (completed || ((viaTikTok || viaMeta) && !event.isTrusted) || event.origin !== 'https://tally.so' || event.source !== frame.contentWindow) return;
       let message;
       try { message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data; }
       catch { return; }
@@ -101,14 +140,14 @@ function canMeasureLead() {
           typeof message.payload.id !== 'string' || !message.payload.id.trim()) return;
       completed = true;
       consent.disabled = true;
-      if (viaTikTok) {
+      if (viaTikTok || viaMeta) {
         share.disabled = true;
-        if (share.checked && canMeasureLead()) {
+        if (share.checked && permitted()) {
           // A short-lived, single-use handoff, unrelated to Tally's respondent or submission IDs.
           // The fragment stays in this tab and is removed before loading the pixel.
           try {
             const nonce = crypto.randomUUID();
-            sessionStorage.setItem(leadKey, JSON.stringify({nonce, form:key, at:Date.now()}));
+            sessionStorage.setItem(leadKey, JSON.stringify({nonce, form:key, channel:viaMeta ? 'meta' : 'tiktok', at:Date.now()}));
             location.replace('/confirmed/#' + nonce);
           } catch { /* Storage blocked. Tally's confirmation remains available. */ }
         }

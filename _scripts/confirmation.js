@@ -16,6 +16,10 @@ const waitlist = receipt.form === 'lifenook' ? 'lifenook_waitlist' :
 if (!waitlist) return;
 document.querySelector('h1').textContent = 'Thanks for joining the waitlist.';
 document.querySelector('#message').textContent = 'We’ll email you when there’s a relevant testing opportunity. Thanks for helping shape what we build.';
+if (receipt.channel === 'meta') {
+  sendMetaEvent('Lead', {content_name: waitlist});
+  return;
+}
 if (!canMeasureLead() || location.href !== 'https://brightwell.studio/confirmed/') return;
 window.addEventListener('storage', event => {
   if ((event.key === 'brightwell.tiktok.v1' || event.key === null) && !canMeasureLead()) {

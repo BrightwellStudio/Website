@@ -16,7 +16,7 @@ function simulate(search, allow, privacy=false, isSignup=true, enabled=true) {
   const window = {addEventListener:(k,fn)=>{listener[k]=fn}};
   const document = {addEventListener:window.addEventListener,querySelector:id=>controls[id],
     querySelectorAll:()=>links,createElement:()=>({}),head:{append:s=>scripts.push(s)}};
-  const code = isSignup ? signup : head.slice(head.lastIndexOf('(() => {'));
+  const code = isSignup ? signup : head.slice(head.lastIndexOf('(() => {'), head.lastIndexOf('configureMetaChoices('));
   const updated = code.replace(/const measurement = '[^']*'/,"const measurement = '"+(enabled?'G-0000000000':'')+"'");
   const location = {origin,search:'?'+search,pathname:isSignup?'/signup/':'/'};
   vm.runInNewContext(updated,{window,document,URL,URLSearchParams,location,history:{replaceState(){}},navigator:{globalPrivacyControl:privacy}});

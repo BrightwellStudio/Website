@@ -637,6 +637,7 @@ display:inline-flex;min-height:44px;align-items:center;justify-content:center;bo
 #ad-settings{min-height:44px}
 #ad-settings:hover{text-decoration:underline}
 #ad-choices{margin:0;padding:0;border:0;border-bottom:1px solid var(--line);width:100%;max-width:none;position:static;background:var(--card);color:var(--ink);font-size:15px}
+#ad-choices:not(:modal)[data-channel="tiktok"] [data-meta-choice],#ad-choices:not(:modal)[data-channel="meta"] .wrap>div:not([data-meta-choice]){display:none}
 #ad-choices .wrap{display:flex;align-items:center;justify-content:space-between;padding:6px 0;gap:16px}
 #ad-title{color:var(--muted)}
 #ad-summary{white-space:nowrap;margin-inline-start:3px}

@@ -6,13 +6,14 @@ if (base.split('ttq.page();').length !== 2) throw Error('Expected one pixel page
 const pixelId = base.match(/ttq\.load\('([A-Z0-9]+)'\)/)?.[1];
 if (!pixelId) throw Error('Expected a public TikTok pixel ID');
 const lead = base.replace('ttq.page();', "ttq.track('Lead', {content_name: waitlist});");
-const permission = read('lead-permission.js');
+const meta = read('meta.js');
+const permission = meta + '\n' + read('lead-permission.js');
 const build = file => '(() => {\n' + (file === 'signup.js' ? permission + '\n' : '') + read('campaign.js') + '\n  document.addEventListener(\'DOMContentLoaded\', () => {\n' + '    ' + read(file) + '\n  });\n})();\n';
 // Keep the base snippet out of the legal pages. Both versions share the same controls.
 const head = tracking => [
   '', read('theme.js'), read('ad-choices.js'),
   tracking ? 'configureAdChoices(() => {\n' + base + `\n}, /^${pixelId}_[0-9]{10}$/);` : 'configureAdChoices(null);',
-  build('campaign-links.js')
+  meta, read('meta-choices.js'), build('campaign-links.js'), 'configureMetaChoices(' + tracking + ');'
 ].join('\n');
 module.exports = {
   signup: '\n' + build('signup.js'),
