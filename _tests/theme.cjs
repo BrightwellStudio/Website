@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const {head:code,legalHead} = require('../_scripts/campaign-source.cjs');
 const hash = script => createHash('sha256').update(script).digest('base64');
-const policy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash(code) + "' https://analytics.tiktok.com/i18n/pixel/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com; connect-src https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'";
+const policy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash(code) + "' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'";
 const legalPolicy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash(legalHead) + "'; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'";
 
 function checkSource(html, route) {

@@ -21,8 +21,8 @@ fs.writeFileSync(page,fs.readFileSync(page,'utf8').replace(/<script id="campaign
 const pixelHost = 'https://analytics.tiktok.com';
 function policy(script, tracking) {
   const hash = crypto.createHash('sha256').update(script).digest('base64');
-  const loader = tracking ? ' ' + pixelHost + '/i18n/pixel/' : '';
-  const network = tracking ? ' ' + pixelHost + '; connect-src ' + pixelHost + "; worker-src 'none'" : '';
+  const loader = tracking ? ' ' + pixelHost + '/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/' : '';
+  const network = tracking ? ' ' + pixelHost + ' https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net ' + pixelHost + "; worker-src 'none'" : '';
   return "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash + "'" + loader +
     "; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'" + network + "; font-src 'self'; base-uri 'none'";
 }

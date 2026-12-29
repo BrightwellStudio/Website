@@ -46,7 +46,7 @@ async function run(engine, width) {
   };
   try {
     for (const route of ['/','/?utm_source=tiktok','/?utm_source=tiktok&utm_medium=social',
-        '/?utm_source=ig&utm_medium=paid_social', landing+'&email=private%40example.com',
+        '/?utm_source=ig&utm_medium=organic', landing+'&email=private%40example.com',
         landing+'&ttclid=second','/privacy/'+paid,'/terms/'+paid]) {
       await go(route);
       assert.equal(await panel.isVisible(),false,route);
@@ -63,9 +63,9 @@ async function run(engine, width) {
     assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'https://tally.so/r/WJP9QR');
     assert.ok(await panel.evaluate(el => !el.matches(':modal') && getComputedStyle(el).position === 'static'));
     assert.ok(await panel.evaluate(el => el.offsetHeight <= (innerWidth <= 800 ? 155 : 75)), 'compact notice');
-    assert.deepEqual(await panel.locator('button').allTextContents(), ['Decline','Allow']);
-    assert.ok(await panel.evaluate(el => [...el.querySelectorAll('button')].every(b=>b.offsetHeight >= 44)));
-    assert.equal(await panel.locator('a').getAttribute('href'), '/privacy/#tiktok');
+    assert.deepEqual(await panel.locator('button:visible').allTextContents(), ['Decline','Allow']);
+    assert.ok(await panel.evaluate(el => [...el.querySelectorAll('button')].filter(b=>b.getClientRects().length).every(b=>b.offsetHeight >= 44)));
+    assert.equal(await panel.locator('a:visible').getAttribute('href'), '/privacy/#tiktok');
     await screenshot('arrival');
     await page.locator('.palette').click();
     await screenshot('midnight');
