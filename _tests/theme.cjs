@@ -3,16 +3,20 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const {head:code} = require('../_scripts/campaign-source.cjs');
-const hash = createHash('sha256').update(code).digest('base64');
-const policy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash + "'; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'";
+const {head:code,legalHead} = require('../_scripts/campaign-source.cjs');
+const hash = script => createHash('sha256').update(script).digest('base64');
+const policy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash(code) + "' https://analytics.tiktok.com/i18n/pixel/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com; connect-src https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'";
+const legalPolicy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash(legalHead) + "'; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'";
 
 function checkSource(html, route) {
+  const legal = ['privacy/','terms/'].includes(route);
+  const expected = legal ? legalPolicy : policy;
+  const script = legal ? legalHead : code;
   assert.equal(html.match(/<script\b/gi)?.length, 1, route+' only the authorized site script');
-  assert.ok(html.includes('<script id="theme">' + code + '</script>'), route+' exact script');
-  assert.ok(html.includes('<meta http-equiv="Content-Security-Policy" content="' + policy + '">'), route+' exact policy');
+  assert.ok(html.includes('<script id="theme">' + script + '</script>'), route+' exact script');
+  assert.ok(html.includes('<meta http-equiv="Content-Security-Policy" content="' + expected + '">'), route+' exact policy');
   const start = html.indexOf('<script id="theme">');
-  assert.ok(html.indexOf(policy) < start && start < html.indexOf('<link rel="stylesheet"'), route+' restore before painting');
+  assert.ok(html.indexOf(expected) < start && start < html.indexOf('<link rel="stylesheet"'), route+' restore before painting');
 }
 
 const control = page => page.getByRole('switch', {name:'Dark mode', exact:true});

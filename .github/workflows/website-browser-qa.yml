@@ -46,7 +46,10 @@ jobs:
           npx --no-install playwright-core install --with-deps webkit
       # Browsers test these files first. On main, require the Pages build to match them.
       - name: Run isolated browser tests
-        run: node _tests/signup-forms.cjs
+        run: |
+          node --test _tests/campaign.cjs
+          node _tests/signup-forms.cjs
+          node _tests/tiktok.cjs
       - name: Test visual layout and anchors in both engines
         env:
           QA_SCREENSHOT_DIR: qa-screenshots/checkout

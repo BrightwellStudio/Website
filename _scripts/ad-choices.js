@@ -1,0 +1,92 @@
+// Do not contact TikTok, even to initialize its queue, before permission.
+function configureAdChoices(loadPixel) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const key = 'brightwell.tiktok.v1';
+    const panel = document.getElementById('ad-choices');
+    const settings = document.getElementById('ad-settings');
+    const status = document.getElementById('ad-status');
+    const allow = document.getElementById('ad-allow');
+    const decline = document.getElementById('ad-decline');
+    const live = location.origin === 'https://brightwell.studio' && window.self === window.top;
+    const optedOut = () => navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+    let started = false;
+    let storageBlocked = false;
+
+    // The SDK can read the URL. Skip unknown parameters instead of forwarding them.
+    const labels = new Map([
+      ['ttclid', /^[a-zA-Z0-9._~-]{1,1024}$/],
+      ['utm_source', /^tiktok$/i],
+      ['utm_medium', /^(paid_social|paid|social|cpc|cpm)$/i],
+      ...['utm_campaign','utm_id','utm_term','utm_content'].map(name => [name, /^\d{1,24}$/])
+    ]);
+    function eligible() {
+      const query = new URLSearchParams(location.search);
+      for (const [name,value] of query) {
+        if (query.getAll(name).length !== 1 || !labels.get(name)?.test(value)) return false;
+      }
+      if (location.pathname !== new URL(document.querySelector('link[rel="canonical"]').href).pathname) return false;
+      if (location.hash && !document.getElementById(location.hash.slice(1))) return false;
+      if (document.referrer) {
+        const from = new URL(document.referrer);
+        if (from.search || (from.origin !== location.origin && from.pathname !== '/')) return false;
+      }
+      return !!loadPixel;
+    }
+
+    function read() {
+      try {
+        const value = localStorage.getItem(key);
+        return value === 'allow' || value === 'deny' ? value : null;
+      }
+      catch { storageBlocked = true; return null; }
+    }
+    function describe(choice) {
+      allow.disabled = storageBlocked || optedOut();
+      status.textContent = storageBlocked ? 'Measurement is off because this browser blocked saved preferences.'
+        : optedOut() ? 'Measurement is off because of your browser’s privacy signal.'
+        : !live ? 'Private preview. No data goes to TikTok. ' + (choice === 'allow' ? 'Allowed.' : choice === 'deny' ? 'Declined.' : '')
+        : choice === 'allow' ? 'Allowed in this browser.' : choice === 'deny' ? 'Declined in this browser.' : '';
+    }
+    function sync() {
+      const choice = read();
+      describe(choice);
+      if (choice === 'allow' || choice === 'deny' || allow.disabled) panel.close();
+      if (choice === 'allow' && !allow.disabled && live) {
+        if (!started && eligible()) {
+          started = true;
+          loadPixel();
+        }
+      } else if (started) {
+        // Unload the SDK and any event listeners it installed, including in other tabs.
+        try { window.ttq?.revokeConsent?.(); }
+        finally { location.reload(); }
+      }
+    }
+    function choose(choice) {
+      try { localStorage.setItem(key, choice); }
+      catch {
+        storageBlocked = true;
+        // A full store may still allow removal of an earlier permission.
+        try { localStorage.removeItem(key); } catch {}
+      }
+      sync();
+      if (storageBlocked && choice === 'allow') panel.showModal();
+    }
+    settings.addEventListener('click', () => {
+      panel.close();
+      describe(read());
+      panel.showModal();
+    });
+    allow.addEventListener('click', () => choose('allow'));
+    decline.addEventListener('click', () => choose('deny'));
+    window.addEventListener('storage', event => {
+      if (event.key === key || event.key === null) sync();
+    });
+    window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
+    sync();
+    const query = new URLSearchParams(location.search);
+    const fromTikTok = query.has('ttclid') ||
+      (/^tiktok$/i.test(query.get('utm_source')) && /^(paid_social|paid|cpc|cpm)$/i.test(query.get('utm_medium')));
+    if (fromTikTok && eligible() && !allow.disabled && !read()) panel.open = true;
+  });
+}

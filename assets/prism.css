@@ -631,3 +631,22 @@ display:inline-flex;min-height:44px;align-items:center;justify-content:center;bo
 @media(prefers-reduced-motion:no-preference){
  .palette span{transition:border-color .15s}
 }
+
+/* Inline on arrival, reopened as a dialog from the footer. */
+:root:not([data-theme]) #ad-settings{display:none}
+#ad-settings{min-height:44px}
+#ad-settings:hover{text-decoration:underline}
+#ad-choices{margin:0;padding:0;border:0;border-bottom:1px solid var(--line);width:100%;max-width:none;position:static;background:var(--card);color:var(--ink);font-size:15px}
+#ad-choices .wrap{display:flex;align-items:center;justify-content:space-between;padding:6px 0;gap:16px}
+#ad-title{color:var(--muted)}
+#ad-summary{white-space:nowrap;margin-inline-start:3px}
+#ad-status{color:var(--muted);max-width:80ch}
+#ad-status:not(:empty){margin-top:6px}
+.ad-actions{display:flex;gap:8px}
+.ad-actions button{min-height:44px;min-width:84px;flex:1;padding:6px 14px;font-weight:650;border:1px solid var(--line);border-radius:10px;color:var(--accent)}
+.ad-actions button:enabled:hover{background:var(--light)}
+.ad-actions button:disabled{color:var(--muted);border-color:var(--line);cursor:default}
+#ad-choices:modal{position:fixed;margin:auto;max-width:min(460px,94vw);border:1px solid var(--line);border-radius:18px;padding:24px}
+#ad-choices::backdrop{background:#0a112099}
+#ad-choices:modal .wrap{width:100%;padding:0;display:grid;gap:16px}
+@media(max-width:800px){#ad-choices .wrap{display:grid;gap:7px;padding:10px 0}}

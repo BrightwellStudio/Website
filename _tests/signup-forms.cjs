@@ -238,7 +238,9 @@ async function checkSite(browser, width) {
   await page.goto(home + 'privacy/');
   assert.ok(await page.getByRole('heading', {name:'Privacy Policy'}).count());
   assert.ok(await page.getByText('Effective December 2026').count());
-  assert.ok(await page.getByText('We do not sell personal information.').count());
+  assert.ok(await page.getByText('We do not sell your waitlist answers or contact details.').count());
+  assert.match(await page.locator('#tiktok').innerText(), /Optional TikTok ad measurement.*We don’t load the pixel on signup, privacy or terms pages/);
+  assert.ok(await page.getByRole('button', {name:'Ad choices'}).isVisible());
   const privacy = await page.locator('main').innerText();
   assert.match(privacy, /Your LifeNook\. Your name is optional\. Choose iOS or Android so we know which platform you want to test\./);
   assert.match(privacy, /Business Management Platform\. Your name and business name are required/);
