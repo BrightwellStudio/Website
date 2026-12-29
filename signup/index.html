@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-wARxoPf9ZojLUdf2KMBMIp2uGSVqyF9kVZBPCbhJBjY=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<title>Sign up | Brightwell Studio</title>
+<link rel="icon" href="/assets/favicon.svg">
+<style>
+@font-face{font-family:Source;src:url('/assets/fonts/source-sans-3-normal-400.woff2') format('woff2');font-display:swap;font-weight:400 700}
+[hidden]{display:none}*{box-sizing:border-box}body{margin:0;font:1.05rem/1.45 Source,system-ui;color:#122943;background:#f4f8fb}
+main{max-width:780px;margin:auto;padding:0 12px 20px}a{color:#075d7c;text-underline-offset:3px}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 2px;flex-wrap:wrap}
+header a:first-child{display:flex;align-items:center;gap:9px;font-weight:700;text-decoration:none;color:#122943}
+label{display:flex;align-items:start;gap:10px;padding:10px;background:#e2f3f6;border-radius:10px;margin-bottom:12px;font-size:1rem}
+input{min-width:20px;height:20px;accent-color:#075d7c}
+iframe{display:block;width:100%;height:72vh;height:calc(100dvh - 200px);min-height:390px;background:white;border:1px solid #cfdee7;border-radius:12px}
+:focus-visible{outline:3px solid #0877a3;outline-offset:3px}
+</style>
+<script id="campaign">
+(() => {
+// Only propagate recognized paid Meta tags. No cookie, storage, click ID or raw query.
+  const params = new URLSearchParams(location.search);
+  const tags = new URLSearchParams();
+  const source = params.get('utm_source');
+  const unique = key => params.getAll(key).length === 1;
+  if (unique('utm_source') && unique('utm_medium') &&
+      ['fb','ig','an','msg','facebook','instagram'].includes(source) &&
+      params.get('utm_medium') === 'paid_social') {
+    tags.set('utm_source', source);
+    tags.set('utm_medium', 'paid_social');
+    for (const key of ['utm_campaign','utm_id','utm_term','utm_content']) {
+      if (unique(key) && /^\d{1,24}$/.test(params.get(key))) tags.set(key, params.get(key));
+    }
+    if (params.get('utm_campaign') === 'lifenook_beta' && unique('utm_campaign')) {
+      tags.set('utm_campaign','lifenook_beta');
+      if (unique('utm_term') && ['work','study'].includes(params.get('utm_term'))) tags.set('utm_term',params.get('utm_term'));
+    }
+    const placement = params.get('placement');
+    if (unique('placement') && /^(Facebook|Instagram|Messenger|Audience_Network|Threads)(_[a-z_]{1,48})?$/i.test(placement))
+      tags.set('placement', placement);
+  }
+  const forms = new Map([
+    ['lifenook', '9NOGxX'], ['business', 'WJP9QR'],
+  ]);
+  const measurement = 'G-PXJM3RB9FM'; // Brightwell Studio | Signups
+  const enabled = /^G-[A-Z0-9]{10,12}$/.test(measurement);
+  document.addEventListener('DOMContentLoaded', () => {
+    forms.set('lifenook-beta','BEZ461');
+    forms.set('business-pilot','kb5agZ');
+    const frame = document.querySelector('#signup-frame');
+    const key = params.get('form');
+    if (!unique('form') || !forms.has(key)) return;
+    const id = forms.get(key);
+    const clean = new URL('/signup/',location.origin);
+    clean.searchParams.set('form',key);
+    tags.forEach((value,name) => clean.searchParams.set(name,value));
+    // Discard any unexpected parameters before loading third-party resources.
+    history.replaceState(null,'',clean.href);
+    document.querySelector('#alternatives').hidden = true;
+    document.querySelector('#signup').hidden = false;
+    document.querySelector('#direct').href = 'https://tally.so/r/' + id + (tags.size ? '?' + tags : '');
+    const consent = document.querySelector('#analytics');
+    const eligible = enabled && location.origin === 'https://brightwell.studio' &&
+      tags.size > 0 && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
+    document.querySelector('#choice').hidden = !eligible;
+    let completed = false;
+    window.addEventListener('message', event => {
+      if (completed || event.origin !== 'https://tally.so' || event.source !== frame.contentWindow) return;
+      let message;
+      try { message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data; }
+      catch { return; }
+      if (message?.event !== 'Tally.FormSubmitted' || message.payload?.formId !== id || !message.payload.id) return;
+      completed = true;
+      consent.disabled = true;
+      if (!eligible || !consent.checked) return;
+      // Never put the Tally payload, respondent ID or answers into the Google data layer.
+      window.dataLayer = [];
+      function gtag() { window.dataLayer.push(arguments); }
+      gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+      gtag('js',new Date());
+      gtag('config',measurement,{
+        send_page_view:false, page_location:clean.href, page_referrer:'',
+        allow_google_signals:false, allow_ad_personalization_signals:false,
+        cookie_expires:0, cookie_path:'/signup/', cookie_domain:'none'
+      });
+      gtag('event','generate_lead',{send_to:measurement,signup_form:key,lead_source:tags.get('utm_source')});
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurement;
+      document.head.append(script);
+    });
+    frame.src = 'https://tally.so/embed/' + id + '?alignLeft=1' + (tags.size ? '&' + tags : '');
+  });
+})();
+</script>
+</head>
+<body>
+<main>
+<header><a href="/"><img src="/assets/favicon.svg" alt="" width="34" height="34">Brightwell Studio</a><a href="/privacy/" target="_blank" rel="noreferrer">Privacy policy</a></header>
+<section id="alternatives">
+<h1>Join a waitlist</h1>
+<p><a href="https://tally.so/r/9NOGxX" rel="noreferrer">Your LifeNook</a></p>
+<p><a href="https://tally.so/r/WJP9QR" rel="noreferrer">Business Management Platform</a></p>
+</section>
+<section id="signup" hidden>
+<label id="choice" hidden><input id="analytics" type="checkbox" autocomplete="off"><span>Optional. Allow Google Analytics to use cookies to count my signup and ad source. Tally saves ad labels with my response either way. Google Analytics gets no form answers.</span></label>
+<iframe id="signup-frame" referrerpolicy="no-referrer" title="Brightwell Studio signup form hosted by Tally"></iframe>
+<footer><a id="direct" rel="noreferrer">Open directly in Tally</a><a href="mailto:hello@brightwell.studio">Contact us</a></footer>
+</section>
+</main>
+</body>
+</html>
