@@ -38,7 +38,7 @@ test('organic and ambiguous clicks stay unchanged',()=>{
 test('paid links retain only safe labels and approved destinations',()=>{
   const {links}=simulate(query+junk,false,false,false);
   assert.equal(links[0].href,'/signup/?form=lifenook&'+query);
-  assert.equal(links[1].href,'https://tally.so/r/WJP9QR');
+  assert.equal(links[1].href,'/signup/?form=business&'+query);
   assert.equal(links[2].href,'https://tally.so/r/unknown');
   assert.equal(links[3].href,'https://example.org/');
   assert.equal(links[4].href,origin+'/development/?'+query);
@@ -63,4 +63,14 @@ test('ignore other windows, forms, non-submit events and views, count an approve
   assert.equal(data[2][2].send_page_view,false);
   assert.equal(data[2][2].page_location,origin+'/signup/?form=lifenook-beta&'+query);
   assert.doesNotMatch(JSON.stringify(data),/secret|private|fbclid|@|fields|invalid/);
+});
+
+test('all four routes carry numeric Meta labels, including Instagram, with separate form counts',()=>{
+  for (const [key,id] of Object.entries({lifenook:'9NOGxX',business:'WJP9QR','lifenook-beta':'BEZ461','business-pilot':'kb5agZ'})){
+    const paid = 'utm_source=ig&utm_medium=paid_social&utm_campaign=123&utm_id=123&utm_term=456&utm_content=789&placement=Instagram_Stories';
+    const s=simulate('form='+key+'&'+paid,true);
+    assert.equal(s.frame.src,'https://tally.so/embed/'+id+'?alignLeft=1&'+paid);
+    s.send(undefined,id);
+    assert.equal(s.window.dataLayer[3][2].signup_form,key);
+  }
 });

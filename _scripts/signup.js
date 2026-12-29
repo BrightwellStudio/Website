@@ -1,4 +1,5 @@
     forms.set('lifenook-beta','BEZ461');
+    forms.set('business-pilot','kb5agZ');
     const frame = document.querySelector('#signup-frame');
     const key = params.get('form');
     if (!unique('form') || !forms.has(key)) return;

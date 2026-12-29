@@ -20,7 +20,7 @@
       tags.set('placement', placement);
   }
   const forms = new Map([
-    ['lifenook', '9NOGxX'],
+    ['lifenook', '9NOGxX'], ['business', 'WJP9QR'],
   ]);
   const measurement = 'G-PXJM3RB9FM'; // Brightwell Studio | Signups
   const enabled = /^G-[A-Z0-9]{10,12}$/.test(measurement);

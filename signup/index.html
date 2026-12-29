@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-7bRLnJY47AcQibtfLCY2Tu2dSEWQsd2GanAcSwHExtc=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-wARxoPf9ZojLUdf2KMBMIp2uGSVqyF9kVZBPCbhJBjY=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
 <title>Sign up | Brightwell Studio</title>
 <link rel="icon" href="/assets/favicon.svg">
 <style>
@@ -43,12 +43,13 @@ iframe{display:block;width:100%;height:72vh;height:calc(100dvh - 200px);min-heig
       tags.set('placement', placement);
   }
   const forms = new Map([
-    ['lifenook', '9NOGxX'],
+    ['lifenook', '9NOGxX'], ['business', 'WJP9QR'],
   ]);
   const measurement = 'G-PXJM3RB9FM'; // Brightwell Studio | Signups
   const enabled = /^G-[A-Z0-9]{10,12}$/.test(measurement);
   document.addEventListener('DOMContentLoaded', () => {
     forms.set('lifenook-beta','BEZ461');
+    forms.set('business-pilot','kb5agZ');
     const frame = document.querySelector('#signup-frame');
     const key = params.get('form');
     if (!unique('form') || !forms.has(key)) return;

@@ -8,7 +8,7 @@ The site introduces the studio, Your LifeNook, the small-business management pla
 
 The website links to the two published Tally respondent pages. Production submissions create real records. The automated tests verify URLs and browser behavior without sending entries. The studio contact email is a separate channel.
 
-### LifeNook signup attribution
+### Signup attribution
 
 Only recognized paid Meta visits lead to the signup wrapper. Untagged visits keep their direct Tally links. The optional Google tag loads only on a confirmed submission from the expected Tally frame after consent. Form answers never enter the event. Use the Tally responses for total submissions and the GA4 generate_lead key event for the consenting subset. Direct Tally visits skip GA4. Ad labels describe a link and do not prove a unique ad impression.
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-If9xZRWA7au1HBSz3GoXrGTWhzk5f/WTGH6Q5kthGxw='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-WC7Uel2t61Q5gXK+b3O5Z0A4tezCOIDvVhDTjE7bStU='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -76,7 +76,7 @@
       tags.set('placement', placement);
   }
   const forms = new Map([
-    ['lifenook', '9NOGxX'],
+    ['lifenook', '9NOGxX'], ['business', 'WJP9QR'],
   ]);
   const measurement = 'G-PXJM3RB9FM'; // Brightwell Studio | Signups
   const enabled = /^G-[A-Z0-9]{10,12}$/.test(measurement);
@@ -84,7 +84,7 @@
     if (!tags.size) return;
     for (const link of document.querySelectorAll('a[href]')) {
       const url = new URL(link.href);
-      if (url.origin === location.origin && !url.pathname.includes('/business/') && url.pathname !== location.pathname &&
+      if (url.origin === location.origin && url.pathname !== location.pathname &&
           /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname) && !url.search) {
         url.search = tags.toString();
         link.href = url.href;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-If9xZRWA7au1HBSz3GoXrGTWhzk5f/WTGH6Q5kthGxw='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-WC7Uel2t61Q5gXK+b3O5Z0A4tezCOIDvVhDTjE7bStU='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -76,7 +76,7 @@
       tags.set('placement', placement);
   }
   const forms = new Map([
-    ['lifenook', '9NOGxX'],
+    ['lifenook', '9NOGxX'], ['business', 'WJP9QR'],
   ]);
   const measurement = 'G-PXJM3RB9FM'; // Brightwell Studio | Signups
   const enabled = /^G-[A-Z0-9]{10,12}$/.test(measurement);
@@ -84,7 +84,7 @@
     if (!tags.size) return;
     for (const link of document.querySelectorAll('a[href]')) {
       const url = new URL(link.href);
-      if (url.origin === location.origin && !url.pathname.includes('/business/') && url.pathname !== location.pathname &&
+      if (url.origin === location.origin && url.pathname !== location.pathname &&
           /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname) && !url.search) {
         url.search = tags.toString();
         link.href = url.href;
@@ -156,8 +156,8 @@
     <p>Both waitlists require your email address and permission to contact you about the product you choose.</p>
     <p><strong>Your LifeNook.</strong> Your name is optional. Choose iOS or Android so we know which platform you want to test.</p>
     <p><strong>Business Management Platform.</strong> Your name and business name are required so we can review your business for potential testing and pilot opportunities. Your business type and general location are optional. Please leave out street addresses and sensitive information.</p>
-    <p><strong>Ad links.</strong> If you follow a tagged LifeNook ad link, we pass its platform, campaign, ad set, ad and placement labels to Tally. Tally stores them with your completed waitlist or application so we can count how many responses each ad brings in.</p>
-    <p><strong>Optional analytics.</strong> On our LifeNook signup page you can choose whether to let Google Analytics count a completed signup. If you opt in and submit, Google receives the form type, ad labels and technical details such as browser and device information. Analytics can set session cookies. We do not send your answers or contact details to Analytics. You can leave the box unchecked and still sign up. This choice is separate from the ad labels stored with your response in Tally. See <a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">how Google uses information from partner sites</a>.</p>
+    <p><strong>Ad links.</strong> If you follow a tagged ad link, we pass its platform, campaign, ad set, ad and placement labels to Tally. Tally stores them with your completed waitlist or application so we can count how many responses each ad brings in.</p>
+    <p><strong>Optional analytics.</strong> On our signup page you can choose whether to let Google Analytics count a completed signup. If you opt in and submit, Google receives the form type, ad labels and technical details such as browser and device information. Analytics can set session cookies. We do not send your answers or contact details to Analytics. You can leave the box unchecked and still sign up. This choice is separate from the ad labels stored with your response in Tally. See <a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">how Google uses information from partner sites</a>.</p>
     <p>If you email the studio, we receive the information you choose to send.</p>
     <h2 id="how-we-use-information" tabindex="-1">How we use information</h2>
     <p>We use form and email information to measure signup sources, respond, share product updates, gather feedback, or discuss a possible future pilot or collaboration. We do not sell personal information.</p>
