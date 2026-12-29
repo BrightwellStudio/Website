@@ -258,6 +258,11 @@ async function check(browser, width) {
     assert.equal(new URL(page.url()).hash,'#main','Skip link activates main content');
     await assertPage(page,'');
     await capture(page,browser,width,'');
+    // In ordinary (non-ad) entry, both product choices should be reachable without scrolling at common viewport sizes.
+    if(width===390 || width===1440) {
+      const joins=await page.locator('a.card-join').evaluateAll(links=>links.map(a=>({bottom:a.getBoundingClientRect().bottom,fold:innerHeight})));
+      assert.ok(joins.every(x=>x.bottom<=x.fold),'Both waitlists above the fold: '+JSON.stringify(joins));
+    }
     assert.equal(await page.locator('form, iframe').count(),0);
     assert.deepEqual(await page.locator('a.card-join').evaluateAll(ls=>ls.map(l=>l.href)),['https://tally.so/r/9NOGxX','https://tally.so/r/WJP9QR']);
     assert.equal(await page.locator('#contact form').count(),0);

@@ -651,3 +651,68 @@ display:inline-flex;min-height:44px;align-items:center;justify-content:center;bo
 #ad-choices::backdrop{background:#0a112099}
 #ad-choices:modal .wrap{width:100%;padding:0;display:grid;gap:16px}
 @media(max-width:800px){#ad-choices .wrap{display:grid;gap:7px;padding:10px 0}}
+
+/* Homepage product choices: editorial hierarchy, real previews and shorter routes to testing. */
+.hero { text-align:left;background:var(--paper);padding:clamp(22px,2.6vw,38px) 0 24px; }
+:where(html:not([data-theme="midnight"])) .hero { background:var(--paper); }
+.hero .kicker { margin-bottom:6px;color:var(--muted);letter-spacing:.09em; }
+.hero h1 { max-width:100%;margin:8px 0 5px;font-size:clamp(36px,4.8vw,68px);line-height:1.08;text-wrap:balance; }
+.hero .intro { max-width:65ch;text-wrap:pretty;font-size:clamp(17px,1.5vw,20px); }
+.hero #products { margin-top:24px;gap:22px; }
+.hero .choice { border-radius:14px;box-shadow:none;grid-template-rows:1fr auto auto; }
+.hero .choice .choose { padding:22px 32% 16px 22px;min-height:250px;background-image:none; }
+.hero .choice h2 { margin:12px 0 8px;text-wrap:pretty;font-size:clamp(26px,2.45vw,34px); }
+.hero .choose p { max-width:31ch;margin-bottom:10px; }
+.hero .choice .tag .symbol,.hero .choice .tag img,.hero .choice .tag .symbol svg { width:34px;height:34px; }
+.hero .card-screen { width:min(25%,132px);right:4%;max-height:94%;box-shadow:0 6px 15px #03091936; }
+.hero .choice .news { padding:10px 20px; }
+.hero .note { text-wrap:pretty;width:100%;max-width:none;margin:14px 0 0;padding-top:10px; }
+@media(max-width:800px) {
+  .hero { padding:18px 0 20px; }
+  .hero .kicker { font-size:11px;letter-spacing:.07em; }
+  .hero h1 { font-size:clamp(32px,8.4vw,46px);margin:5px 0 6px;line-height:1.06;text-wrap:pretty; }
+  .hero .intro { font-size:16px;line-height:1.35; }
+  .hero #products { margin-top:15px;gap:12px; }
+  .hero .choice .choose { padding:10px 28% 10px 14px;min-height:146px; }
+  .hero .choice .tag { font-size:14px;gap:7px; }
+  .hero .choice .tag .symbol,.hero .choice .tag img,.hero .choice .tag .symbol svg { width:27px;height:27px; }
+  .hero .choice h2 { margin:6px 0 5px;font-size:clamp(22px,5.8vw,26px);line-height:1.14; }
+  .hero .choose p { margin-bottom:5px;font-size:15px;line-height:1.32; }
+  .hero .choice .choose b { font-size:15px;line-height:1.25; }
+  .hero .choice .card-join { margin:0 14px 8px;padding-block:7px; }
+  .hero .choice .news { padding:6px 14px 8px; }
+  .hero .news>span { font-size:15px; }
+  .hero .news small { font-size:12px; }
+  .hero .card-screen { width:min(23%,88px);right:3.5%;border-width:3px;border-radius:11px; }
+  .hero .note { margin-top:12px;padding-top:8px; }
+}
+
+/* Very narrow or enlarged header: reflow links instead of overlapping the theme switch.
+   Container width also tracks enlarged CSS layout, unlike viewport-only breakpoints. */
+.site-header .nav { container-type:inline-size; }
+@container (max-width:291px) {
+  .studio-heading { display:contents; }
+  .studio-heading .brand { grid-column:1;grid-row:1;align-self:start;width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere; }
+  .studio-heading .studio-logo { flex-shrink:0; }
+  .studio-social { grid-column:1/-1;grid-row:2;width:100%;min-width:0;flex-wrap:wrap;justify-content:space-between;padding-left:0; }
+  .studio-social::before { display:none; }
+  .studio-social a { flex:0 0 auto;width:32px;min-height:44px; }
+  .palette { align-self:start; }
+  .nav-links { grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0; }
+  .nav-links a { min-width:0;justify-content:center;text-align:center;overflow-wrap:anywhere; }
+  .nav-links .btn { width:100%; }
+}
+@container (max-width:120px) {
+  .nav-links { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Narrow product story: prevent min-content tracks and expanded examples from overflowing. */
+.stories { container-type:inline-size; }
+@container (max-width:225px) {
+  .story { min-width:0;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere; }
+  .story>* { min-width:0; }
+  .features dl { grid-template-columns:minmax(0,1fr); }
+  .switch { min-width:0;flex-wrap:wrap; }
+  .switch label { min-width:0;flex-basis:100%; }
+  .stage { min-width:0; }
+}
