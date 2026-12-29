@@ -81,6 +81,29 @@ async function run(engine, width) {
       await off();
       assert.equal(requests.length,0);
     };
+    const marker='tt_test_id=DCPTB63C77U8HS87UMQ0_1798560000';
+    const testLink='/?utm_source=tiktok&utm_medium=paid_social&'+marker;
+    await go(testLink);
+    assert.ok(await page.locator('#ad-choices').isVisible());
+    await off();
+    await click('#ad-decline');
+    await go(testLink);
+    await unchanged();
+    await setPref('allow');
+    for(const bad of ['/?'+marker, testLink+'&'+marker, testLink+'&extra=1', testLink+'x',
+        testLink.replace('DCPT','ZZZZ'), testLink.replace('1798560000','123'), testLink+'&utm_campaign=42']) {
+      await go(bad);
+      await unchanged();
+      assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'https://tally.so/r/WJP9QR');
+    }
+    await go(testLink);
+    assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'/signup/?form=lifenook&via=tiktok');
+    assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'/signup/?form=business&via=tiktok');
+    assert.equal(requests.length,1);
+    assert.deepEqual(await page.evaluate(()=>window.ttq.slice()),[['page']]);
+    assert.equal(await page.locator('a[href*="tt_test_id"]').count(),0);
+    requests.length=0;
+    await setPref(null);
     await go(paid);
     assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'https://tally.so/r/9NOGxX');
     await click('#ad-decline');

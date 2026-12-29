@@ -1,5 +1,5 @@
 // Do not contact TikTok, even to initialize its queue, before permission.
-function configureAdChoices(loadPixel) {
+function configureAdChoices(loadPixel, testMarker) {
   document.addEventListener('DOMContentLoaded', () => {
     const key = 'brightwell.tiktok.v1';
     const panel = document.getElementById('ad-choices');
@@ -15,6 +15,9 @@ function configureAdChoices(loadPixel) {
     // The SDK can read the URL. Skip unknown parameters instead of forwarding them.
     const labels = new Map([
       ['ttclid', /^[a-zA-Z0-9._~-]{1,1024}$/],
+      // Events Manager appends this pixel's public ID and a ten-digit test timestamp.
+      // A test marker never grants permission or qualifies a visit as paid by itself.
+      ['tt_test_id', testMarker],
       ['utm_source', /^tiktok$/i],
       ['utm_medium', /^(paid_social|paid|social|cpc|cpm)$/i],
       ...['utm_campaign','utm_id','utm_term','utm_content'].map(name => [name, /^\d{1,24}$/])
@@ -24,6 +27,8 @@ function configureAdChoices(loadPixel) {
       for (const [name,value] of query) {
         if (query.getAll(name).length !== 1 || !labels.get(name)?.test(value)) return false;
       }
+      if (query.has('tt_test_id') && (query.get('utm_source') !== 'tiktok' ||
+          query.get('utm_medium') !== 'paid_social' || query.size !== 3)) return false;
       if (location.pathname !== new URL(document.querySelector('link[rel="canonical"]').href).pathname) return false;
       if (location.hash && !document.getElementById(location.hash.slice(1))) return false;
       if (document.referrer) {
