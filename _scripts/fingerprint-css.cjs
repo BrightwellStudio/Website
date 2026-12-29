@@ -14,7 +14,7 @@ const routes = [...sitemap.matchAll(/<loc>https:\/\/brightwell\.studio\/([^<]*)<
 routes.push('development/lifenook/', 'development/business/');
 if (!routes.includes('')) throw new Error('Expected homepage in sitemap');
 // Pin exact scripts for the main site and the isolated signup page.
-const {head,legalHead,notice,signup} = require('./campaign-source.cjs');
+const {head,legalHead,notice,signup,confirmation} = require('./campaign-source.cjs');
 const page = path.join(root,'signup/index.html');
 const digest = crypto.createHash('sha256').update(signup).digest('base64');
 fs.writeFileSync(page,fs.readFileSync(page,'utf8').replace(/<script id="campaign">[\s\S]*?<\/script>/, () => '<script id="campaign">'+signup+'</script>').replace(/script-src 'sha256-[a-zA-Z0-9+/=]+'/, "script-src 'sha256-"+digest+"'"));
@@ -26,6 +26,14 @@ function policy(script, tracking) {
   return "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-" + hash + "'" + loader +
     "; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'" + network + "; font-src 'self'; base-uri 'none'";
 }
+const receipt = path.join(root,'confirmed/index.html');
+const receiptPage = fs.readFileSync(receipt,'utf8');
+if (!receiptPage.includes('<script id="confirmation">') || !receiptPage.includes('http-equiv="Content-Security-Policy"'))
+  throw new Error('Missing confirmation script or policy');
+fs.writeFileSync(receipt,receiptPage
+  .replace(/<script id="confirmation">[\s\S]*?<\/script>/, () => '<script id="confirmation">'+confirmation+'</script>')
+  .replace(/(<meta http-equiv="Content-Security-Policy" content=")[^"]+(">)/,
+    (_, start, end) => start + policy(confirmation,true) + end));
 for (const route of routes) {
   if (!/^(?:[a-z0-9-]+\/)*$/.test(route)) throw new Error('Unexpected public route');
   const file = path.join(root, route, 'index.html');

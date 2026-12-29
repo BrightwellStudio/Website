@@ -1,15 +1,20 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname,file),'utf8').replaceAll('\r\n','\n').trim();
-const build = file => '(() => {\n' + read('campaign.js') + '\n  document.addEventListener(\'DOMContentLoaded\', () => {\n' + '    ' + read(file) + '\n  });\n})();\n';
+const base = read('tiktok-base.js');
+if (base.split('ttq.page();').length !== 2) throw Error('Expected one pixel page call');
+const lead = base.replace('ttq.page();', "ttq.track('Lead', {content_name: waitlist});");
+const permission = read('lead-permission.js');
+const build = file => '(() => {\n' + (file === 'signup.js' ? permission + '\n' : '') + read('campaign.js') + '\n  document.addEventListener(\'DOMContentLoaded\', () => {\n' + '    ' + read(file) + '\n  });\n})();\n';
 // Keep the base snippet out of the legal pages. Both versions share the same controls.
 const head = tracking => [
   '', read('theme.js'), read('ad-choices.js'),
-  tracking ? 'configureAdChoices(() => {\n' + read('tiktok-base.js') + '\n});' : 'configureAdChoices(null);',
+  tracking ? 'configureAdChoices(() => {\n' + base + '\n});' : 'configureAdChoices(null);',
   build('campaign-links.js')
 ].join('\n');
 module.exports = {
   signup: '\n' + build('signup.js'),
+  confirmation: ['','(() => {', permission, read('confirmation.js'), lead, '})();'].join('\n'),
   head: head(true),
   legalHead: head(false),
   notice: read('ad-choices.html.inc')

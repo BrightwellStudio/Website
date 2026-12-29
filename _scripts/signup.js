@@ -7,6 +7,9 @@
     const clean = new URL('/signup/',location.origin);
     clean.searchParams.set('form',key);
     tags.forEach((value,name) => clean.searchParams.set(name,value));
+    const viaTikTok = (key === 'lifenook' || key === 'business') &&
+      location.pathname === '/signup/' && !location.hash &&
+      location.search === '?form=' + key + '&via=tiktok';
     // Discard any unexpected parameters before loading third-party resources.
     history.replaceState(null,'',clean.href);
     document.querySelector('#alternatives').hidden = true;
@@ -16,15 +19,43 @@
     const eligible = enabled && location.origin === 'https://brightwell.studio' &&
       tags.size > 0 && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
     document.querySelector('#choice').hidden = !eligible;
+    const share = document.querySelector('#share-lead');
     let completed = false;
+    if (viaTikTok) {
+      // This choice covers only this submission. Never restore it from form history.
+      const label = document.querySelector('#lead-choice');
+      const reset = () => {
+        share.checked = false;
+        label.hidden = completed || !canMeasureLead();
+      };
+      reset();
+      window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
+      window.addEventListener('storage', event => {
+        if (event.key === 'brightwell.tiktok.v1' || event.key === null) reset();
+      });
+    }
     window.addEventListener('message', event => {
-      if (completed || event.origin !== 'https://tally.so' || event.source !== frame.contentWindow) return;
+      if (completed || (viaTikTok && !event.isTrusted) || event.origin !== 'https://tally.so' || event.source !== frame.contentWindow) return;
       let message;
       try { message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data; }
       catch { return; }
-      if (message?.event !== 'Tally.FormSubmitted' || message.payload?.formId !== id || !message.payload.id) return;
+      if (message?.event !== 'Tally.FormSubmitted' || message.payload?.formId !== id ||
+          typeof message.payload.id !== 'string' || !message.payload.id.trim()) return;
       completed = true;
       consent.disabled = true;
+      if (viaTikTok) {
+        share.disabled = true;
+        if (share.checked && canMeasureLead()) {
+          // A short-lived, single-use handoff, unrelated to Tally's respondent or submission IDs.
+          // The fragment stays in this tab and is removed before loading the pixel.
+          try {
+            const nonce = crypto.randomUUID();
+            sessionStorage.setItem(leadKey, JSON.stringify({nonce, form:key, at:Date.now()}));
+            location.replace('/confirmed/#' + nonce);
+          } catch { /* Storage blocked. Tally's confirmation remains available. */ }
+        }
+        return;
+      }
       if (!eligible || !consent.checked) return;
       // Never put the Tally payload, respondent ID or answers into the Google data layer.
       window.dataLayer = [];

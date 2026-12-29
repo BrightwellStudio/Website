@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-MzJ30ZMIhyEziaWwBZdS6lE0h1okzCHchkRoT3a0bIQ=' https://analytics.tiktok.com/i18n/pixel/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com; connect-src https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<title>Waitlists | Brightwell Studio</title>
+<link rel="icon" href="/assets/favicon.svg">
+<style>
+@font-face{font-family:Source;src:url('/assets/fonts/source-sans-3-normal-400.woff2') format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:News;src:url('/assets/fonts/newsreader-normal-400.woff2') format('woff2');font-display:swap}
+body{background:#f1f5f9;color:#0f172a;font:1.125rem/1.5 Source,system-ui;margin:0}
+main{max-width:31rem;margin:10vh auto;padding:1.5rem}
+a{color:#0e7490;text-underline-offset:.2em;display:inline-block;padding:.7rem 0}
+a:focus-visible{outline:3px solid #0e7490;outline-offset:4px}
+header{display:flex;gap:10px;align-items:center;font-weight:bold}
+h1{font:normal clamp(2.2rem,6vw,3.6rem)/1.04 News,Georgia,serif;letter-spacing:-.035em;margin:1.5rem 0 .8rem}
+nav{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+nav a:first-child{color:white;background:#1e3a8a;padding:.7rem 1rem;border-radius:10px;text-decoration:none}
+@media(prefers-color-scheme:dark){body{background:#0f172a;color:#f1f5f9}a{color:#67e8f9}nav a:first-child{color:#0f172a;background:#67e8f9}}
+</style>
+</head>
+<body>
+<main>
+<header><img src="/assets/favicon.svg" alt="" width="38" height="38">Brightwell Studio</header>
+<h1>Brightwell waitlists</h1>
+<p id="message">Opening this page doesn’t sign you up. If you already joined a waitlist, there’s no need to submit again.</p>
+<nav><a href="/" rel="noreferrer">Return to Brightwell Studio</a><a href="/privacy/#tiktok" rel="noreferrer">Privacy and ad choices</a></nav>
+</main>
+<script id="confirmation">
+(() => {
+const leadKey = 'brightwell.pendingLead';
+function canMeasureLead() {
+  try {
+    return location.origin === 'https://brightwell.studio' && window.self === window.top &&
+      navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1' &&
+      localStorage.getItem('brightwell.tiktok.v1') === 'allow';
+  } catch { return false; }
+}
+// A confirmation URL, visit, reload or back navigation is never proof of a signup.
+const token = location.hash.slice(1);
+const exact = location.pathname === '/confirmed/' && !location.search && !document.referrer &&
+  window.self === window.top && performance.getEntriesByType('navigation')[0]?.type === 'navigate';
+history.replaceState(null, '', '/confirmed/');
+let receipt;
+try {
+  const item = sessionStorage.getItem(leadKey);
+  sessionStorage.removeItem(leadKey);
+  receipt = JSON.parse(item);
+} catch { return; }
+if (!exact || !/^[0-9a-f-]{36}$/.test(token) || token !== receipt?.nonce ||
+    !Number.isSafeInteger(receipt.at) || receipt.at > Date.now() || Date.now() - receipt.at > 30000) return;
+const waitlist = receipt.form === 'lifenook' ? 'lifenook_waitlist' :
+  receipt.form === 'business' ? 'business_waitlist' : null;
+if (!waitlist) return;
+document.querySelector('h1').textContent = 'Thanks for joining the waitlist.';
+document.querySelector('#message').textContent = 'We’ll email you when there’s a relevant testing opportunity. Thanks for helping shape what we build.';
+if (!canMeasureLead() || location.href !== 'https://brightwell.studio/confirmed/') return;
+window.addEventListener('storage', event => {
+  if ((event.key === 'brightwell.tiktok.v1' || event.key === null) && !canMeasureLead()) {
+    try { window.ttq?.revokeConsent?.(); } finally { location.reload(); }
+  }
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+// The build appends the existing pixel bootstrap with one Lead instead of page().
+// TikTok Pixel Code Start
+!function (w, d, t) {
+  w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(
+var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script")
+;n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
+  ttq.load('DCPTB63C77U8HS87UMQ0');
+  ttq.track('Lead', {content_name: waitlist});
+}(window, document, 'ttq');
+// TikTok Pixel Code End
+})();</script>
+</body>
+</html>

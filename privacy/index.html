@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-Hzom4JBUJc5PL9becZHkf5/0miPAX8fKEFhh9UPFIjg='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-2OWLWYMMYOPZ8NXCjMNRcRdN/QvhcJM4MtVgG3GQUcY='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -88,6 +88,23 @@ function configureAdChoices(loadPixel) {
       return !!loadPixel;
     }
 
+    function routeWaitlists() {
+      // Only recognized paid arrivals with permission reach the two embedded waitlists.
+      // Propagate the channel on internal product links, never the original query or click ID.
+      for (const link of document.querySelectorAll('a[href]')) {
+        const url = new URL(link.href);
+        if (url.href === 'https://tally.so/r/9NOGxX' || url.href === 'https://tally.so/r/WJP9QR') {
+          const form = url.pathname === '/r/9NOGxX' ? 'lifenook' : 'business';
+          link.href = '/signup/?form=' + form + '&via=tiktok';
+        } else if (url.origin === location.origin && !url.search && url.pathname !== location.pathname &&
+                   /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname)) {
+          url.search = 'utm_source=tiktok&utm_medium=paid_social';
+          link.relList.add('noreferrer');
+          link.href = url.href;
+        }
+      }
+    }
+
     function read() {
       try {
         const value = localStorage.getItem(key);
@@ -109,6 +126,7 @@ function configureAdChoices(loadPixel) {
       if (choice === 'allow' && !allow.disabled && live) {
         if (!started && eligible()) {
           started = true;
+          if (fromTikTok) routeWaitlists();
           loadPixel();
         }
       } else if (started) {
@@ -138,10 +156,10 @@ function configureAdChoices(loadPixel) {
       if (event.key === key || event.key === null) sync();
     });
     window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
-    sync();
     const query = new URLSearchParams(location.search);
     const fromTikTok = query.has('ttclid') ||
       (/^tiktok$/i.test(query.get('utm_source')) && /^(paid_social|paid|cpc|cpm)$/i.test(query.get('utm_medium')));
+    sync();
     if (fromTikTok && eligible() && !allow.disabled && !read()) panel.open = true;
   });
 }
@@ -264,7 +282,8 @@ configureAdChoices(null);
     <p><strong>Business Management Platform.</strong> Your name and business name are required so we can review your business for potential testing and pilot opportunities. Your business type and general location are optional. Please leave out street addresses and sensitive information.</p>
     <p><strong>Meta ad links.</strong> If you follow a recognized paid Meta ad link, we pass its platform, campaign, ad set, ad and placement labels to Tally. Tally stores them with your completed waitlist or application so we can count how many responses each ad brings in.</p>
     <p id="tiktok"><strong>Optional TikTok ad measurement.</strong> If you select Allow, the TikTok Pixel shares visits to our home, development, product and blog pages with TikTok, including future visits without an ad link. TikTok receives information about page views and ad landings. It can use cookies set on our site and its own domains, your IP address, browser and device details, page titles, page and referring URLs, ad click IDs and interactions such as button clicks to measure and personalize ads. We don’t load the pixel on signup, privacy or terms pages or send TikTok your waitlist answers. See <a href="https://www.tiktok.com/legal/page/us/privacy-policy/en" rel="noreferrer">TikTok’s Privacy Policy</a> for how it uses and retains data.</p>
-    <p>We save your choice in this browser until you change it or clear site data. Choose <strong>Ad choices</strong> in the footer and select <strong>Decline</strong> to stop future measurement in this browser. You can still browse and join either waitlist. We honor Global Privacy Control and Do Not Track. You can remove cookies in your browser’s site data settings. TikTok measurement is separate from the optional signup analytics below.</p>
+    <p><strong>Optional TikTok signup measurement.</strong> If you arrive through a recognized TikTok ad link and allow ad measurement, we can show the Tally form on our site. A separate, unchecked box lets you share that signup. Only if you check it and Tally confirms your submission will a separate confirmation page send TikTok a lead event identifying which waitlist you joined. TikTok may also record the confirmation page visit and link these events to browser, cookie and ad data for measurement and personalization. We don’t send your answers, contact details or Tally IDs to TikTok. Your browser briefly holds the list label, a time and a single-use random code for this step. The code expires after 30 seconds. Leaving the box unchecked or using Tally directly won’t prevent signup.</p>
+<p>We save your general ad choice in this browser until you change it or clear site data. Choose <strong>Ad choices</strong> in the footer and select <strong>Decline</strong> to stop future measurement in this browser. You can still browse and join either waitlist. We honor Global Privacy Control and Do Not Track. You can remove cookies in your browser’s site data settings. TikTok measurement is separate from the optional signup analytics below.</p>
     <p><strong>Optional analytics.</strong> On our signup page you can choose whether to let Google Analytics count a completed signup. If you opt in and submit, Google receives the form type, ad labels and technical details such as browser and device information. Analytics can set session cookies. We do not send your answers or contact details to Analytics. You can leave the box unchecked and still sign up. This choice is separate from the ad labels stored with your response in Tally. See <a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">how Google uses information from partner sites</a>.</p>
     <p>If you email the studio, we receive the information you choose to send.</p>
     <h2 id="how-we-use-information" tabindex="-1">How we use information</h2>

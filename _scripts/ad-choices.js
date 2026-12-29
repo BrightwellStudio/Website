@@ -33,6 +33,23 @@ function configureAdChoices(loadPixel) {
       return !!loadPixel;
     }
 
+    function routeWaitlists() {
+      // Only recognized paid arrivals with permission reach the two embedded waitlists.
+      // Propagate the channel on internal product links, never the original query or click ID.
+      for (const link of document.querySelectorAll('a[href]')) {
+        const url = new URL(link.href);
+        if (url.href === 'https://tally.so/r/9NOGxX' || url.href === 'https://tally.so/r/WJP9QR') {
+          const form = url.pathname === '/r/9NOGxX' ? 'lifenook' : 'business';
+          link.href = '/signup/?form=' + form + '&via=tiktok';
+        } else if (url.origin === location.origin && !url.search && url.pathname !== location.pathname &&
+                   /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname)) {
+          url.search = 'utm_source=tiktok&utm_medium=paid_social';
+          link.relList.add('noreferrer');
+          link.href = url.href;
+        }
+      }
+    }
+
     function read() {
       try {
         const value = localStorage.getItem(key);
@@ -54,6 +71,7 @@ function configureAdChoices(loadPixel) {
       if (choice === 'allow' && !allow.disabled && live) {
         if (!started && eligible()) {
           started = true;
+          if (fromTikTok) routeWaitlists();
           loadPixel();
         }
       } else if (started) {
@@ -83,10 +101,10 @@ function configureAdChoices(loadPixel) {
       if (event.key === key || event.key === null) sync();
     });
     window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
-    sync();
     const query = new URLSearchParams(location.search);
     const fromTikTok = query.has('ttclid') ||
       (/^tiktok$/i.test(query.get('utm_source')) && /^(paid_social|paid|cpc|cpm)$/i.test(query.get('utm_medium')));
+    sync();
     if (fromTikTok && eligible() && !allow.disabled && !read()) panel.open = true;
   });
 }

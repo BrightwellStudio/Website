@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-wARxoPf9ZojLUdf2KMBMIp2uGSVqyF9kVZBPCbhJBjY=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-6R3tY7P4u//1qq3FedDaDCtAl7WVKItgwFnwirdUN1g=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
 <title>Sign up | Brightwell Studio</title>
 <link rel="icon" href="/assets/favicon.svg">
 <style>
@@ -21,6 +21,14 @@ iframe{display:block;width:100%;height:72vh;height:calc(100dvh - 200px);min-heig
 </style>
 <script id="campaign">
 (() => {
+const leadKey = 'brightwell.pendingLead';
+function canMeasureLead() {
+  try {
+    return location.origin === 'https://brightwell.studio' && window.self === window.top &&
+      navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1' &&
+      localStorage.getItem('brightwell.tiktok.v1') === 'allow';
+  } catch { return false; }
+}
 // Only propagate recognized paid Meta tags. No cookie, storage, click ID or raw query.
   const params = new URLSearchParams(location.search);
   const tags = new URLSearchParams();
@@ -57,6 +65,9 @@ iframe{display:block;width:100%;height:72vh;height:calc(100dvh - 200px);min-heig
     const clean = new URL('/signup/',location.origin);
     clean.searchParams.set('form',key);
     tags.forEach((value,name) => clean.searchParams.set(name,value));
+    const viaTikTok = (key === 'lifenook' || key === 'business') &&
+      location.pathname === '/signup/' && !location.hash &&
+      location.search === '?form=' + key + '&via=tiktok';
     // Discard any unexpected parameters before loading third-party resources.
     history.replaceState(null,'',clean.href);
     document.querySelector('#alternatives').hidden = true;
@@ -66,15 +77,43 @@ iframe{display:block;width:100%;height:72vh;height:calc(100dvh - 200px);min-heig
     const eligible = enabled && location.origin === 'https://brightwell.studio' &&
       tags.size > 0 && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
     document.querySelector('#choice').hidden = !eligible;
+    const share = document.querySelector('#share-lead');
     let completed = false;
+    if (viaTikTok) {
+      // This choice covers only this submission. Never restore it from form history.
+      const label = document.querySelector('#lead-choice');
+      const reset = () => {
+        share.checked = false;
+        label.hidden = completed || !canMeasureLead();
+      };
+      reset();
+      window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
+      window.addEventListener('storage', event => {
+        if (event.key === 'brightwell.tiktok.v1' || event.key === null) reset();
+      });
+    }
     window.addEventListener('message', event => {
-      if (completed || event.origin !== 'https://tally.so' || event.source !== frame.contentWindow) return;
+      if (completed || (viaTikTok && !event.isTrusted) || event.origin !== 'https://tally.so' || event.source !== frame.contentWindow) return;
       let message;
       try { message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data; }
       catch { return; }
-      if (message?.event !== 'Tally.FormSubmitted' || message.payload?.formId !== id || !message.payload.id) return;
+      if (message?.event !== 'Tally.FormSubmitted' || message.payload?.formId !== id ||
+          typeof message.payload.id !== 'string' || !message.payload.id.trim()) return;
       completed = true;
       consent.disabled = true;
+      if (viaTikTok) {
+        share.disabled = true;
+        if (share.checked && canMeasureLead()) {
+          // A short-lived, single-use handoff, unrelated to Tally's respondent or submission IDs.
+          // The fragment stays in this tab and is removed before loading the pixel.
+          try {
+            const nonce = crypto.randomUUID();
+            sessionStorage.setItem(leadKey, JSON.stringify({nonce, form:key, at:Date.now()}));
+            location.replace('/confirmed/#' + nonce);
+          } catch { /* Storage blocked. Tally's confirmation remains available. */ }
+        }
+        return;
+      }
       if (!eligible || !consent.checked) return;
       // Never put the Tally payload, respondent ID or answers into the Google data layer.
       window.dataLayer = [];
@@ -107,6 +146,7 @@ iframe{display:block;width:100%;height:72vh;height:calc(100dvh - 200px);min-heig
 </section>
 <section id="signup" hidden>
 <label id="choice" hidden><input id="analytics" type="checkbox" autocomplete="off"><span>Optional. Allow Google Analytics to use cookies to count my signup and ad source. Tally saves ad labels with my response either way. Google Analytics gets no form answers.</span></label>
+<label id="lead-choice" hidden><input id="share-lead" type="checkbox" autocomplete="off"><span>Optional. Let TikTok use cookies to measure this signup and personalize ads. If you join, TikTok gets the waitlist name and completion, never your answers. <a href="/privacy/#tiktok" target="_blank" rel="noreferrer">Privacy details</a></span></label>
 <iframe id="signup-frame" referrerpolicy="no-referrer" title="Brightwell Studio signup form hosted by Tally"></iframe>
 <footer><a id="direct" rel="noreferrer">Open directly in Tally</a><a href="mailto:hello@brightwell.studio">Contact us</a></footer>
 </section>
