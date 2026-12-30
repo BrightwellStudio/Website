@@ -52,7 +52,13 @@ for (const route of routes) {
   const tracking = route === '' || /^(?:development|blog)\//.test(route);
   const theme = tracking ? head : legalHead;
   const name=tracking?studioCss:legalCss;
-  const markup = html
+  // Discover the main typeface and stylesheet before parsing the inline site script.
+  const font = '<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/dm-sans-latin.woff2">';
+  const prepared = tracking ? html
+    .replace(font + '\n','')
+    .replace(/<link rel="preload" as="style" href="\/assets\/space\.[a-f0-9]{12}\.css">\n/g,'')
+    .replace('<script id="theme">', font + '\n<link rel="preload" as="style" href="/assets/' + name + '">\n<script id="theme">') : html;
+  const markup = prepared
     .replace(script, () => '<script id="theme">' + theme + '</script>')
     .replace(directive, (_, start, end) => start + policy(theme, tracking) + end)
     .replace(/\n<dialog id="ad-choices"[\s\S]*?<\/dialog>\n?/,'\n')

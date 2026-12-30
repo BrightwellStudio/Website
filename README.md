@@ -67,3 +67,14 @@ For each release, run `node _tests/visual-layout.cjs --live --wait-for-deploymen
 The two product buttons switch previews. Ordinary waitlist links go straight to Tally. The signup wrapper and receipt logic operate only under their existing campaign and consent conditions. Run `node _tests/meta-isolated.cjs` alongside the browser QA workflow to exercise simulated Meta events. Never submit test records in browser QA.
 
 The planner signals, stars, hanging signs and tool icons loop while visible. The header pause control and system reduced motion take priority. Headings and panels enter once. The visual suite checks both planner signals after the previous stopping point on desktop and mobile. Run `node _tests/visual-layout.cjs --motion-only` or add `--live` to check the deployed build.
+
+### Homepage performance
+
+The page preloads the selected product screenshot. Other views defer loading until needed. Keep the ordinary image links at full resolution for the viewer. The dark hero reuses its trace gradient until its canvas changes size. The footer starts drawing on entering the viewport.
+
+The homepage state name uses a small subset of the included Newsreader italic font. The complete face is retained for other characters. See `assets/fonts/newsreader-OFL.txt`. To rebuild the subset if the text changes, update the Unicode range in `assets/space.css` as well. FontTools 4.69.1 with WOFF support produced this file. The leading space is intentional.
+
+```sh
+pyftsubset assets/fonts/newsreader-italic-400.woff2 --flavor=woff2 --text=" Mississippi." --output-file=assets/fonts/newsreader-mississippi.woff2
+node _scripts/fingerprint-css.cjs
+```

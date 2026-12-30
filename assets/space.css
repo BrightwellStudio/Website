@@ -10,6 +10,14 @@
   font-display: swap;
   src: url("fonts/newsreader-italic-400.woff2") format("woff2");
 }
+/* Same Newsreader italic outlines for the founder heading. Other letters use the full face. */
+@font-face {
+  font-family: "Newsreader Mississippi";
+  font-style: italic;
+  font-display: swap;
+  src: url("fonts/newsreader-mississippi.woff2") format("woff2");
+  unicode-range: U+0020, U+002E, U+004D, U+0069, U+0070, U+0073;
+}
 * { box-sizing: border-box }
 :root {
   color-scheme: light;
@@ -386,7 +394,7 @@ h1 span:first-child {
 .updates a:hover { text-decoration: none }
 .updates a:hover strong { color: var(--accent) }
 .founder { background: var(--soft) }
-.founder h2 em { color: var(--accent); font: italic 1.13em/1 Newsreader, serif; display: block; margin-top: 8px }
+.founder h2 em { color: var(--accent); font: italic 1.13em/1 "Newsreader Mississippi", Newsreader, serif; display: block; margin-top: 8px }
 .founder .split > div:first-child p:last-child { max-width: 42ch }
 .faq button, details a { color: var(--accent); text-decoration: underline; text-underline-offset: 4px }
 details { border-top: 1px solid var(--line) }
