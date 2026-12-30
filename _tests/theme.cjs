@@ -29,11 +29,13 @@ async function checkMode(page, dark) {
     paper: getComputedStyle(document.body).backgroundColor,
     footer: getComputedStyle(document.querySelector('footer')).backgroundColor
   }));
+  const studio=await page.locator('.nav-shell').count();
+  const color=dark?'rgb(3, 7, 21)':'rgb(239, 246, 255)';
   assert.deepEqual(state, {
     theme: dark ? 'midnight' : 'light', tint: dark ? '#0F172A' : '#FFFFFF',
     scheme: dark ? 'dark' : 'light', checked: String(dark),
-    paper: dark ? 'rgb(15, 23, 42)' : 'rgb(247, 249, 250)',
-    footer: dark ? 'rgb(10, 17, 32)' : 'rgb(235, 243, 246)'
+    paper: studio ? color : dark ? 'rgb(15, 23, 42)' : 'rgb(247, 249, 250)',
+    footer: studio ? color : dark ? 'rgb(10, 17, 32)' : 'rgb(235, 243, 246)'
   }, page.url()+' theme');
 }
 
@@ -42,13 +44,13 @@ async function checkControl(page) {
   assert.equal(await button.count(), 1);
   assert.ok(await button.evaluate(el => {
     const box = el.getBoundingClientRect();
-    const nav = el.closest('.nav').getBoundingClientRect();
+    const nav = el.closest('.nav,.nav-inner').getBoundingClientRect();
     const instant = !matchMedia('(prefers-reduced-motion: reduce)').matches ||
       getComputedStyle(document.body).transitionProperty === 'none';
-    return instant && box.height >= 44 && box.width >= 44 && Math.abs(box.right - nav.right) < 1 &&
-      box.top < 40 && [...document.querySelectorAll('header a')].every(link => {
+    return instant && box.height >= 44 && box.width >= 44 && (el.closest('.nav-inner') ? box.right<=nav.right && box.left>=nav.left : Math.abs(box.right - nav.right) < 1) &&
+      box.top < 50 && [...document.querySelectorAll('header a')].every(link => {
         const r = link.getBoundingClientRect();
-        return r.right <= box.left || r.top >= box.bottom || r.bottom <= box.top;
+        return r.right <= box.left || r.left >= box.right || r.top >= box.bottom || r.bottom <= box.top;
       });
   }), page.url()+' top-right switch, no overlap or reduced-motion delay');
   await checkMode(page, false);
@@ -111,7 +113,7 @@ async function checkVisits(browser, origin, configure, local) {
         await configure(plain);
         await plain.goto(origin);
         assert.ok(await plain.locator('.palette').isHidden());
-        assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(247, 249, 250)');
+        assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(239, 246, 255)');
         assert.ok(await plain.locator('.card-join').first().isVisible());
       } finally { await plain.close(); }
     }

@@ -120,7 +120,7 @@ async function run(engine, width) {
     blockSDK = true;
     await Promise.all([page.waitForEvent('requestfailed', req => req.url()===sdk),allow.click()]);
     assert.deepEqual(external.splice(0),[sdk]);
-    assert.ok(await page.locator('.update-actions a.button').isVisible());
+    assert.ok(await page.locator('main a.button[data-join=life]').isVisible());
     await settings.click();
     await Promise.all([page.waitForEvent('load'),decline.click()]);
     await off();

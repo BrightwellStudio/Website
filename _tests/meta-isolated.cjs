@@ -45,7 +45,7 @@ async function run(engine,width) {
   assert.deepEqual(await page.locator('.card-join').evaluateAll(ls=>ls.map(a=>a.getAttribute('href'))),['/signup/?form=lifenook&via=meta','/signup/?form=business&via=meta']);
   assert.equal(await page.locator('#partnership').getAttribute('href'),'mailto:hello@brightwell.studio?subject=Brightwell%20Studio%20partnership');
   async function open(form,id){
-   await go(metaPaid);await page.locator('a[href="/signup/?form='+form+'&via=meta"]').first().click();
+   await go(metaPaid);await page.locator('[data-product-choice='+(form==='business'?'shop':'life')+']').click();await page.locator('a[href="/signup/?form='+form+'&via=meta"]').first().click();
    await page.frameLocator('#signup-frame').locator('title').waitFor({state:'attached'});
    assert.equal(page.url(),site+'/signup/?form='+form);
    assert.equal(await page.locator('#direct').getAttribute('href'),'https://tally.so/r/'+id);

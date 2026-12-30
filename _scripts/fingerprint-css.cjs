@@ -1,14 +1,18 @@
-// Publish a single immutable Prism stylesheet. Retain previous versions for cached pages.
+// Keep studio and policy styles independently versioned. Retain previous versions for cached pages.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
-const css = fs.readFileSync(path.join(root, 'assets/prism.css'));
-const hash = crypto.createHash('sha256').update(css).digest('hex').slice(0,12);
-const name = 'prism.' + hash + '.css';
-const dest = path.join(root, 'assets', name);
-if (fs.existsSync(dest) && !fs.readFileSync(dest).equals(css)) throw new Error('CSS fingerprint collision');
-fs.writeFileSync(dest, css);
+function publishCss(family) {
+ const css = fs.readFileSync(path.join(root,'assets',family+'.css'));
+ const hash = crypto.createHash('sha256').update(css).digest('hex').slice(0,12);
+ const name = family + '.' + hash + '.css';
+ const dest = path.join(root, 'assets', name);
+ if (fs.existsSync(dest) && !fs.readFileSync(dest).equals(css)) throw new Error('CSS fingerprint collision');
+ fs.writeFileSync(dest, css);
+ return name;
+}
+const studioCss=publishCss('space'), legalCss=publishCss('prism');
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const routes = [...sitemap.matchAll(/<loc>https:\/\/brightwell\.studio\/([^<]*)<\/loc>/g)].map(m => m[1]);
 routes.push('development/lifenook/', 'development/business/');
@@ -38,7 +42,7 @@ for (const route of routes) {
   if (!/^(?:[a-z0-9-]+\/)*$/.test(route)) throw new Error('Unexpected public route');
   const file = path.join(root, route, 'index.html');
   const html = fs.readFileSync(file, 'utf8');
-  const link = /(<link rel="stylesheet" href="(?:\.\.\/)*assets\/)(?:site|sage|prism)(?:\.[a-f0-9]{12})?\.css(?:\?v=[0-9a-f]+)?(">)/g;
+  const link = /(<link rel="stylesheet" href="(?:\.\.\/)*assets\/)(?:site|sage|prism|space)(?:\.[a-f0-9]{12})?\.css(?:\?v=[0-9a-f]+)?(">)/g;
   if ([...html.matchAll(link)].length !== 1) throw new Error(route + ': expected precisely one stylesheet');
   const script = /<script id="theme">[\s\S]*?<\/script>/g;
   const directive = /(<meta http-equiv="Content-Security-Policy" content=")[^"]+(">)/g;
@@ -47,15 +51,16 @@ for (const route of routes) {
   }
   const tracking = route === '' || /^(?:development|blog)\//.test(route);
   const theme = tracking ? head : legalHead;
+  const name=tracking?studioCss:legalCss;
   const markup = html
     .replace(script, () => '<script id="theme">' + theme + '</script>')
     .replace(directive, (_, start, end) => start + policy(theme, tracking) + end)
-    .replace(/<\/header>(?:\n<dialog id="ad-choices"[\s\S]*?<\/dialog>)?/, () => '</header>\n' + notice)
-    .replace(/(?:<button type="button" id="ad-settings"[^>]*>Ad choices<\/button>)?<a href="#top">Back to top/, '<button type="button" id="ad-settings" aria-haspopup="dialog" aria-controls="ad-choices">Ad choices</button><a href="#top">Back to top')
+    .replace(/\n<dialog id="ad-choices"[\s\S]*?<\/dialog>\n?/,'\n')
+    .replace(tracking ? /<header class="nav-shell">/ : /<\/header>/, tag => tracking ? notice+'\n'+tag : tag+'\n'+notice)
     .replace(link, (_, prefix, suffix) => prefix + name + suffix);
   for (const id of ['ad-choices','ad-settings']) {
     if (markup.split('id="' + id + '"').length !== 2) throw Error(route + ': missing or duplicate ' + id);
   }
   fs.writeFileSync(file, markup);
 }
-console.log(routes.length + ' pages reference assets/' + name);
+console.log(routes.length + ' pages updated with ' + studioCss + ' and ' + legalCss);

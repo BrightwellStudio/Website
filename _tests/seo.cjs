@@ -14,8 +14,9 @@ const expected = routes.map(route => origin + route).sort();
 const descriptions = new Set();
 for (const route of routes) {
   const source = fs.readFileSync(path.join(root, route, 'index.html'), 'utf8');
+  const studio = source.includes('class="nav-shell"');
   const footer = source.match(/<div class="foot end"><span>([^<]+)<\/span>/);
-  assert.ok(footer && footer[1].endsWith('· &nbsp; Mississippi'),route+' state-only footer');
+  assert.ok(studio ? /<footer[^>]*>\s*<div[^>]*>\s*<small>Brightwell Studio, LLC · Mississippi<\/small>/.test(source) : footer && footer[1].endsWith('· &nbsp; Mississippi'),route+' state-only footer');
   const head = source.slice(0, source.indexOf('</head>'));
   const description = [...head.matchAll(/<meta name="description" content="([^"]+)">/g)];
   assert.equal(description.length,1,route+" unique description declaration");
