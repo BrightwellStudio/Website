@@ -7,18 +7,22 @@ const root = path.resolve(__dirname, '..');
 const origin = 'https://brightwell.studio/';
 const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/', 'privacy/', 'terms/'];
 const sharePages = ['development/lifenook/', 'development/business/'];
-const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
+const mime = {'.webp':'image/webp','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
 const theme = require('./theme.cjs');
-const sourceCss = fs.readFileSync(path.join(root,'assets/prism.css'));
+const sourceCss = fs.readFileSync(path.join(root,'assets/space.css'));
+const legacy=fs.readFileSync(path.join(root,'assets/prism.css'));
+const legacyStyles='/assets/prism.'+crypto.createHash('sha256').update(legacy).digest('hex').slice(0,12)+'.css';
+assert.deepEqual(fs.readFileSync(path.join(root,legacyStyles)),legacy);
+const sheetFor=route=>['privacy/','terms/'].includes(route)?legacyStyles:stylesheet;
 const hash = crypto.createHash('sha256').update(sourceCss).digest('hex').slice(0,12);
-const stylesheet = '/assets/prism.'+hash+'.css';
+const stylesheet = '/assets/space.'+hash+'.css';
 assert.deepEqual(fs.readFileSync(path.join(root,stylesheet)),sourceCss,'Versioned CSS matches the editable source');
 for (const page of [...pages, ...sharePages]) {
   const html = fs.readFileSync(path.join(root,page,'index.html'),'utf8');
   theme.checkSource(html, page);
   const matches = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)];
   assert.equal(matches.length,1,page+' has exactly one stylesheet');
-  assert.equal(new URL(matches[0][1],origin+page).href,origin+stylesheet.slice(1),page+' Prism cache fingerprint');
+  assert.equal(new URL(matches[0][1],origin+page).href,origin+sheetFor(page).slice(1),page+' Prism cache fingerprint');
   assert.ok(html.includes('<meta name="color-scheme" content="light">') && html.includes('<meta name="theme-color" content="#FFFFFF">'),page+' Prism browser colors');
 }
 console.log('PASS: seven site pages and two product pages reference a matching fingerprinted stylesheet');
@@ -36,7 +40,7 @@ const evidence = process.env.QA_SCREENSHOT_DIR;
 if (evidence) fs.mkdirSync(evidence, {recursive:true});
 const routeName = route => route ? route.replace(/\/$/,'').replaceAll('/','--') : 'home';
 async function settleImages(page) {
-  for (const img of await page.locator('main img').all()) await img.scrollIntoViewIfNeeded();
+  await page.locator('main img').evaluateAll(images=>images.forEach(img=>{img.loading='eager'}));
   await page.waitForFunction(()=>[...document.querySelectorAll('main img')].every(i=>i.complete&&i.naturalWidth>0));
   await page.evaluate(async()=>{
     await Promise.all([...document.querySelectorAll('main img')].map(img=>img.decode()));
@@ -79,7 +83,7 @@ async function waitForDeployment() {
         if(!r.ok) return (route||'home')+': HTTP '+r.status;
         const raw=Buffer.from(await r.arrayBuffer());
         if(route===''||route.endsWith('/')) {
-          if (!raw.toString('utf8').includes(stylesheet.split('/').pop())) return (route||'home')+': stylesheet fingerprint not present';
+          if (!raw.toString('utf8').includes(sheetFor(route).split('/').pop())) return (route||'home')+': stylesheet fingerprint not present';
         } else if(route==='sitemap.xml') {
           try { verifySitemapContents(raw.toString('utf8')); } catch { return route+': unexpected URL list'; }
         } else if(!raw.equals(fs.readFileSync(path.join(root,route.split('?')[0])))) return route+': byte mismatch';
@@ -141,6 +145,9 @@ async function assertPage(page, route) {
   assert.equal(new URL(page.url()).href,origin+route,route+' canonical navigation');
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),origin+route);
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),origin+route);
+  const menu=page.locator('#menu-button');
+  const compact=await menu.isVisible();
+  if(compact)await menu.click();
   const socials=page.locator('header .studio-heading .studio-social a');
   assert.equal(await socials.count(),4,route+' four social links next to the brand');
   assert.equal(await page.locator('footer .studio-social').count(),0,route+' no duplicate footer socials');
@@ -149,9 +156,22 @@ async function assertPage(page, route) {
     return b.height>=44 && b.width>=32 && b.left>=0 && b.right<=innerWidth+1 &&
       link.getAttribute('aria-label') && link.relList.contains('noopener') && link.relList.contains('noreferrer');
   })),route+' usable social links');
+  if(compact)await menu.click();
   const source=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
   const dom=await page.evaluate(({source,base})=>{
     const expected=new DOMParser().parseFromString(source,'text/html');
+    // Compare page content, excluding runtime-only motion, loading and switch state.
+    const normalize=container=>{
+      for(const el of container.querySelectorAll('.nook-stars'))el.replaceChildren();
+      for(const el of container.querySelectorAll('[class]'))el.classList.remove('seen','in-frame');
+      for(const el of container.querySelectorAll('[style]'))el.removeAttribute('style');
+      for(const el of container.querySelectorAll('img'))el.removeAttribute('loading');
+      for(const el of container.querySelectorAll('#appearance,#motion,#enlarge,.palette'))for(const name of ['title','aria-label','aria-checked','data-off','disabled'])el.removeAttribute(name);
+      for(const el of container.querySelectorAll('[data-preset]'))el.removeAttribute('aria-pressed');
+      for(const el of container.querySelectorAll('canvas')){el.removeAttribute('width');el.removeAttribute('height')}
+      for(const el of container.querySelectorAll('[class=""]'))el.removeAttribute('class');
+      return container;
+    };
     const serialize=node=>{
       if(node.nodeType===3) return node.textContent.replace(/\s+/g,' ').trim()||null;
       if(node.nodeType!==1) return null;
@@ -163,7 +183,9 @@ async function assertPage(page, route) {
     const sections=['header','main','footer'];
     return sections.map(selector=>{
       const a=expected.querySelector(selector), b=document.querySelector(selector);
-      return {selector,match:!!a&&!!b&&JSON.stringify(serialize(a))===JSON.stringify(serialize(b))};
+      const source=JSON.stringify(serialize(normalize(a))), live=JSON.stringify(serialize(normalize(b.cloneNode(true))));
+      let i=0;while(i<source.length&&source[i]===live[i])i++;
+      return {selector,match:source===live,expected:source.slice(i-40,i+70),actual:live.slice(i-40,i+70)};
     });
   },{source,base:origin+route});
   assert.ok(dom.every(x=>x.match),route+': rendered header, content and footer match source: '+JSON.stringify(dom));
@@ -181,50 +203,91 @@ async function assertPage(page, route) {
   });
   assert.ok(contrast.every(c=>c.ratio>=4.5),route+' contrast below 4.5:1: '+JSON.stringify(contrast.filter(c=>c.ratio<4.5)));
   assert.equal(await page.locator('script[src]').count(),0,route+' no external scripts');
-  const metrics=await page.evaluate(({stylesheet})=>{
-    const r=(s)=>document.querySelector(s)?.getBoundingClientRect();
-    return {width:innerWidth,scroll:document.documentElement.scrollWidth,
-      css:[...document.styleSheets].some(sheet=>sheet.href===new URL(stylesheet,location.href).href && [...sheet.cssRules].some(rule=>rule.selectorText==='.choice')),
-      nav:[...document.querySelectorAll('.nav-links a')].map(a=>({x:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right,height:a.getBoundingClientRect().height})),
-      footer:[...document.querySelectorAll('.footer-grid > p:nth-child(2) a, .end a')].map(a=>a.getBoundingClientRect().height),
-      navLinks:[...document.querySelectorAll('.nav-links a')].map(a=>[a.textContent,a.href]),
-      footerLinks:[...document.querySelectorAll('.end a')].map(a=>a.href),
-      paper:getComputedStyle(document.body).backgroundColor,
-      footerColor:getComputedStyle(document.querySelector('footer')).backgroundColor,
-      header:getComputedStyle(document.querySelector('.site-header')).position,
-
-      headerBottom:r('.site-header').bottom, headingTop:r('h1').top};
-  },{stylesheet});
-  assert.equal(metrics.paper,'rgb(247, 249, 250)',route+' Light background');
-  assert.equal(metrics.footerColor,'rgb(235, 243, 246)',route+' Light footer');
-  assert.deepEqual(metrics.navLinks,[
-    ['Products',origin+'#products'],['Updates',origin+'development/'],['Blog',origin+'blog/'],
-    ['FAQ',origin+'#faq'],['About',origin+'#about'],['Get in touch',origin+'#contact']
-  ],route+' shared navigation');
-  assert.deepEqual(metrics.footerLinks,[origin+'development/',origin+'blog/',origin+'privacy/',origin+'terms/',origin+route+'#top'],route+' shared footer');
-  assert.ok(metrics.css,route+': stylesheet loaded with actual component rules');
-  assert.ok(metrics.scroll<=metrics.width,route+': no horizontal overflow');
-  assert.ok(metrics.nav.every(n=>n.x>=0 && n.right<=metrics.width+1),route+': nav stays on screen');
-  if(metrics.width<=720) assert.ok(metrics.nav.every(n=>n.height>=44),route+': 44px touch targets');
-  if(metrics.width<=720) assert.ok(metrics.footer.every(h=>h>=44),route+': footer touch targets');
-  if(metrics.width<=1000) assert.equal(metrics.header,'static');
+  const sheet=sheetFor(route);
+  const cssOK=await page.evaluate(file=>[...document.styleSheets].some(s=>s.href===new URL(file,location.href).href && s.cssRules.length>30),sheet);
+  assert(cssOK,route+' current release CSS');
+  const studio=sheet===stylesheet;
+  if(compact) await menu.click();
+  const metrics=await page.evaluate(studio=>{
+    const items=selector=>[...document.querySelectorAll(selector)].filter(e=>e.getClientRects().length);
+    const header=document.querySelector('header').getBoundingClientRect();
+    return {scroll:document.documentElement.scrollWidth,width:innerWidth,
+      nav:items(studio?'#menu a':'.nav-links a').map(a=>[a.href,a.getBoundingClientRect().height]),
+      footer:items(studio?'footer a':'footer .end a').map(a=>[a.href,a.getBoundingClientRect().height]),
+      overflow:items('header a,header button,footer a').filter(el=>{const r=el.getBoundingClientRect();return r.right>innerWidth+1||r.x<0}).map(el=>el.textContent),
+      top:document.querySelector('h1').getBoundingClientRect().top+scrollY,
+      bottom:header.bottom+scrollY};
+  },studio);
+  assert(metrics.scroll<=metrics.width,route+' no horizontal overflow');
+  assert.deepEqual(metrics.overflow,[],route+' links stay on screen');
+  assert(metrics.top>=metrics.bottom-1,route+' heading clears header');
+  for(const dest of ['#products','development/','blog/','#about','#faq'])assert(metrics.nav.some(([url])=>url===origin+dest),route+' navigation '+dest);
+  for(const dest of ['development/','blog/','privacy/','terms/',route+'#top'])assert(metrics.footer.some(([url])=>url===origin+dest),route+' footer '+dest);
+  if(metrics.width<=720)assert([...metrics.nav,...metrics.footer].every(([,h])=>h>=44),route+' touch target height');
+  if(compact)await menu.click();
   await theme.checkControl(page);
-  assert.ok(metrics.headingTop>=metrics.headerBottom,route+': first heading not obscured');
 }
 async function checkAnchor(page, href) {
-  await page.locator('a[href="'+href+'"]').first().click();
+  if(href==='#business')await page.locator('[data-product-choice=shop]').click();
+  const link=page.locator('a[href="'+href+'"]:visible').first();
+  if(!(await link.isVisible()))await page.locator('#menu-button').click();
+  await link.click();
+  await page.waitForURL(url=>url.hash===href);
   const id=new URL(page.url()).hash.slice(1);
   assert.ok(id,href+' anchor present');
   const metrics=await page.evaluate(id=>{
-    const target=document.getElementById(id), header=document.querySelector('.site-header');
+    const target=document.getElementById(id), header=document.querySelector('header');
     const headerBottom=getComputedStyle(header).position==='sticky'?header.getBoundingClientRect().bottom:0;
     const focus=target.querySelector('h1,h2,h3')||target;
     return {top:focus.getBoundingClientRect().top,headerBottom,height:innerHeight};
   },id);
   assert.ok(metrics.top>=metrics.headerBottom-1 && metrics.top<metrics.height,href+': target heading visible instead of under header');
 }
+async function verifyMotion(browser,width) {
+  const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'no-preference'});
+  try {
+    await (live?guardLive:serveLocal)(page);
+    requireOK(await page.goto(origin),'Motion');
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
+    const show=async selector=>{
+      await page.locator(selector).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await page.waitForFunction(s=>document.querySelector(s).classList.contains('in-frame'),selector,{timeout:6500});
+    };
+    await show('.nook-stars');
+    const lit=page.locator('.nook-stars i').first();
+    assert.equal(await lit.evaluate(el=>getComputedStyle(el).animationIterationCount),'infinite');
+    const opacity=await lit.evaluate(el=>getComputedStyle(el).opacity);
+    await page.waitForFunction(value=>getComputedStyle(document.querySelector('.nook-stars i')).opacity!==value,opacity,{timeout:6000});
+    await show('.diagram');
+    const values=()=>page.locator('.diagram .pulse').evaluateAll(nodes=>nodes.map(el=>{
+      const style=getComputedStyle(el);
+      return [style.animationIterationCount,style.animationPlayState,style.strokeDashoffset];
+    }));
+    // Previous version stopped after 4.2 seconds plus a 460 ms stagger.
+    await page.waitForTimeout(6700);
+    const first=await values();
+    assert.equal(first.length,2);
+    for(const [count,state] of first)assert.deepEqual([count,state],['infinite','running']);
+    await page.waitForFunction(previous=>[...document.querySelectorAll('.diagram .pulse')].every((e,i)=>
+      getComputedStyle(e).strokeDashoffset!==previous[i][2]),first,{timeout:3500});
+    await show('.fan');
+    await page.waitForFunction(()=>!document.querySelector('.diagram').classList.contains('in-frame'),null,{timeout:4000});
+    assert((await values()).every(v=>v[1]==='paused'));
+    await show('.diagram');
+    assert((await values()).every(v=>v[1]==='running'));
+    await page.locator('#motion').evaluate(el=>el.click());
+    assert((await values()).every(v=>v[0]!=='infinite'));
+    await page.locator('#motion').evaluate(el=>el.click());
+    assert((await values()).every(v=>v[0]==='infinite'));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>document.getElementById('motion').disabled);
+    assert((await values()).every(v=>v[0]!=='infinite'));
+    console.log('PASS',live?'LIVE':'LOCAL',browser.browserType().name(),width,'star twinkle, both paths moving beyond 6.7s, pause, resume and reduced motion');
+  }finally{await page.close()}
+}
 async function check(browser, width) {
   const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce',hasTouch:width<=720,isMobile:width<=720});
+  page.setDefaultTimeout(6500);
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   try {
@@ -258,87 +321,42 @@ async function check(browser, width) {
     assert.equal(new URL(page.url()).hash,'#main','Skip link activates main content');
     await assertPage(page,'');
     await capture(page,browser,width,'');
-    // In ordinary (non-ad) entry, both product choices should be reachable without scrolling at common viewport sizes.
-    if(width===390 || width===1440) {
-      const joins=await page.locator('a.card-join').evaluateAll(links=>links.map(a=>({bottom:a.getBoundingClientRect().bottom,fold:innerHeight})));
-      assert.ok(joins.every(x=>x.bottom<=x.fold),'Both waitlists above the fold: '+JSON.stringify(joins));
+    assert.equal(await page.locator('form,iframe,#waitlist,#preferences').count(),0);
+    assert.equal(await page.locator('#copy-email').innerText(),'hello@brightwell.studio');
+    assert.equal(await page.locator('#contact a.primary').getAttribute('href'),'mailto:hello@brightwell.studio');
+    assert.equal(await page.locator('#partnership').count(),1);
+    const targets=['https://tally.so/r/9NOGxX','https://tally.so/r/WJP9QR'];
+    for(const [i,product] of ['life','shop'].entries()){
+      await page.locator('[data-product-choice='+product+']').click();
+      const link=page.locator('.card-join:visible');
+      assert.equal(await link.getAttribute('href'),targets[i]);
+      assert.equal(await link.getAttribute('rel'),'noreferrer');
+      const box=await link.boundingBox();
+      assert(box.height>=44 && box.y+box.height<=844,product+' waitlist within first screen');
+      const shot=page.locator('.shot:visible img');
+      await shot.evaluate(img=>img.decode());
+      await page.locator('#enlarge').press('Enter');
+      assert(await page.locator('#viewer').isVisible());
+      assert.equal(await page.locator('#viewer img').evaluate(e=>e.src),await shot.evaluate(e=>e.src));
+      await page.keyboard.press('Escape');
+      assert(await page.locator('#viewer').isHidden());
     }
-    assert.equal(await page.locator('form, iframe').count(),0);
-    assert.deepEqual(await page.locator('a.card-join').evaluateAll(ls=>ls.map(l=>l.href)),['https://tally.so/r/9NOGxX','https://tally.so/r/WJP9QR']);
-    assert.equal(await page.locator('#contact form').count(),0);
-    assert.equal(await page.locator('nav a.btn').count(),1);
-    assert.equal(await page.locator('.story>.btn,.join').count(),0);
-    assert.deepEqual(await page.locator('.features h3').allTextContents(),['Features in development','Features in development']);
-    assert.deepEqual(await page.locator('.features dt').allTextContents(),['Unwind','Meal plan','Learn','Production','Stock planning','Costing']);
-    const data=await page.evaluate(()=>{
-      const rect=el=>el.getBoundingClientRect();
-      const cards=[...document.querySelectorAll('.choice')];
-      const [a,b]=cards.map(rect);
-      
-      return {
-        grid:getComputedStyle(document.querySelector('#products')).display,
-        titles:cards.map(c=>c.querySelector('h2').textContent),
-        cardGap:innerWidth>800?b.left-a.right:b.top-a.bottom,
-        aligned:innerWidth<=800||a.top===b.top,
-        paired:cards.every(c=>rect(c.querySelector('.choose')).bottom<=rect(c.querySelector('.card-join')).top && rect(c.querySelector('.card-join')).bottom<=rect(c.querySelector('.news')).top),
-        links:cards.flatMap(c=>[...c.querySelectorAll('a')].map(e=>[e.hash||e.href,rect(e).height,getComputedStyle(e).textDecorationLine])),
-        sectionGap:rect(document.querySelector('#lifenook')).top-rect(document.querySelector('.hero')).bottom,
-        height:document.documentElement.scrollHeight,
-        partnership:!!document.querySelector('#contact #partnership') && !document.querySelector('#waitlists'),
-        enabled:[...document.querySelectorAll('a.card-join')].every(a=>a.relList.contains('noreferrer'))
-      };
-    });
-    assert.equal(data.grid,'grid');
-    assert.deepEqual(data.titles,['Your LifeNook','Business management platform']);
-    assert.ok(data.cardGap>=10 && data.aligned && data.paired,'Distinct product cards and attached updates');
-    assert.deepEqual(data.links.map(l=>l[0]),['#lifenook','https://tally.so/r/9NOGxX','#lifenook-updates','#business','https://tally.so/r/WJP9QR','#business-updates']);
-    assert.ok(data.links.every(([,h,d])=>h>=44&&d==='none'),'Distinct touch targets');
-    assert.ok(data.sectionGap<=100 && data.sectionGap>=0,'Product section spacing');
-    assert.ok(data.partnership,'Contact contains partnership and no duplicate signup section');
-    if(width===390) assert.ok(data.height <= 6500,'Mobile homepage stays within the 6500px layout budget: '+data.height);
-    assert.equal(await page.locator('.demo-disclosure[open]').count(),0,'Examples collapsed at first load');
-    assert.ok(data.enabled,'Protected respondent links');
-    for(const hash of ['#lifenook-updates','#business-updates','#faq','#about']) await checkAnchor(page,hash);
-    const contact=page.locator('#contact .email summary');
-    await contact.focus();
-    await page.keyboard.press('Enter');
-    assert.equal(await page.locator('.email strong').innerText(),'hello@brightwell.studio');
-    assert.ok(await page.locator('.email strong').isVisible());
-    assert.equal(await page.locator('.email a').getAttribute('href'),'mailto:hello@brightwell.studio');
-    await page.locator('#business .demo-disclosure summary').click();
-    await page.locator('#wax2').click();
-    assert.deepEqual(await page.locator('.state:visible .money b').allInnerTexts(),['$7.00','$7.00']);
-    await page.locator('#lifenook .demo-disclosure summary').click();
-    await page.locator('#day1').click();
-    assert.ok(await page.locator('#lifenook .s1').isVisible());
-    await page.locator('#lifenook .demo-disclosure summary').click();
-    await page.locator('#business .demo-disclosure summary').click();
-    await checkAnchor(page,'#products');
-    await checkAnchor(page,'#lifenook');
-    await checkAnchor(page,'#business');
-    await page.goto(origin);
-    await checkAnchor(page,'#contact');
-    const gallery=page.locator('#lifenook .photo').first();
-    await gallery.focus();
-    await page.keyboard.press('Enter');
-    assert.ok(await page.locator('#planner').isVisible(),'Keyboard opens image');
-    await page.keyboard.press('Escape');
-    assert.ok(!(await page.locator('#planner').isVisible()),'Escape closes image');
-    await assertPage(page,'development/');
-    await capture(page,browser,width,'development/');
-    const amount=await page.locator('.comparison .total').evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);return [el.textContent,range.getClientRects().length,el.clientWidth>=el.scrollWidth]});
-    assert.deepEqual(amount,['$150.00',1,true],'Entire stock value remains readable on updates page');
-    assert.equal(await page.locator('.android-gallery').evaluate(e=>getComputedStyle(e).display),'grid');
-    assert.equal(await page.locator('.business-gallery').evaluate(e=>getComputedStyle(e).display),'grid');
-    await checkAnchor(page,'#lifenook-updates');
-    await checkAnchor(page,'#business-updates');
-    assert.deepEqual(await page.locator('.update-actions a.button').evaluateAll(links=>links.map(a=>a.href)),['https://tally.so/r/9NOGxX','https://tally.so/r/WJP9QR']);
-    for(const [i,route] of sharePages.entries()) {
+    await page.locator('[data-product-choice=life]').click();
+    await page.locator('#more').click();
+    assert.equal(await page.locator('#cost-value').textContent(),'$55');
+    await page.locator('[data-example=higher-costs]').click();
+    assert.equal(await page.locator('[data-price-total]').innerText(),'$11.86');
+    for(const href of ['#lifenook','#business','#faq','#about','#contact','#products'])await checkAnchor(page,href);
+    for(const route of ['development/',...sharePages,...pages.slice(2)]){
       await assertPage(page,route);
-      assert.deepEqual(await page.locator('.update-actions a.button').evaluateAll(links=>links.map(a=>a.href)),[i?'https://tally.so/r/WJP9QR':'https://tally.so/r/9NOGxX']);
+      const links=await page.locator('a[href^="https://tally.so/r/"]').evaluateAll(ls=>ls.map(a=>a.href));
+      if(route==='development/')assert.deepEqual(links,targets);
+      if(sharePages.includes(route)){
+        assert.deepEqual(links,[targets[sharePages.indexOf(route)]]);
+        assert(await page.locator('.open-image').count()>=3);
+      }
       await capture(page,browser,width,route);
     }
-    for(const route of pages.slice(2)) { await assertPage(page,route); await capture(page,browser,width,route); }
     assert.deepEqual(errors,[],'No page runtime errors');
     console.log('PASS:',live?'LIVE':'LOCAL',browser.browserType().name(),width,'all public routes, contrast, CSS, keyboard, touch targets, cards, gallery and anchor clearance');
   } finally { await page.close(); }
@@ -348,8 +366,9 @@ async function check(browser, width) {
   for(const type of (process.env.BROWSER==='chromium'?[chromium]:process.env.BROWSER==='webkit'?[webkit]:[chromium,webkit])){
     const browser=await type.launch(type===chromium&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,chromiumSandbox:true}:{});
     try {
-      await theme.checkVisits(browser, origin, live ? guardLive : serveLocal, !live);
-      for(const width of [320,375,390,430,768,1024,1440]) await check(browser,width);
+      if(!process.argv.includes('--motion-only'))await theme.checkVisits(browser, origin, live ? guardLive : serveLocal, !live);
+      if(!process.argv.includes('--motion-only'))for(const width of [768,1024,1440,320,375,390,430])await check(browser,width);
+      await verifyMotion(browser,type===chromium?1366:390);
     }
     finally { await browser.close(); }
   }

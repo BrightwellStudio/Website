@@ -40,7 +40,7 @@ The initial HTML contains X and Open Graph tags. Use the homepage to share the m
 
 To render new images using the browser QA installation from the repository root, run `node _scripts/social-cards.cjs ../Card-exports`. Check the results before applying them with `node _scripts/link-previews.cjs ../Card-exports`.
 
-To update metadata and regenerate the product pages, run `node _scripts/link-previews.cjs assets/social`. The script reuses the current versioned PNGs. To replace the artwork, pass a separate directory containing the nine approved 1200 × 600 files named home.png, development.png, lifenook.png, business.png, blog.png, building.png, learning.png, privacy.png and terms.png. The first 12 characters of the SHA-256 digest become part of each file name. Keep previously published files available for cached pages.
+To update metadata while preserving both independent product pages, run `node _scripts/link-previews.cjs assets/social`. The script reuses the current versioned PNGs. To replace the artwork, pass a separate directory containing the nine approved 1200 × 600 files named home.png, development.png, lifenook.png, business.png, blog.png, building.png, learning.png, privacy.png and terms.png. The first 12 characters of the SHA-256 digest become part of each file name. Keep previously published files available for cached pages.
 
 Run `node _tests/social-cards.cjs` for loopback tests. After deployment, run `node _tests/social-cards.cjs --live` to test the production URLs, then check fresh links in an empty X composer without posting. A request with a Twitterbot user agent checks HTTP delivery. Only an actual platform preview can confirm its rendering.
 
@@ -52,7 +52,7 @@ Edit `_scripts/theme.js` for switch behavior. Campaign filtering lives in `_scri
 
 ### CSS release and visual QA
 
-The seven sitemap pages and both direct product pages use `assets/prism.css`. Edit that file, run `node _scripts/fingerprint-css.cjs` and commit the regenerated CSS and affected public page references together. Keep prior fingerprinted stylesheets available for cached HTML. The private invitation is separate. Previous stylesheet releases remain available for visitors with cached HTML. CI checks the stylesheet bytes, tests both Chromium and WebKit at representative phone, tablet and desktop widths, and validates the Tally destinations without submissions.
+The homepage, product, development and blog pages use `assets/space.css` and `_scripts/studio.js`. Privacy and terms retain `assets/prism.css`. Edit the appropriate source, run `node _scripts/fingerprint-css.cjs` and commit the regenerated CSS and affected public page references together. Keep prior fingerprinted stylesheets available for cached HTML. The private invitation is separate. Previous stylesheet releases remain available for visitors with cached HTML. CI checks the stylesheet bytes, tests both Chromium and WebKit at representative phone, tablet and desktop widths, and validates the Tally destinations without submissions.
 
 ### Release verification
 
@@ -61,3 +61,9 @@ Pull requests test the checkout. Pushes to main also require GitHub Pages to con
 Cloudflare has challenged requests from GitHub's hosted runners. A green automatic run verifies the published build only. It cannot confirm public availability or cache freshness. No firewall exception is needed.
 
 For each release, run `node _tests/visual-layout.cjs --live --wait-for-deployment` locally with Playwright, Chromium and WebKit installed. This checks rendered content, navigation, signups without submitting, the contact link, actual styles, sitemap and robots. An HTTP 403 fails live verification. The optional direct test in Run workflow also fails on denied access. Use a real phone for final iOS or in-app browser acceptance.
+
+### Motion and waitlist verification
+
+The two product buttons switch previews. Ordinary waitlist links go straight to Tally. The signup wrapper and receipt logic operate only under their existing campaign and consent conditions. Run `node _tests/meta-isolated.cjs` alongside the browser QA workflow to exercise simulated Meta events. Never submit test records in browser QA.
+
+The planner signals, stars, hanging signs and tool icons loop while visible. The header pause control and system reduced motion take priority. Headings and panels enter once. The visual suite checks both planner signals after the previous stopping point on desktop and mobile. Run `node _tests/visual-layout.cjs --motion-only` or add `--live` to check the deployed build.

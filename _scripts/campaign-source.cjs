@@ -11,7 +11,7 @@ const permission = meta + '\n' + read('lead-permission.js');
 const build = file => '(() => {\n' + (file === 'signup.js' ? permission + '\n' : '') + read('campaign.js') + '\n  document.addEventListener(\'DOMContentLoaded\', () => {\n' + '    ' + read(file) + '\n  });\n})();\n';
 // Keep the base snippet out of the legal pages. Both versions share the same controls.
 const head = tracking => [
-  '', read('theme.js'), read('ad-choices.js'),
+  '', read('theme.js'), ...(tracking ? [read('studio.js')] : []), read('ad-choices.js'),
   tracking ? 'configureAdChoices(() => {\n' + base + `\n}, /^${pixelId}_[0-9]{10}$/);` : 'configureAdChoices(null);',
   meta, read('meta-choices.js'), build('campaign-links.js'), 'configureMetaChoices(' + tracking + ');'
 ].join('\n');

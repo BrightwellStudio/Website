@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-product="life" data-theme="light" data-lighting="prism">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-/ttEmaZ/65A9O/amHSOhtni3Hp5c3MdcHDtSqRqudys=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-/UgUu851wfDEmXCjAkyZGaEmL/dbppQ2tv8U8Szul6E=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -19,6 +19,7 @@
     root.dataset.theme = dark ? 'midnight' : 'light';
     scheme.content = dark ? 'dark' : 'light';
     tint.content = dark ? '#0F172A' : '#FFFFFF';
+    window.dispatchEvent(new Event('brightwell-theme'));
     if (button) {
       button.setAttribute('aria-checked', String(dark));
       button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
@@ -53,6 +54,596 @@
     if (event.persisted) restore();
   });
 })();
+// Theme, ads and consent are handled by the existing site modules.
+(() => {
+ const root=document.documentElement;
+ let preset;
+ try {
+   preset=sessionStorage.getItem('brightwell.lighting');
+   root.dataset.paused=String(localStorage.getItem('brightwell.pauseMotion')==='yes');
+ } catch {}
+ root.dataset.lighting=['prism','aurora','dusk','original'].includes(preset)?preset:'prism';
+ root.classList.add('js');
+})();
+document.addEventListener('DOMContentLoaded', () => {
+  const root = document.documentElement;
+  const one = selector => document.querySelector(selector);
+  const all = selector => document.querySelectorAll(selector);
+  const presetButtons = all('[data-preset]');
+  function highlightLook(){
+    for (const button of presetButtons) {
+      button.setAttribute('aria-pressed',String(button.dataset.preset === root.dataset.lighting));
+    }
+  }
+  function rememberLook() {
+    highlightLook();
+    try { sessionStorage.setItem('brightwell.lighting',root.dataset.lighting); } catch {}
+  }
+  highlightLook();
+  one('#lighting').addEventListener('click',()=>{
+    setMenu(false);
+    one('#light-panel').showModal();
+  });
+  for (const button of presetButtons) button.addEventListener('click',()=>{
+    root.dataset.lighting = button.dataset.preset;
+    rememberLook();
+    refreshScenes();
+    one('#light-panel').close();
+  });
+  // Keep original gallery bookmarks working after separating the two histories.
+  function oldBookmark(){
+    if(location.pathname.replace(/index\.html$/,'') !== '/development/')return;
+    const key = location.hash.slice(1);
+    if(!key)return;
+    let page;
+    if (['business-updates','preview-inventory','preview-production','preview-margin','preview-reports'].includes(key)) page='business';
+    if (['lifenook-updates','preview-sound','preview-study','preview-books','preview-meals'].includes(key)) page='lifenook';
+    if(page)location.replace('/development/'+page+'/'+location.search+location.hash);
+  }
+  oldBookmark();
+  window.addEventListener('hashchange',oldBookmark);
+
+  function drawLighting(scene,t,isHero,plan){
+    const {ctx,width:w,height:h,particles} = scene;
+    const dark = root.dataset.theme==='midnight';
+    const look = root.dataset.lighting;
+    const ribbon = look === 'aurora', dusk = look === 'dusk';
+    const x = isHero ? (w < 851 && document.body.classList.contains('landing') ? w*.53 : w*.775) : w*.50;
+    const y = isHero ? (w < 851 && document.body.classList.contains('landing') ? scene.y + 245 : h*.54) : h*.82;
+    const radius = Math.min(800,w*.58,h*.84);
+    const drift = Math.sin(t*.39);
+    ctx.save();
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+    if (ribbon) {
+      halo(ctx,x+radius*.28,y*.8,radius*.88,dark?'#04645d99':'#40e3bd66');
+      // Curving bands of colored light behind the real screens.
+      for(let i=0;i<39;i++){
+        const p=i/38;
+        const offset=Math.sin(t*.39+p*3.2)*radius*.057;
+        const curve=ctx.createLinearGradient(0,0,w,0);
+        curve.addColorStop(0,'#00d59a00');
+        curve.addColorStop(.39,'#00d59a00');
+        curve.addColorStop(.59,dark?'#6a8eff':'#6ea4eb');
+        curve.addColorStop(.86,dark?'#25ffc5':'#00b597');
+        curve.addColorStop(1,dark?'#ccdfff':'#5f8def');
+        ctx.strokeStyle=curve;
+        ctx.globalAlpha=(dark ? .054 : .088)*(1-p*.68);
+        ctx.lineWidth=i%7===0?1.5:Math.max(3,radius*.064);
+        ctx.beginPath();
+        ctx.moveTo(-10,y+radius*.73);
+        ctx.bezierCurveTo(w*.51,y+radius*(1.25-p*.71),x-radius*.43,y-radius*(1.09-p*.67)+offset,w+45,y-radius*(.19+p*.68)+offset);
+        ctx.stroke();
+      }
+    } else if(dusk) {
+      const a=x+radius*.13,b=y+radius*.03;
+      const grad=ctx.createLinearGradient(0,b-radius*.57,0,b+radius*.54);
+      grad.addColorStop(0,dark?'#38379b88':'#927bfc59');
+      grad.addColorStop(.65,dark?'#99375a6b':'#ff957e99');
+      grad.addColorStop(1,'#ffb58d00');
+      ctx.fillStyle=grad;
+      ctx.beginPath();
+      ctx.arc(a,b,radius*.56,0,2*Math.PI);
+      ctx.fill();
+      halo(ctx,a+radius*.41,b+radius*.07,radius*.48,dark?'#ff684455':'#ffc88eba');
+      for(let i=0;i<12;i++){
+        ctx.lineWidth=i%4===0?1.4:.8;
+        ctx.strokeStyle=dark?'#ffd7c839':'#6448ad42';
+        ctx.beginPath();
+        ctx.ellipse(a,b,radius*(.64+i*.032),radius*(.135+i*.035),-.47+.07*drift,0,2*Math.PI);
+        ctx.stroke();
+      }
+      halo(ctx,a+radius*.45,b-radius*(.51+.04*drift),radius*.068,'#fff6d9ef');
+    } else {
+      halo(ctx,x,y,radius,'#4876ff56');
+      const ax=isHero?scene.x:x, ay=isHero?scene.y:y;
+      for(let i=0;i<9;i++){
+        beam(ctx,ax,ay,(-w*.31+18*drift)*(1-plan),-ay-40,10+i*i*3,'#ffffff53');
+      }
+      const flash=ctx.createRadialGradient(ax,ay,0,ax,ay,86);
+      flash.addColorStop(0,'#fffffff5');
+      flash.addColorStop(1,'#ffffff00');
+      ctx.fillStyle=flash;
+      ctx.fillRect(ax-86,ay-86,172,172);
+      for(let i=0;i<28;i++){
+        const p=i/28;
+        ctx.beginPath();
+        ctx.lineWidth=i%5===0?1.55:.75;
+        ctx.strokeStyle=i%5===0?'#ffffffc7':'#255bd139';
+        ctx.moveTo(-5,h+20-p*80);
+        ctx.bezierCurveTo(w*.53,h*(1.16-p*.14),w*.52,y+radius*(p*.45+.11)+drift*28,w+10,y+radius*(.53-p*.78+plan*.18));
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha=1;
+    for(const star of particles){
+      if(star.x<.46) continue;
+      ctx.fillStyle=dark?'#dff4ff':'#fff';
+      ctx.globalAlpha=.41+.36*Math.sin(t*.82+star.seed);
+      ctx.beginPath();
+      ctx.arc(w*star.x+drift*6,h*star.y,star.size,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  for(const stage of all('.price-story')) {
+    const values = {estimate: [720,1029], 'higher-costs':[830,1186]};
+    for (const button of stage.querySelectorAll('[data-example]')) {
+      button.addEventListener('click', () => {
+        const selection=button.dataset.example;
+        const [cost,price]=values[selection];
+        for(const other of stage.querySelectorAll('[data-example]')) other.setAttribute('aria-pressed',String(other===button));
+        for(const shot of stage.querySelectorAll('[data-record]')) shot.hidden=shot.dataset.record!==selection;
+        stage.querySelector('[data-price-cost]').textContent='$'+(cost/100).toFixed(2);
+        stage.querySelector('[data-price-total]').textContent='$'+(price/100).toFixed(2);
+      });
+    }
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const landing = document.body.classList.contains('landing');
+  const motion = one('#motion');
+  const menuButton = one('#menu-button');
+
+  function save(key, value) {
+    try { localStorage.setItem(key, value); } catch {}
+  }
+  function setMenu(open) {
+    menuButton.setAttribute('aria-expanded', String(open));
+    one('#menu').classList.toggle('open', open);
+  }
+  menuButton.addEventListener('click', () => {
+    const open = !one('#menu').classList.contains('open');
+    setMenu(open);
+    if (open) one('#menu a').focus({preventScroll: true});
+  });
+  document.addEventListener('focusin', event => {
+    if (!event.target.closest('.nav-inner')) setMenu(false);
+  });
+  document.addEventListener('click', event => {
+    if (!menuButton.contains(event.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && one('#menu').classList.contains('open')) {
+      setMenu(false);
+      menuButton.focus();
+    }
+  });
+  matchMedia('(max-width: 1060px)').addEventListener('change', () => setMenu(false));
+
+  window.addEventListener('brightwell-theme',refreshScenes);
+
+  // Each product remembers its own last selected screenshot.
+  const selected = {life: 'home', shop: 'inventory'};
+  const productButtons = all('[data-product-choice]');
+  function alignSwitch() {
+    const active = one('[data-product-choice][aria-pressed=true]');
+    const bar = one('.switch');
+    bar.style.setProperty('--selection-offset', (active.offsetLeft - 4) + 'px');
+    bar.style.setProperty('--selection-width', active.offsetWidth + 'px');
+  }
+  function showShot(view) {
+    selected[root.dataset.product] = view;
+    for (const shot of all('[data-shot]')) shot.hidden = shot.dataset.shot !== view;
+    for (const button of all('[data-view]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.view === selected[button.parentElement.dataset.group]));
+    }
+    const name = one('.shot:not([hidden]) a').dataset.title;
+    one('#enlarge').setAttribute('aria-label', 'Enlarge ' + name + ' screen');
+  }
+  function syncProductPanels(key) {
+    const shop=key==='shop';
+    const business=one('#business');
+    business.setAttribute('aria-labelledby',shop?'shop-today':'business-heading');
+    if (shop && business.previousElementSibling !== one('#products')) one('#lifenook').before(business);
+    if (!shop && business.previousElementSibling !== one('.tools-section')) one('.tools-section').after(business);
+  }
+  function chooseProduct(key) {
+    if(root.dataset.product === key)return;
+    const url = new URL(location.href);
+    if(key==='shop')url.searchParams.set('product','business');
+    else url.searchParams.delete('product');
+    if (url.hash && !['#top','#products'].includes(url.hash))url.hash='products';
+    history.pushState(null,'',url);
+    setProduct(key);
+  }
+  function productFromLink(){
+    const url = new URL(location.href);
+    const target = document.getElementById(url.hash.slice(1));
+    const scoped = target?.dataset.join;
+    return scoped || (url.searchParams.get('product')==='business' ? 'shop' : 'life');
+  }
+  function restoreProduct(){
+    const key=productFromLink();
+    if(key!==root.dataset.product)setProduct(key);
+    else syncProductPanels(key);
+    // Older profile links should land on the right waitlist even if that panel started hidden.
+    const target = document.getElementById(location.hash.slice(1));
+    if(target?.dataset.join) target.scrollIntoView({block:'center',behavior:'instant'});
+  }
+
+  function setProduct(key) {
+    root.dataset.product = key;
+    for (const button of productButtons) button.setAttribute('aria-pressed', String(button.dataset.productChoice === key));
+    for (const area of all('[data-copy], [data-group]')) area.hidden = (area.dataset.copy || area.dataset.group) !== key;
+    syncProductPanels(key);
+    showShot(selected[key]);
+    alignSwitch();
+    refreshScenes();
+  }
+  for (const button of productButtons) button.addEventListener('click', () => chooseProduct(button.dataset.productChoice));
+  for (const button of all('[data-view]')) button.addEventListener('click', () => showShot(button.dataset.view));
+  if (landing) {
+  new ResizeObserver(alignSwitch).observe(one('.switch'));
+  document.fonts.ready.then(alignSwitch);
+  alignSwitch();
+  }
+
+  const viewer = one('#viewer');
+  const scroller = one('.scroll-image');
+  const fullImage = scroller.querySelector('img');
+  const zoom = one('#zoom');
+  function setZoom(expanded) {
+    scroller.classList.toggle('full', expanded);
+    zoom.textContent = expanded ? 'Fit width' : 'Zoom in';
+    scroller.scrollTo(0,0);
+    // Point a narrow screen at the relevant column. Keep the full image pannable.
+    const focus = {
+      'estimate.webp':[835,192],
+      'higher-costs.webp':[1038,179],
+      'community.webp':[272,100],
+      'workflows.webp':[267,90]
+    }[viewer.dataset.focus];
+    if(expanded && focus && window.innerWidth < 760){
+      const source=fullImage.src;
+      fullImage.decode().then(()=>{
+        if(!viewer.open || fullImage.src!==source || !scroller.classList.contains('full'))return;
+        const ratio=fullImage.clientWidth/fullImage.naturalWidth;
+        scroller.scrollTo(focus[0]*ratio,focus[1]*ratio);
+      }).catch(()=>{});
+    }
+  }
+  function openImage(link) {
+    const source = link.querySelector('img');
+    viewer.classList.toggle('landscape', link.classList.contains('wide'));
+    one('#view-title').textContent = link.dataset.title;
+    fullImage.alt = source?.alt || link.dataset.title;
+    fullImage.src = source?.src || link.href;
+    scroller.querySelector('.plan-reading')?.remove();
+    const guide = link.closest('.plan-info')?.dataset.for;
+    viewer.classList.toggle('guide-view', Boolean(guide));
+    if(guide) scroller.append(one('#guide-'+guide).content.cloneNode(true));
+    viewer.showModal();
+    viewer.classList.toggle('shop-view',link.classList.contains('shop-screen'));
+    viewer.dataset.focus = link.getAttribute('href').split('/').pop();
+    setZoom(viewer.classList.contains('shop-view') && window.innerWidth < 760);
+  }
+  one('#enlarge')?.addEventListener('click', () => openImage(one('.shot:not([hidden]) a')));
+  for (const link of all('.open-image')) {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || !viewer.showModal) return;
+      event.preventDefault();
+      openImage(link);
+    });
+  }
+  zoom.addEventListener('click', () => setZoom(!scroller.classList.contains('full')));
+  for (const button of all('[data-close]')) button.addEventListener('click', () => button.closest('dialog').close());
+  for (const panel of all('#viewer, #light-panel')) {
+    panel.addEventListener('click', event => {
+      if (event.target !== panel) return;
+      const rect = panel.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) panel.close();
+    });
+  }
+
+  if (landing) {
+  let clearMessage;
+  one('#copy-email').addEventListener('click', async () => {
+    const status = one('#copy-status');
+    try {
+      await navigator.clipboard.writeText('hello@brightwell.studio');
+      status.textContent = 'Address copied';
+    } catch {
+      const selection = window.getSelection();
+      selection.selectAllChildren(one('#copy-email'));
+      status.textContent = 'Address selected. Use Copy to save it.';
+    }
+    clearTimeout(clearMessage);
+    clearMessage = setTimeout(() => { status.textContent = ''; },3500);
+  });
+
+  let jars = 10;
+  function updateBatch(change) {
+    jars = Math.min(20,Math.max(1,jars + change));
+    const capacity = Math.floor(2400 / 200);
+    const count = Math.min(jars, capacity, 14);
+    one('#less').disabled = jars === 1;
+    one('#more').disabled = jars === 20;
+    one('#quantity').textContent = jars + (jars === 1 ? ' jar' : ' jars');
+    one('#jar-value').textContent = jars;
+    one('#batch-value').textContent = count;
+    one('#batch-value + small').textContent = count === 1 ? 'candle' : 'candles';
+    one('#cost-value').textContent = '$' + (count * 5);
+    let limit = 'Jars run out first.';
+    if (jars === capacity) limit = 'You use all the wax and all the jars.';
+    if (jars > capacity) limit = 'Wax runs out first.';
+    one('#result').textContent = 'You can make ' + count + (count === 1 ? ' candle. ' : ' candles. ') + limit;
+  }
+  one('#less').addEventListener('click', () => updateBatch(-1));
+  one('#more').addEventListener('click', () => updateBatch(1));
+  updateBatch(0);
+
+  }
+  function revealOnce(selector, threshold) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio < threshold) continue;
+        entry.target.classList.add('seen');
+        observer.unobserve(entry.target);
+      }
+    }, {threshold});
+    for (const section of all(selector)) observer.observe(section);
+  }
+  revealOnce('.reveal', .1);
+  // Decorative loops can sleep offscreen. One-time reading cues still use revealOnce.
+  const sky = one('.nook-stars');
+  if (sky) {
+    const points = document.createDocumentFragment();
+    const count = Math.min(92, Math.max(36, Math.round(innerWidth / 16)));
+    for (let i=0; i<count; i++) {
+      const star = document.createElement('i');
+      star.style.left = Math.random()*100 + '%';
+      star.style.top = Math.random()*96 + '%';
+      star.style.animationDelay = -Math.random()*8 + 's';
+      star.style.animationDuration = (4 + Math.random()*6) + 's';
+      points.append(star);
+    }
+    sky.append(points);
+  }
+  const loopZones = all('.nook-stars, .notes, .fan, .diagram');
+  const inView = new Set();
+  function syncLoops() {
+    for (const zone of loopZones) {
+      zone.classList.toggle('in-frame', !document.hidden && inView.has(zone));
+    }
+  }
+  const loops = new IntersectionObserver(entries => {
+    for(const {target, isIntersecting} of entries) {
+      if(isIntersecting) {
+        target.classList.add('seen');
+        inView.add(target);
+      } else inView.delete(target);
+    }
+    syncLoops();
+  });
+  for(const zone of loopZones) loops.observe(zone);
+  document.addEventListener('visibilitychange',syncLoops);
+  function openPrice() {
+    const question = document.getElementById(location.hash.slice(1));
+    if (question?.matches('details.plan-faq')) question.open = true;
+  }
+  openPrice();
+  window.addEventListener('hashchange', openPrice);
+
+
+  // Paint only behind the product. The supplied screenshots stay in ordinary image elements.
+  const scenes = [one('#rays'), one('#spot')].filter(Boolean).map(canvas => ({
+    canvas, ctx: canvas.getContext('2d'), visible: true, particles: [], width:0, height:0
+  }));
+  function stopped() {
+    return reduce.matches || root.dataset.paused === 'true';
+  }
+  function sizeScene(scene) {
+    const {canvas,ctx} = scene;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const ratio = Math.min(1.5,devicePixelRatio || 1);
+    if (width !== scene.width || height !== scene.height) {
+      scene.width = width;
+      scene.height = height;
+      canvas.width = Math.floor(width * ratio);
+      canvas.height = Math.floor(height * ratio);
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      const count = Math.round(Math.min(width, 1800) / 6);
+      scene.particles = Array.from({length:count}, () => ({
+        x:Math.random(), y:Math.random(), seed:Math.random() * 6.28, size:.4 + Math.random() ** 4 * 1.6
+      }));
+    }
+    if (canvas.id === 'rays') {
+      const target = one('.phone-stage, .mast-mark').getBoundingClientRect();
+      const origin = canvas.getBoundingClientRect();
+      scene.x = target.left - origin.left;
+      scene.y = target.top - origin.top;
+    } else {
+      const target = one('#contact .primary').getBoundingClientRect();
+      scene.x = width / 2;
+      scene.y = target.top + target.height / 2 - canvas.getBoundingClientRect().top;
+    }
+  }
+
+  function halo(ctx,x,y,radius,color) {
+    const gradient = ctx.createRadialGradient(x,y,0,x,y,radius);
+    gradient.addColorStop(0,color);
+    gradient.addColorStop(1,'rgba(36,68,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
+  }
+
+  function beam(ctx,x,y,dx,dy,spread,color) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(Math.atan2(dy,dx));
+    const length = Math.hypot(dx,dy);
+    const gradient = ctx.createLinearGradient(0,0,length,0);
+    gradient.addColorStop(0,color);
+    gradient.addColorStop(1,'rgba(94,110,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(0,-2);
+    ctx.lineTo(length,-spread);
+    ctx.lineTo(length,spread);
+    ctx.lineTo(0,2);
+    ctx.fill();
+    ctx.restore();
+  }
+  let blueprint = 0;
+  function paint(scene,t) {
+    const {ctx,width:w,height:h,x,y} = scene;
+    if (!w || !h) return;
+    const top = scene.canvas.id === 'rays';
+    const target = root.dataset.product === 'shop' ? 1 : 0;
+    if (top) {
+      const difference = target - blueprint;
+      blueprint = stopped() || Math.abs(difference) < .005 ? target : blueprint + difference * .24;
+    }
+    const drift = Math.sin(t * .75);
+    ctx.clearRect(0,0,w,h);
+    if (root.dataset.lighting !== 'original' && (root.dataset.lighting !== 'prism' || root.dataset.theme === 'light')) {
+      drawLighting(scene, t, top, blueprint);
+      return;
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    if (top) {
+      const mobile = w < 851;
+      const length = mobile ? w * .4 : w * .34;
+      const height = mobile ? 250 : y + 100;
+      const angle = (1 - blueprint) * (-length + 12 * drift);
+      for (let j=0; j<10; j++) {
+        beam(ctx,x,y,angle-j*3,-height,8+j*j*2,'rgba(85,117,255,.055)');
+      }
+      beam(ctx,x,y,angle,-height,5,'rgba(186,215,255,.25)');
+      halo(ctx,x,y,190,'rgba(80,116,251,.48)');
+      halo(ctx,x,y,41,'rgba(211,234,255,.85)');
+      beam(ctx,x,y,-94,0,2,'#adc8ffe0');
+      beam(ctx,x,y,4,136,3,'#7da6ffdc');
+      // A fan of fine light traces passes behind the screen and straightens for inventory.
+      const center = y + (mobile ? 420 : 410);
+      for (let j=0;j<34;j++) {
+        const phase = j/34;
+        const lift = 32 * Math.sin(t*.45 + phase*2);
+        const fall = h * .23;
+        const start = center + (mobile ? 0 : h*.33) + phase*86;
+        const end = center + (phase-.5)*150 - fall * (1 - blueprint);
+        const wave = ctx.createLinearGradient(0,0,w,0);
+        wave.addColorStop(0,'rgba(106,145,255,.18)');
+        wave.addColorStop(.38,'rgba(91,113,246,.035)');
+        wave.addColorStop(.85,'rgba(128,148,249,.46)');
+        wave.addColorStop(1,'rgba(136,195,255,.15)');
+        ctx.strokeStyle = wave;
+        ctx.lineWidth = j%8===0 ? 1.45 : .6;
+        ctx.beginPath();
+        ctx.moveTo(-2,start);
+        if (blueprint > 0) {
+          ctx.globalAlpha = blueprint;
+          ctx.lineTo(w*.46,start);
+          ctx.lineTo(w*.59,end);
+          ctx.lineTo(w,end);
+          ctx.stroke();
+        }
+        if (blueprint < 1) {
+          ctx.globalAlpha = 1 - blueprint;
+          ctx.beginPath();
+          ctx.moveTo(-2,start);
+          ctx.bezierCurveTo(w*.30,start-fall*1.45+phase*280+lift,w*.57,center+fall*1.9-phase*250,w+1,end+lift);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      const floor = h + 36;
+      for (let j=0;j<17;j++) {
+        const wobble = Math.sin(t*.67+j)*10;
+        beam(ctx,x+wobble,floor,Math.sin(j)*48,-(floor-y+95),j*13+15,'rgba(85,110,255,.05)');
+      }
+      halo(ctx,x,y,166+8*drift,'rgba(100,130,255,.45)');
+      halo(ctx,x,y+22,74,'rgba(178,204,255,.61)');
+    }
+    for (const p of scene.particles) {
+      const xx = p.x*w + 6*Math.sin(t*.3+p.seed);
+      const yy = ((p.y*h - t*p.size*4) % h + h) % h;
+      const inText = top && xx<x-55 && yy<y+530 && yy>90;
+      const alpha = (.4+.35*Math.sin(p.seed+t*.65)) * (inText ? .2 : .8);
+      ctx.fillStyle='rgba(172,209,255,' + alpha + ')';
+      ctx.beginPath();
+      ctx.arc(xx,yy,p.size,0,Math.PI*2);
+      ctx.fill();
+      if(p.size>1.75 && !inText) halo(ctx,xx,yy,10,'rgba(105,152,255,.2)');
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  let elapsed = 0;
+  let frame = 0;
+  let lastTime = 0;
+  function drawLoop(time) {
+    if (time-lastTime>=32) {
+      elapsed += Math.min(time-lastTime,75)/1000;
+      lastTime=time;
+      for (const scene of scenes) if (scene.visible) paint(scene,elapsed);
+    }
+    frame=requestAnimationFrame(drawLoop);
+  }
+  function refreshScenes() {
+    cancelAnimationFrame(frame);
+    for (const scene of scenes) {
+      sizeScene(scene);
+      if (scene.visible) paint(scene,elapsed);
+    }
+    if (!document.hidden && !stopped() && scenes.some(scene=>scene.visible)) frame=requestAnimationFrame(drawLoop);
+  }
+  function updateMotion() {
+    motion.disabled = reduce.matches;
+    motion.dataset.off = String(stopped());
+    motion.title = reduce.matches ? 'Reduced motion is on' : stopped() ? 'Play motion' : 'Pause motion';
+    motion.setAttribute('aria-label',motion.title);
+    refreshScenes();
+  }
+  motion.addEventListener('click', () => {
+    root.dataset.paused = String(root.dataset.paused !== 'true');
+    save('brightwell.pauseMotion', root.dataset.paused === 'true' ? 'yes' : 'no');
+    updateMotion();
+  });
+  reduce.addEventListener('change',updateMotion);
+  document.addEventListener('visibilitychange',refreshScenes);
+  const resize = new ResizeObserver(refreshScenes);
+  const watch = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      scenes.find(scene=>scene.canvas===entry.target).visible=entry.isIntersecting;
+    }
+    refreshScenes();
+  });
+  for (const scene of scenes) {
+    resize.observe(scene.canvas);
+    watch.observe(scene.canvas);
+  }
+  document.fonts.ready.then(refreshScenes);
+  updateMotion();
+
+  if (landing) {
+    restoreProduct();
+    window.addEventListener('popstate',restoreProduct);
+  }
+});
 // Do not contact TikTok, even to initialize its queue, before permission.
 function configureAdChoices(loadPixel, testMarker) {
   document.addEventListener('DOMContentLoaded', () => {
@@ -301,7 +892,8 @@ configureMetaChoices(true);</script>
 <title>Your LifeNook in development | Brightwell Studio</title>
 <meta name="description" content="Explore our daily planner in development, with reading, study, meal planning and quiet time. See the Android previews and join the waitlist.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-<link rel="stylesheet" href="../../assets/prism.68f7527b7c3f.css">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/dm-sans-latin.woff2">
+<link rel="stylesheet" href="../../assets/space.f99e2b2246d8.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brightwell Studio">
 <meta property="og:title" content="Your LifeNook in development | Brightwell Studio">
@@ -320,20 +912,8 @@ configureMetaChoices(true);</script>
 <meta name="twitter:image:alt" content="Your LifeNook. Time to unwind. An Android development preview of the reading companion beside a fireplace.">
   <link rel="canonical" href="https://brightwell.studio/development/lifenook/">
 </head>
-<body id="top">
-<a href="#main" class="skip" tabindex="0">Skip to content</a>
-<header class="site-header"><div class="wrap nav">
-<div class="studio-heading"><a href="../../" class="brand"><svg xmlns="http://www.w3.org/2000/svg" class="studio-logo" role="img" aria-label="Brightwell Studio logo" viewBox="170 170 740 740"><title>Brightwell Studio | Clarity Prism</title><rect width="1080" height="1080" fill="#0F172A"/><g transform="translate(228.0 189.0) scale(1.95)"><polygon points="160,0 309,86 281,102 160,32" fill="#089DBB"/><polygon points="160,0 11,86 39,102 160,32" fill="#1477B1"/><polygon points="0,96 30,113 30,253 155,325 155,360 0,270" fill="#243E91"/><polygon points="320,96 290,113 290,253 165,325 165,360 320,270" fill="#D98A0E"/><polygon points="160,44 43,112 120,157 160,134" fill="#2379B7"/><polygon points="160,44 277,112 200,157 160,134" fill="#0DB0C9"/><polygon points="43,112 43,248 120,203 120,157" fill="#157FAF"/><polygon points="277,112 277,248 200,203 200,157" fill="#E7A126"/><polygon points="43,248 160,316 160,226 120,203" fill="#11AFCC"/><polygon points="277,248 160,316 160,226 200,203" fill="#F1B83C"/><polygon points="160,134 200,157 160,181 120,157" fill="#F8FCFC"/><polygon points="120,157 160,181 160,226 120,203" fill="#BCEAF1"/><polygon points="160,181 200,157 200,203 160,226" fill="#FFE7A8"/></g></svg> Brightwell Studio</a>
-    <div class="studio-social" role="group" aria-label="Social links">
-        <a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg><span>Facebook</span></a>
-        <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg><span>Instagram</span></a>
-        <a href="https://www.tiktok.com/@brightwellstudiollc?lang=en" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="Brightwell Studio on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h2.2c.3 2.4 1.8 4.2 4.3 4.6v2.3c-1.5 0-2.9-.5-4.1-1.3v6.7A5.7 5.7 0 1 1 9.2 9.7v2.4a3.3 3.3 0 1 0 2.6 3.2V3z"/></svg><span>TikTok</span></a>
-        <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
-      </div>
-  </div>
-<nav class="nav-links" aria-label="Main"><a href="../../#products">Products</a><a href="../">Updates</a><a href="../../blog/">Blog</a><a href="../../#faq">FAQ</a><a href="../../#about">About</a><a class="btn" href="../../#contact">Get in touch</a></nav>
-<button type="button" class="palette" role="switch" aria-label="Dark mode" aria-checked="false" title="Switch to dark mode"><span aria-hidden="true"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.94 4.94l1.4 1.4m11.32 11.32 1.4 1.4M4.94 19.06l1.4-1.4M17.66 6.34l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span></button>
-</div></header>
+<body id="top" class="editorial">
+<a class="skip" tabindex="0" href="#main">Skip to content</a>
 <dialog id="ad-choices" aria-label="Ad choices">
   <div class="wrap">
     <div>
@@ -349,19 +929,58 @@ configureMetaChoices(true);</script>
     <div class="ad-actions" data-meta-choice><button type="button" id="meta-decline">Decline Meta</button><button type="button" id="meta-allow">Allow Meta</button></div>
   </div>
 </dialog>
-<main id="main">
-<section class="updates-hero">
-  <div class="wrap">
-    <p class="eyebrow">In private development</p>
-    <h1>Your LifeNook</h1>
-    <div class="product-jumps">
-      <a href="../../#lifenook">Product overview <span aria-hidden="true">→</span></a>
-      <a href="../">All updates <span aria-hidden="true">→</span></a>
-    </div>
+<header class="nav-shell">
+    <div class="nav-inner">
+      <div class="studio-heading"><a href="/" class="brand"><svg xmlns="http://www.w3.org/2000/svg" class="studio-logo" role="img" aria-label="Brightwell Studio logo" viewBox="170 170 740 740"><title>Brightwell Studio | Clarity Prism</title><g transform="translate(228.0 189.0) scale(1.95)"><polygon points="160,0 309,86 281,102 160,32" fill="#089DBB"/><polygon points="160,0 11,86 39,102 160,32" fill="#1477B1"/><polygon points="0,96 30,113 30,253 155,325 155,360 0,270" fill="#243E91"/><polygon points="320,96 290,113 290,253 165,325 165,360 320,270" fill="#D98A0E"/><polygon points="160,44 43,112 120,157 160,134" fill="#2379B7"/><polygon points="160,44 277,112 200,157 160,134" fill="#0DB0C9"/><polygon points="43,112 43,248 120,203 120,157" fill="#157FAF"/><polygon points="277,112 277,248 200,203 200,157" fill="#E7A126"/><polygon points="43,248 160,316 160,226 120,203" fill="#11AFCC"/><polygon points="277,248 160,316 160,226 200,203" fill="#F1B83C"/><polygon points="160,134 200,157 160,181 120,157" fill="#F8FCFC"/><polygon points="120,157 160,181 160,226 120,203" fill="#BCEAF1"/><polygon points="160,181 200,157 200,203 160,226" fill="#FFE7A8"/></g></svg> Brightwell Studio</a>
+    <div class="studio-social" role="group" aria-label="Social links">
+        <a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg><span>Facebook</span></a>
+        <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg><span>Instagram</span></a>
+        <a href="https://www.tiktok.com/@brightwellstudiollc?lang=en" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="Brightwell Studio on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h2.2c.3 2.4 1.8 4.2 4.3 4.6v2.3c-1.5 0-2.9-.5-4.1-1.3v6.7A5.7 5.7 0 1 1 9.2 9.7v2.4a3.3 3.3 0 1 0 2.6 3.2V3z"/></svg><span>TikTok</span></a>
+        <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+      </div>
   </div>
-</section>
-<section id="lifenook-updates" class="update-section">
-  <div class="wrap">
+      <nav id="menu" aria-label="Main">
+        <a href="/#products">Products</a>
+        <a href="/development/" aria-current="page">Updates</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#about">About</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/#contact" class="mobile-contact">Get in touch</a>
+      </nav>
+      <div class="utilities">
+        <button class="icon-button" id="lighting" aria-label="Website lighting" title="Website lighting" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5ZM20 2v5m-2.5-2.5h5"/></svg></button>
+        <button class="icon-button" id="motion" aria-label="Pause motion" title="Pause motion"><svg class="icon pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v18l14-9Z"/></svg></button>
+        <button class="icon-button palette" id="appearance" aria-label="Dark mode" role="switch" aria-checked="false" title="Switch to dark mode"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9.1 9.1 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+        <a class="contact-link" href="/#contact">Get in touch <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <button type="button" class="icon-button" id="menu-button" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18M3 16h18"/></svg><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main class="paper" id="main"><section class="mast night app-top"><div class="light-field" aria-hidden="true"><canvas id="rays"></canvas></div><span class="mast-mark" aria-hidden="true"></span><div class="bound"><div class="app-lead" id="personalize"><div><a href="/development/" class="plain">← All updates</a>
+   <p class="kicker">Your LifeNook · In development</p>
+   <h1>Make it <span>your Nook.</span></h1>
+   <p class="dek">Plan your day, keep a journal and unwind in one app. Pick your colors, choose a theme and add a companion to your room if you like.</p>
+   <div class="mist-sample">
+  <div class="mist-colors" role="img" aria-label="Forest Mist colors sampled from the app, dark spruce, soft green, sage and warm sand"><span></span><span></span><span></span><span></span></div>
+  <div><strong>Forest Mist</strong><small>Theme shown in these screens</small></div>
+</div>
+   <div class="product-actions">
+    <a href="https://tally.so/r/9NOGxX" rel="noreferrer" class="primary button" data-join="life" aria-describedby="signup-benefit">Join the LifeNook waitlist <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="plain downlink" href="#screens">See Planner and Tools ↓</a></div>
+    <p id="signup-benefit">Get an email when beta testing opens and another when the app launches.</p>
+ </div><div class="preview-device"><a class="open-image portrait" href="/assets/forest-mist/home.webp" data-title="Home" aria-label="Enlarge home screenshot">
+  <img src="/assets/forest-mist/home.webp" width="1170" height="2532" alt="Forest Mist Home with two appointments, two tasks and the illustrated Nook room.">
+</a></div></div></div></section><section id="screens" class="bound feature-screens">
+    <div><p class="kicker">Your LifeNook · Forest Mist</p><h2>One look, all day.</h2><p>Check your agenda in Planner, then open Tools to plan dinner, pick up a book or wind down with nature sounds.</p>
+    <p class="hint">Select a screenshot to zoom in.</p></div>
+    <figure><a class="open-image portrait" href="/assets/forest-mist/planner.webp" data-title="Planner" aria-label="Enlarge planner screenshot">
+  <img src="/assets/forest-mist/planner.webp" width="1170" height="2532" alt="Planner with tasks, a weekly planning appointment and a lunch break.">
+</a><figcaption>Planner</figcaption></figure>
+    <figure><a class="open-image portrait" href="/assets/forest-mist/tools.webp" data-title="Tools" aria-label="Enlarge tools screenshot">
+  <img src="/assets/forest-mist/tools.webp" width="1170" height="2532" alt="Tools with Calendar, Tasks, Pantry & meals, Reading Nook and Sound Nook.">
+</a><figcaption>Tools</figcaption></figure>
+  </section><section id="lifenook-updates" class="update-section">
+  <div class="bound">
     <div class="update-heading">
       <div><p class="eyebrow">Your LifeNook · Native app development</p><h2>More room for everyday life.</h2></div>
       <time datetime="2026-12-27">December 27, 2026</time>
@@ -369,7 +988,7 @@ configureMetaChoices(true);</script>
     <p class="lead">We’re testing ways to unwind, study, track books and plan meals alongside your daily schedule.</p>
     <p>We also tried editing overlapping appointments and moving between screens using fictional records.</p>
     <div class="update-notice">
-      <strong>Private Android preview.</strong> These emulator screenshots show synthetic test records that disappear on reload. Sign-in, long-term storage and content review are still in progress. Select an image to open it full size in a new tab.
+      <strong>Private Android preview.</strong> These emulator screenshots show synthetic test records that disappear on reload. Sign-in, long-term storage and content review are still in progress. Select an image to enlarge it.
     </div>
     <nav class="shot-links" aria-label="Your LifeNook screenshots">
       <a href="#preview-sound">Sound</a>
@@ -379,8 +998,8 @@ configureMetaChoices(true);</script>
     </nav>
     <div class="android-gallery">
       <figure class="update-shot" id="preview-sound" tabindex="-1">
-        <a href="../../assets/development/2026-12-27-preview/sound-nook.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size Sound Nook screenshot in a new tab">
-          <img src="../../assets/development/2026-12-27-preview/sound-nook.png" width="1080" height="2400" alt="White noise playing at 25% volume with the sleep timer set to Until stopped." loading="lazy" decoding="async">
+        <a href="/assets/development/2026-12-27-preview/sound-nook.png" class="open-image portrait" aria-label="Enlarge Sound Nook screenshot" data-title="Sound Nook">
+          <img src="/assets/development/2026-12-27-preview/sound-nook.png" width="1080" height="2400" alt="White noise playing at 25% volume with the sleep timer set to Until stopped." loading="lazy" decoding="async">
         </a>
         <figcaption>
           <span class="shot-date"><time datetime="2026-12-27">Dec 27</time> · Android preview</span>
@@ -389,8 +1008,8 @@ configureMetaChoices(true);</script>
         </figcaption>
       </figure>
       <figure class="update-shot" id="preview-study" tabindex="-1">
-        <a href="../../assets/development/2026-12-27-preview/study-cards.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size Study cards screenshot in a new tab">
-          <img src="../../assets/development/2026-12-27-preview/study-cards.png" width="1080" height="2400" alt="Back of a draft computing flashcard with an explanation and a review notice." loading="lazy" decoding="async">
+        <a href="/assets/development/2026-12-27-preview/study-cards.png" class="open-image portrait" aria-label="Enlarge Study cards screenshot" data-title="Study cards">
+          <img src="/assets/development/2026-12-27-preview/study-cards.png" width="1080" height="2400" alt="Back of a draft computing flashcard with an explanation and a review notice." loading="lazy" decoding="async">
         </a>
         <figcaption>
           <span class="shot-date"><time datetime="2026-12-27">Dec 27</time> · Android preview</span>
@@ -399,8 +1018,8 @@ configureMetaChoices(true);</script>
         </figcaption>
       </figure>
       <figure class="update-shot" id="preview-books" tabindex="-1">
-        <a href="../../assets/development/2026-12-27-preview/reading-nook.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size Reading Nook screenshot in a new tab">
-          <img src="../../assets/development/2026-12-27-preview/reading-nook.png" width="1080" height="2400" alt="Reading companion beside the Page Turner badge and a shelf with one completed book." loading="lazy" decoding="async">
+        <a href="/assets/development/2026-12-27-preview/reading-nook.png" class="open-image portrait" aria-label="Enlarge Reading Nook screenshot" data-title="Reading Nook">
+          <img src="/assets/development/2026-12-27-preview/reading-nook.png" width="1080" height="2400" alt="Reading companion beside the Page Turner badge and a shelf with one completed book." loading="lazy" decoding="async">
         </a>
         <figcaption>
           <span class="shot-date"><time datetime="2026-12-26">Dec 26</time> · Earlier Android preview</span>
@@ -409,8 +1028,8 @@ configureMetaChoices(true);</script>
         </figcaption>
       </figure>
       <figure class="update-shot" id="preview-meals" tabindex="-1">
-        <a href="../../assets/development/2026-12-27-preview/pantry.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size Pantry &amp; fridge screenshot in a new tab">
-          <img src="../../assets/development/2026-12-27-preview/pantry.png" width="1080" height="2400" alt="Ingredient entry with Pantry and Fridge options and a notice about food allergies." loading="lazy" decoding="async">
+        <a href="/assets/development/2026-12-27-preview/pantry.png" class="open-image portrait" aria-label="Enlarge Pantry &amp; fridge screenshot" data-title="Pantry &amp; fridge">
+          <img src="/assets/development/2026-12-27-preview/pantry.png" width="1080" height="2400" alt="Ingredient entry with Pantry and Fridge options and a notice about food allergies." loading="lazy" decoding="async">
         </a>
         <figcaption>
           <span class="shot-date"><time datetime="2026-12-27">Dec 27</time> · Android preview</span>
@@ -420,14 +1039,14 @@ configureMetaChoices(true);</script>
       </figure>
     </div>
     <div class="update-details">
-      <div><h3>Latest additions in testing</h3>
+      <div><h3>What we tested</h3>
         <ul>
           <li>Sound Nook has 25 sounds in testing, with continuous playback and optional timers.</li>
           <li>Prepared study cards pair draft questions with answer explanations.</li>
           <li>Readers can search for books. Meal planning connects ingredient lists, weekly menus and grocery lists.</li>
         </ul>
       </div>
-      <div><h3>What’s next</h3>
+      <div><h3>Next steps at the time</h3>
         <ul>
           <li>Check accessibility on physical devices, including iPhones.</li>
           <li>Verify sign-in, storage, account recovery and privacy.</li>
@@ -439,11 +1058,39 @@ configureMetaChoices(true);</script>
       <summary>Earlier development highlights</summary>
       <p>Earlier work covered task priorities, scheduling conflicts, journal entries, study notes, food and water tracking, themes and optional companions.</p>
     </details>
-    <div class="update-actions"><a class="btn button" href="https://tally.so/r/9NOGxX" rel="noreferrer">Join the waitlist for Your LifeNook <span aria-hidden="true">→</span></a></div>
+
   </div>
 </section>
-</main>
-<footer><div class="wrap"><div class="foot"><a class="brand" href="#top"><svg xmlns="http://www.w3.org/2000/svg" class="studio-logo" role="img" aria-label="Brightwell Studio logo" viewBox="170 170 740 740"><title>Brightwell Studio | Clarity Prism</title><rect width="1080" height="1080" fill="#0F172A"/><g transform="translate(228.0 189.0) scale(1.95)"><polygon points="160,0 309,86 281,102 160,32" fill="#089DBB"/><polygon points="160,0 11,86 39,102 160,32" fill="#1477B1"/><polygon points="0,96 30,113 30,253 155,325 155,360 0,270" fill="#243E91"/><polygon points="320,96 290,113 290,253 165,325 165,360 320,270" fill="#D98A0E"/><polygon points="160,44 43,112 120,157 160,134" fill="#2379B7"/><polygon points="160,44 277,112 200,157 160,134" fill="#0DB0C9"/><polygon points="43,112 43,248 120,203 120,157" fill="#157FAF"/><polygon points="277,112 277,248 200,203 200,157" fill="#E7A126"/><polygon points="43,248 160,316 160,226 120,203" fill="#11AFCC"/><polygon points="277,248 160,316 160,226 200,203" fill="#F1B83C"/><polygon points="160,134 200,157 160,181 120,157" fill="#F8FCFC"/><polygon points="120,157 160,181 160,226 120,203" fill="#BCEAF1"/><polygon points="160,181 200,157 200,203 160,226" fill="#FFE7A8"/></g></svg> Brightwell Studio</a></div>
-<div class="foot end"><span>Brightwell Studio, LLC &nbsp; · &nbsp; Mississippi</span><a href="../">Development updates</a><a href="../../blog/">Blog</a><a href="../../privacy/">Privacy</a><a href="../../terms/">Terms</a><button type="button" id="ad-settings" aria-haspopup="dialog" aria-controls="ad-choices">Ad choices</button><a href="#top">Back to top ↑</a></div></div></footer>
+<aside class="crosslink"><div class="bound"><div><h2>Behind the decisions</h2><p>Read Justin’s notes on why the products are taking shape this way.</p></div><a class="plain" href="/blog/">Read the blog <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></aside></main><footer class="night">
+    <div class="bound">
+      <small>Brightwell Studio, LLC · Mississippi</small>
+      <nav aria-label="Footer">
+        <a href="/development/">Development</a>
+        <a href="/blog/">Blog</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <button type="button" id="ad-settings" aria-haspopup="dialog" aria-controls="ad-choices">Ad choices</button>
+      </nav>
+      <a href="#top">Back to top <svg class="icon up" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+    </div>
+  </footer>
+  <dialog id="viewer" aria-labelledby="view-title">
+    <div class="bar">
+      <strong id="view-title">Home</strong>
+      <button id="zoom">Zoom in</button>
+      <button class="icon-button" data-close aria-label="Close screenshot" autofocus><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+    <p class="pan-help">Swipe or scroll to explore the full image.</p><div class="scroll-image" tabindex="0" aria-label="Scrollable screenshot"><img alt=""></div>
+  </dialog>
+<dialog class="panel" id="light-panel" aria-labelledby="light-title">
+    <div class="bar"><span>Appearance</span><button class="icon-button" data-close aria-label="Close lighting" autofocus>✕</button></div>
+    <h2 id="light-title">Website lighting</h2>
+    <div class="preset-list">
+      <button data-preset="prism">Prism Blue</button>
+      <button data-preset="aurora">Northern Lights</button>
+      <button data-preset="dusk">Blue Hour</button>
+      <button data-preset="original">Original studio</button>
+    </div>
+  </dialog>
 </body>
 </html>

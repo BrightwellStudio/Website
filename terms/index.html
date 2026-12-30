@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-N8gn5t8mtITk0cyo+XQ0mf9YsgadWran39HGrVqNKWk='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-rlU2xMDNyLl2D4LfvAmdTXLhX8CqFtA1hVO4r0Bdnik='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -19,6 +19,7 @@
     root.dataset.theme = dark ? 'midnight' : 'light';
     scheme.content = dark ? 'dark' : 'light';
     tint.content = dark ? '#0F172A' : '#FFFFFF';
+    window.dispatchEvent(new Event('brightwell-theme'));
     if (button) {
       button.setAttribute('aria-checked', String(dark));
       button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';

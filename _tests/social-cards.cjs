@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
-const {pages,productPage} = require('../_scripts/link-previews.cjs');
+const {pages} = require('../_scripts/link-previews.cjs');
 const root = path.join(__dirname,'..');
 const site = 'https://brightwell.studio/';
 const read = file=>fs.readFileSync(path.join(root,file));
@@ -19,7 +19,9 @@ for(const [route,key,title,desc] of pages) {
   files.set('/'+route,route+'index.html');
   if(productRoutes.includes(route)){
     const source=readText(route+'index.html');
-    assert.equal(source.split('</head>')[1],productPage(key,title,desc).split('</head>')[1],route+' development content drift. Rebuild product pages.');
+    const form=key==='lifenook'?'9NOGxX':'WJP9QR';
+    assert.ok(source.includes('href="https://tally.so/r/'+form+'"'),route+' correct product waitlist');
+    assert.ok(source.includes(key==='lifenook'?'assets/forest-mist/':'assets/business/dec30/'),route+' current product gallery');
     assert.match(source,/<meta name="robots" content="noindex,nofollow">/);
   }
 }
