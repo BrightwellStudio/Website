@@ -8,6 +8,17 @@
  } catch {}
  root.dataset.lighting=['prism','aurora','dusk','original'].includes(preset)?preset:'prism';
  root.classList.add('js');
+ // Start the chosen screen early without downloading both product screenshots.
+ if (location.pathname === '/' || location.pathname === '/index.html') {
+   const shop = location.hash === '#business-interest' ||
+     (location.hash !== '#lifenook-interest' && new URLSearchParams(location.search).get('product') === 'business');
+   const hero = document.createElement('link');
+   hero.rel = 'preload';
+   hero.as = 'image';
+   hero.fetchPriority = 'high';
+   hero.href = shop ? '/assets/business/dec30/inventory.webp' : '/assets/forest-mist/home.webp';
+   document.head.append(hero);
+ }
 })();
 document.addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement;
@@ -34,11 +45,12 @@ document.addEventListener('DOMContentLoaded', () => {
     refreshScenes();
     one('#light-panel').close();
   });
-  // Keep original gallery bookmarks working after separating the two histories.
+  // Preserve old homepage updates and the development gallery bookmarks.
   function oldBookmark(){
-    if(location.pathname.replace(/index\.html$/,'') !== '/development/')return;
+    const path = location.pathname.replace(/index\.html$/,'');
     const key = location.hash.slice(1);
-    if(!key)return;
+    if(path !== '/development/' &&
+       !(path === '/' && ['business-updates','lifenook-updates'].includes(key)))return;
     let page;
     if (['business-updates','preview-inventory','preview-production','preview-margin','preview-reports'].includes(key)) page='business';
     if (['lifenook-updates','preview-sound','preview-study','preview-books','preview-meals'].includes(key)) page='lifenook';
@@ -202,8 +214,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (shop && business.previousElementSibling !== one('#products')) one('#lifenook').before(business);
     if (!shop && business.previousElementSibling !== one('.tools-section')) one('.tools-section').after(business);
   }
+  // Keep campaign URLs intact. Ad eligibility and permission stay with the consent modules.
+  const campaignVisit = [...new URLSearchParams(location.search).keys()].some(name =>
+    name.startsWith('utm_') || ['ttclid','tt_test_id','fbclid'].includes(name));
   function chooseProduct(key) {
     if(root.dataset.product === key)return;
+    if(campaignVisit){
+      history.pushState({studioProduct:key},'');
+      setProduct(key);
+      return;
+    }
     const url = new URL(location.href);
     if(key==='shop')url.searchParams.set('product','business');
     else url.searchParams.delete('product');
@@ -211,19 +231,27 @@ document.addEventListener('DOMContentLoaded', () => {
     history.pushState(null,'',url);
     setProduct(key);
   }
-  function productFromLink(){
+  function productFromLink(previous){
     const url = new URL(location.href);
     const target = document.getElementById(url.hash.slice(1));
     const scoped = target?.dataset.join;
+    if(campaignVisit){
+      const saved = history.state?.studioProduct;
+      if(saved === 'life' || saved === 'shop')return saved;
+      // A new in-page anchor should keep the selected tab unless it names a waitlist.
+      if(previous && !scoped)return previous;
+    }
     return scoped || (url.searchParams.get('product')==='business' ? 'shop' : 'life');
   }
-  function restoreProduct(){
-    const key=productFromLink();
+  function restoreProduct(event){
+    const key=productFromLink(event && root.dataset.product);
+    if(campaignVisit && history.state?.studioProduct !== key)
+      history.replaceState({...history.state, studioProduct:key},'');
     if(key!==root.dataset.product)setProduct(key);
     else syncProductPanels(key);
     // Older profile links should land on the right waitlist even if that panel started hidden.
     const target = document.getElementById(location.hash.slice(1));
-    if(target?.dataset.join) target.scrollIntoView({block:'center',behavior:'instant'});
+    if(target?.dataset.join === key) target.scrollIntoView({block:'center',behavior:'instant'});
   }
 
   function setProduct(key) {
@@ -392,8 +420,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Paint only behind the product. The supplied screenshots stay in ordinary image elements.
   const scenes = [one('#rays'), one('#spot')].filter(Boolean).map(canvas => ({
-    canvas, ctx: canvas.getContext('2d'), visible: true, particles: [], width:0, height:0
-  }));
+    canvas, ctx: canvas.getContext('2d'), visible: false, particles: [], width:0, height:0
+  })).filter(scene => scene.ctx);
   function stopped() {
     return reduce.matches || root.dataset.paused === 'true';
   }
@@ -402,7 +430,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     const ratio = Math.min(1.5,devicePixelRatio || 1);
-    if (width !== scene.width || height !== scene.height) {
+    if (width !== scene.width || height !== scene.height || ratio !== scene.ratio) {
+      scene.ratio = ratio;
+      scene.wave = null;
       scene.width = width;
       scene.height = height;
       canvas.width = Math.floor(width * ratio);
@@ -482,18 +512,22 @@ document.addEventListener('DOMContentLoaded', () => {
       beam(ctx,x,y,4,136,3,'#7da6ffdc');
       // A fan of fine light traces passes behind the screen and straightens for inventory.
       const center = y + (mobile ? 420 : 410);
+      // All 34 traces use the same colors until the canvas changes size.
+      if (!scene.wave) {
+        const wave = ctx.createLinearGradient(0,0,w,0);
+        wave.addColorStop(0,'rgba(106,145,255,.18)');
+        wave.addColorStop(.38,'rgba(91,113,246,.035)');
+        wave.addColorStop(.85,'rgba(128,148,249,.46)');
+        wave.addColorStop(1,'rgba(136,195,255,.15)');
+        scene.wave = wave;
+      }
+      ctx.strokeStyle = scene.wave;
       for (let j=0;j<34;j++) {
         const phase = j/34;
         const lift = 32 * Math.sin(t*.45 + phase*2);
         const fall = h * .23;
         const start = center + (mobile ? 0 : h*.33) + phase*86;
         const end = center + (phase-.5)*150 - fall * (1 - blueprint);
-        const wave = ctx.createLinearGradient(0,0,w,0);
-        wave.addColorStop(0,'rgba(106,145,255,.18)');
-        wave.addColorStop(.38,'rgba(91,113,246,.035)');
-        wave.addColorStop(.85,'rgba(128,148,249,.46)');
-        wave.addColorStop(1,'rgba(136,195,255,.15)');
-        ctx.strokeStyle = wave;
         ctx.lineWidth = j%8===0 ? 1.45 : .6;
         ctx.beginPath();
         ctx.moveTo(-2,start);
@@ -549,11 +583,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function refreshScenes() {
     cancelAnimationFrame(frame);
+    if (document.hidden) return;
     for (const scene of scenes) {
+      if (!scene.visible) continue;
       sizeScene(scene);
-      if (scene.visible) paint(scene,elapsed);
+      paint(scene,elapsed);
     }
-    if (!document.hidden && !stopped() && scenes.some(scene=>scene.visible)) frame=requestAnimationFrame(drawLoop);
+    if (!stopped() && scenes.some(scene=>scene.visible)) frame=requestAnimationFrame(drawLoop);
   }
   function updateMotion() {
     motion.disabled = reduce.matches;

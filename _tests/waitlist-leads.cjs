@@ -113,7 +113,14 @@ async function run(engine, width) {
     await unchanged();
     await setPref(null);
     await go(paid);
+    // A visitor may choose a product before responding to the measurement prompt.
+    await click('[data-product-choice=shop]');
+    assert.equal(page.url(),site+paid);
+    assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'https://tally.so/r/WJP9QR');
     await click('#ad-allow');
+    assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'/signup/?form=business&via=tiktok');
+    await click('[data-product-choice=life]');
+    assert.equal(page.url(),site+paid);
     for(const [key,id] of Object.entries(waitlists)){
       const links=page.locator('a[href="/signup/?form='+key+'&via=tiktok"]');
       assert.ok(await links.count()>=2,key);

@@ -22,6 +22,10 @@ for (const page of [...pages, ...sharePages]) {
   theme.checkSource(html, page);
   const matches = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)];
   assert.equal(matches.length,1,page+' has exactly one stylesheet');
+  if (sheetFor(page)===stylesheet) {
+    const hint = '<link rel="preload" as="style" href="'+stylesheet+'">';
+    assert.ok(html.includes(hint) && html.indexOf(hint)<html.indexOf('<script id="theme">'),page+' preloads its matching stylesheet before the script');
+  }
   assert.equal(new URL(matches[0][1],origin+page).href,origin+sheetFor(page).slice(1),page+' Prism cache fingerprint');
   assert.ok(html.includes('<meta name="color-scheme" content="light">') && html.includes('<meta name="theme-color" content="#FFFFFF">'),page+' Prism browser colors');
 }
@@ -253,6 +257,8 @@ async function verifyMotion(browser,width) {
       await page.locator(selector).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
       await page.waitForFunction(s=>document.querySelector(s).classList.contains('in-frame'),selector,{timeout:6500});
     };
+    await page.waitForFunction(()=>document.getElementById('rays').hasAttribute('width'));
+    assert.equal(await page.locator('#spot').getAttribute('width'),null,'Do not size a full-width footer canvas on first paint');
     await show('.nook-stars');
     const lit=page.locator('.nook-stars i').first();
     assert.equal(await lit.evaluate(el=>getComputedStyle(el).animationIterationCount),'infinite');
@@ -356,6 +362,14 @@ async function check(browser, width) {
         assert(await page.locator('.open-image').count()>=3);
       }
       await capture(page,browser,width,route);
+    }
+    if (width===390) {
+      for (const product of ['lifenook','business']) {
+        const fragment = '#'+product+'-updates';
+        await page.goto(origin+fragment,{waitUntil:'commit'});
+        await page.waitForURL(origin+'development/'+product+'/'+fragment,{timeout:7500});
+        assert.equal(await page.locator(fragment).count(),1,'Previous homepage bookmark reaches its update');
+      }
     }
     assert.deepEqual(errors,[],'No page runtime errors');
     console.log('PASS:',live?'LIVE':'LOCAL',browser.browserType().name(),width,'all public routes, contrast, CSS, keyboard, touch targets, cards, gallery and anchor clearance');
