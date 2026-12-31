@@ -718,8 +718,8 @@ dialog::backdrop { background: #030619d9; backdrop-filter: blur(8px) }
 .shop-top.mast .light-field canvas{opacity:.35}
 :root:is([data-theme=midnight],[data-lighting=original]) .hero .benefit{color:#cbd8f2}
 /* A one-character gradient has no full-width color stops. */
-:root[data-theme=light]:not([data-lighting=original]) .mast:has(+ .index-posts) h1 span{
-  background:none;color:var(--tone);-webkit-text-fill-color:currentColor
+:root[data-theme] .mast:has(+ .index-posts) h1 span{
+  background:none;color:var(--accent);-webkit-text-fill-color:currentColor
 }
 .index-posts{padding:20px 0 38px}
 .post-feature{display:grid;grid-template-columns:.92fr 1.08fr;gap:8%;align-items:center;padding-block:clamp(48px,6vw,85px)}
