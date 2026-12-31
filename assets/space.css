@@ -131,7 +131,7 @@ p.kicker, p.status {
   font-weight: 500;
   justify-content: space-between;
 }
-.brand { letter-spacing: -.045em; font-size: 19px; font-weight: 700; gap: 8px; white-space: nowrap }
+.brand { min-height: 44px; letter-spacing: -.045em; font-size: 19px; font-weight: 700; gap: 8px; white-space: nowrap }
 .brand:hover { text-decoration: none }
 .studio-logo { width: 36px; height: 36px }
 .studio-social { padding-left: 11px; margin-left: 18px; border-left: 1px solid var(--border); height: 23px }
@@ -331,7 +331,7 @@ h1 span:first-child {
 .tool-pair .icon { margin-bottom: 24px; width: 32px; height: 32px }
 .tool-pair p { color: inherit; font-size: 16px; margin-top: 10px }
 /* Maker's workbench */
-.business { background-image: radial-gradient(ellipse at 50% 55%, #243b8580, transparent 50%); padding-block: 110px 70px }
+section.business { background-image: radial-gradient(ellipse at 50% 55%, #243b8580, transparent 50%); padding-block: 110px 70px }
 .business-intro, .records, .split { display: grid; grid-template-columns: .9fr 1.1fr; gap: 9%; align-items: start }
 .business-intro { padding-bottom: 64px; border-bottom: 1px solid var(--line) }
 .business h2 span { display: block; color: #adc1eb; font-size: 21px; letter-spacing: -.02em; margin-top: 16px }
@@ -419,7 +419,7 @@ footer a, footer button { gap: 6px; min-height: 44px }
 footer button:hover { text-decoration: underline; text-underline-offset: 4px }
 
 /* Dialogs */
-body:has(dialog[open]) { overflow: hidden }
+body:has(dialog:modal) { overflow: hidden }
 dialog {
   color-scheme: dark;
   padding: 0;
@@ -539,7 +539,7 @@ dialog::backdrop { background: #030619d9; backdrop-filter: blur(8px) }
   .day-intro { padding: 38px 34px 0 }
   .notes { margin: 18px auto 0; height: 300px; max-width: 480px; overflow: hidden }
   .story-grid, .business-intro, .records, .split { display: flex; flex-direction: column; align-items: stretch; gap: 36px }
-  .story-grid, .block, .business { padding: 70px 0 }
+  .story-grid, .block, section.business { padding: 70px 0 }
   .story-device { order: 0; align-self: center }
   .planner-story .story-device { order: 0 }
   .diagram { height: 110px; margin: 24px 0 0; flex-direction: row; align-items: start; gap: 10px; justify-content: center }
@@ -612,7 +612,7 @@ dialog::backdrop { background: #030619d9; backdrop-filter: blur(8px) }
   .day-intro h2 { font-size: 36px }
   .notes { height: 265px; margin-top: 0 }
   .note { font-size: 13px; padding: 11px 12px }
-  .story-grid, .block, .business { padding-block: 56px }
+  .story-grid, .block, section.business { padding-block: 56px }
   .story-copy > p:not(.kicker) { font-size: 18px }
   .diagram div { padding: 0 10px; font-size: 14px; gap: 6px }
   .tool-pair { margin-top: 23px; gap: 9px }
@@ -673,7 +673,7 @@ dialog::backdrop { background: #030619d9; backdrop-filter: blur(8px) }
 [data-theme=light]:not([data-lighting=original]) .switch::before{background:var(--tone);color:white}
 [data-theme=light]:not([data-lighting=original]) .switch [aria-pressed=true]{color:white}
 [data-theme=light]:not([data-lighting=original]) .day-panel{background:linear-gradient(120deg,#fff,var(--beam))}
-[data-theme=light]:not([data-lighting=original]) :is(.planner-story,.business){background:radial-gradient(ellipse at 30% 50%,var(--tint),transparent 57%),var(--pale)}
+[data-theme=light]:not([data-lighting=original]) :is(.planner-story,section.business){background:radial-gradient(ellipse at 30% 50%,var(--tint),transparent 57%),var(--pale)}
 [data-theme=light]:not([data-lighting=original]) :is(.note,.diagram div,.quantity,.tile,#copy-email){color:#fff}
 [data-theme=light]:not([data-lighting=original]) .note{box-shadow:0 11px 27px #142a602e}
 [data-theme=light]:not([data-lighting=original]) :is(.portrait,.wide){box-shadow:0 18px 60px #15387723,0 2px 4px #1538771a}
@@ -970,7 +970,7 @@ p.post-meta,.shot-date,.eyebrow,.update-heading time,.dated time{font-size:15px;
 /* Pair the hanging signs with the introduction for the selected product. */
 [data-product=life] :is(.shop-active-title,.shop-signs),
 [data-product=shop] :is(.shop-heading,#lifenook .notes){display:none}
-[data-product=shop] .business{padding-top:32px}
+[data-product=shop] section.business{padding-top:32px}
 [data-product=shop] .business-intro{display:grid;grid-template-columns:1.1fr 1fr;gap:0;align-items:stretch;padding:0;border:1px solid var(--border);border-radius:32px;background:radial-gradient(ellipse at 80% 0,#4755aa70,transparent 65%),linear-gradient(120deg,#111934,#0d122f);overflow:hidden}
 [data-theme=light][data-product=shop]:not([data-lighting=original]) .business-intro{background:linear-gradient(120deg,#fff,var(--beam))}
 [data-product=shop] .shop-intro-copy{padding:clamp(38px,4vw,68px) 0 clamp(38px,4vw,68px) clamp(38px,4vw,68px)}
@@ -1078,20 +1078,35 @@ html[data-theme] body .plan-info a.sheet-link{display:inline-flex;gap:10px;align
 #ad-choices::backdrop{background:#0a112099}
 #ad-choices:modal .wrap{width:100%;padding:0;display:grid;gap:16px}
 @media(max-width:800px){#ad-choices .wrap{display:grid;gap:7px;padding:10px 0}}
-#ad-choices{--card:var(--paper);--muted:var(--body);--light:var(--soft);line-height:1.36;border-radius:0}
+#ad-choices{--card:var(--paper);--muted:var(--body);--light:var(--soft);--accent:inherit;color-scheme:inherit;line-height:1.36;border-radius:0}
 #ad-choices:modal{border-radius:18px}
+#ad-choices:modal,#light-panel:modal{max-width:min(460px,100% - 12px);max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain}
 #ad-choices .wrap{width:min(calc(100% - 32px),1216px);margin-inline:auto}
 #ad-choices:modal .wrap{width:100%}
 #ad-choices a{text-decoration:underline;color:var(--accent)}
 #ad-choices p{font-size:inherit;margin:0}
 #ad-choices button{background:transparent}
+#ad-choices:not(:modal) #ad-close{display:none}
+#ad-close{min-height:44px;color:var(--accent);text-decoration:underline}
 #appearance,#motion,#lighting,#ad-settings,#menu-button{min-width:44px;min-height:44px}
 .studio-social a{min-height:44px;min-width:32px}
 footer nav a{min-height:44px}
-html:not(.js) :is(.palette,#lighting,#motion,#ad-settings,.switch,.screen-tools,.preset-list,#enlarge,#copy-email,#menu-button){display:none}
+html:not(.js) :is(.palette,#lighting,#motion,#ad-settings,.switch,.screen-bar,.quantity,.record-options,#copy-email,#menu-button){display:none}
 html:not(.js) [data-copy][hidden]{display:block!important;margin-top:20px}
 html:not(.js) .hero .summaries{height:auto}
 html:not(.js) .nook-stars{display:none}
+@media(max-width:1060px){
+ html:not(.js) .nav-shell{position:relative}
+ html:not(.js) .nav-inner{flex-wrap:wrap;justify-content:center;padding-inline:12px}
+ html:not(.js) #menu{display:flex;position:static;justify-content:center;flex-wrap:wrap;gap:0 16px;width:100%;padding:0;border:0;box-shadow:none;background:none}
+ html:not(.js) #menu a.mobile-contact{display:flex}
+ html:not(.js) .contact-link{display:none}
+ html:not(.js) .hero-grid,html:not(.js) .mast{padding-top:36px}
+}
+@media(max-width:670px){
+ html:not(.js) .studio-heading{flex-wrap:wrap;justify-content:center}
+ html:not(.js) .studio-social{display:flex;justify-content:center;width:100%;height:auto;margin:0;padding:0;border:0}
+}
 @media(max-width:420px){.nav-inner .utilities{gap:0}}
 
 /* Set an opaque fallback behind each gradient for high-contrast and legacy displays. */
@@ -1107,4 +1122,56 @@ html:not(.js) .nook-stars{display:none}
  .nav-shell{width:calc(100% - 16px)}
  .nav-inner .brand{white-space:normal;max-width:calc(100vw - 215px);line-height:1.05;font-size:14px}
  .nav-inner .studio-logo{flex-shrink:0}
+}
+
+/* Use the actual space left after magnification, even if the viewport is wider. */
+@media(max-width:550px){
+ body{container-type:inline-size}
+ #viewer[open]{display:flex;flex-direction:column}
+ #viewer .bar{flex-wrap:wrap;flex:none}
+ #viewer .scroll-image{min-height:0}
+}
+@media(max-width:390px){
+ #viewer .bar #view-title{flex-basis:100%}
+}
+@container (max-width:305px){
+ #ad-choices:modal,#light-panel:modal{padding:12px;overflow-wrap:anywhere}
+ .nav-shell{width:calc(100% - 4px);margin-top:6px}
+ .nav-inner{flex-direction:column;padding:3px;border-radius:22px}
+ .nav-inner .brand{max-width:100%;white-space:nowrap}
+ .nav-inner .utilities{margin-inline:auto}
+ .nav-inner:has(#menu.open) .studio-social{gap:2px}
+ .hero-grid{padding-top:125px}
+ .mast{padding-top:130px}
+ .bound{overflow-wrap:anywhere}
+ .updates a{grid-template-columns:minmax(0,1fr) auto}
+ .updates time{grid-row:3;justify-self:start}
+ .plan-info table{display:block;overflow-x:auto}
+ .plan-info dl{grid-template-columns:1fr}
+ .plan-info dl div{display:flex;justify-content:space-between;flex-wrap:wrap}
+ .contact .primary,#copy-email{min-width:0;max-width:100%;padding-inline:8px}
+ .price-story .record-options button{padding-inline:4px}
+ .ad-actions{flex-wrap:wrap}
+}
+@container (max-width:245px){
+ .bound{width:calc(100% - 20px)}
+ .hero h1,.contact h2,.bound h2,.workbench h3{font-size:30px}
+ .switch,.screen-bar,.price-story .record-options{flex-direction:column;border-radius:20px}
+ .switch::before{display:none}
+ .switch button{width:100%}
+ .switch button[aria-pressed=true]{background:#e4edff;color:#101d40}
+ .screen-options button{font-size:12px;padding-inline:3px}
+ .day-intro,.shop-intro-copy{padding-inline:10px}
+ .note{padding-inline:5px;font-size:12px}
+ .diagram div{padding-inline:4px;font-size:12px;gap:2px}
+ .tool-pair,.fan{grid-template-columns:1fr}
+ .fan .tile{grid-column:1}
+ .quantity{gap:2px}
+ .quantity span{min-width:65px}
+ .price-story .price-readout{flex-wrap:wrap}
+ .price-story .record-options{display:flex}
+ .record-options button{width:100%}
+ .contact .primary,#copy-email{font-size:14px}
+ .nav-inner:has(#menu.open) .studio-social a{width:40px}
+ footer nav{flex-direction:column}
 }

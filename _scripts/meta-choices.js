@@ -26,9 +26,32 @@ function configureMetaChoices(tracking) {
       sendMetaEvent('PageView', {});
     }
     function choose(value) {
-      try { localStorage.setItem(metaPreference, value); } catch { panel.close(); return; }
+      if (value === 'deny') {
+        // Revoke first, even if saving the preference fails.
+        try { window.fbq?.('consent','revoke'); } catch {}
+        try { localStorage.setItem(metaPreference, 'deny'); }
+        catch {
+          // A full store may still let us remove an earlier grant.
+          try { localStorage.removeItem(metaPreference); }
+          catch {
+            metaDeclinedHere = true;
+            try { sessionStorage.setItem(metaPreference, 'deny'); } catch {}
+            // Reloading with the old grant still in place could restart measurement.
+            status.textContent = 'Meta is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
+      } else {
+        try {
+          saveAdGrant(metaPreference);
+          metaDeclinedHere = false;
+        } catch {
+          status.textContent = 'Your browser could not save this Meta preference.';
+          return;
+        }
+      }
       panel.close();
-      if (value === 'deny' && window.fbq) { window.fbq('consent','revoke'); location.reload(); return; }
+      if (value === 'deny' && window.fbq) { location.reload(); return; }
       sync();
     }
     allow.addEventListener('click', () => choose('allow'));

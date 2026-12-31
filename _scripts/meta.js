@@ -1,11 +1,15 @@
 const metaPixelId = '1722507386248235';
 const metaPreference = 'brightwell.meta.v1';
+let metaDeclinedHere = false;
 function metaAvailable() {
   return ['https://brightwell.studio', 'http://127.0.0.1:48731'].includes(location.origin) && window.self === window.top &&
     navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
 }
 function metaAllowed() {
-  try { return metaAvailable() && localStorage.getItem(metaPreference) === 'allow'; }
+  try {
+    return !metaDeclinedHere && metaAvailable() && localStorage.getItem(metaPreference) === 'allow' &&
+      sessionStorage.getItem(metaPreference) !== 'deny';
+  }
   catch { return false; }
 }
 function sendMetaEvent(event, parameters) {
@@ -27,6 +31,8 @@ function sendMetaEvent(event, parameters) {
   script.referrerPolicy = 'no-referrer';
   script.src = 'https://connect.facebook.net/en_US/fbevents.js';
   document.head.append(script);
-  window.addEventListener('storage', () => { if (!metaAllowed()) location.reload(); });
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  window.addEventListener('storage', e => {
+    if (!metaDeclinedHere && (e.key === metaPreference || e.key === null) && !metaAllowed()) location.reload();
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted && !metaDeclinedHere) location.reload(); });
 }

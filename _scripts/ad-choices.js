@@ -1,3 +1,16 @@
+// Check tab storage first. A failed save must not erase a previous withdrawal.
+function saveAdGrant(key) {
+  const tabDeclined = sessionStorage.getItem(key) === 'deny';
+  localStorage.setItem(key, 'allow');
+  if (tabDeclined) {
+    try { sessionStorage.removeItem(key); }
+    catch (error) {
+      localStorage.setItem(key, 'deny');
+      throw error;
+    }
+  }
+}
+
 // Do not contact TikTok, even to initialize its queue, before permission.
 function configureAdChoices(loadPixel, testMarker) {
   document.addEventListener('DOMContentLoaded', () => {
@@ -39,13 +52,13 @@ function configureAdChoices(loadPixel, testMarker) {
     }
 
     function routeWaitlists() {
-      // Only recognized paid arrivals with permission reach the two embedded waitlists.
+      // Only recognized paid arrivals with permission get a measurement choice at signup.
       // Propagate the channel on internal product links, never the original query or click ID.
       for (const link of document.querySelectorAll('a[href]')) {
         const url = new URL(link.href);
-        if (url.href === 'https://tally.so/r/9NOGxX' || url.href === 'https://tally.so/r/WJP9QR') {
-          const form = url.pathname === '/r/9NOGxX' ? 'lifenook' : 'business';
-          link.href = '/signup/?form=' + form + '&via=tiktok';
+        if (url.origin === location.origin && url.pathname === '/signup/' && !url.hash &&
+            (url.search === '?form=lifenook' || url.search === '?form=business')) {
+          link.href = url.pathname + url.search + '&via=tiktok';
         } else if (url.origin === location.origin && !url.search && url.pathname !== location.pathname &&
                    /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname)) {
           url.search = 'utm_source=tiktok&utm_medium=paid_social';
@@ -57,6 +70,7 @@ function configureAdChoices(loadPixel, testMarker) {
 
     function read() {
       try {
+        if (sessionStorage.getItem(key) === 'deny') return 'deny';
         const value = localStorage.getItem(key);
         return value === 'allow' || value === 'deny' ? value : null;
       }
@@ -86,11 +100,25 @@ function configureAdChoices(loadPixel, testMarker) {
       }
     }
     function choose(choice) {
-      try { localStorage.setItem(key, choice); }
+      try {
+        if (choice === 'allow') saveAdGrant(key);
+        else localStorage.setItem(key, choice);
+      }
       catch {
         storageBlocked = true;
         // A full store may still allow removal of an earlier permission.
-        try { localStorage.removeItem(key); } catch {}
+        try { localStorage.removeItem(key); }
+        catch {
+          // Do not reload with a stale grant if the store is read-only.
+          if (choice === 'deny') {
+            try { sessionStorage.setItem(key, 'deny'); } catch {}
+            try { window.ttq?.revokeConsent?.(); } catch {}
+            started = false;
+            allow.disabled = true;
+            status.textContent = 'TikTok is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
       }
       sync();
       if (storageBlocked && choice === 'allow') panel.showModal();
@@ -100,6 +128,7 @@ function configureAdChoices(loadPixel, testMarker) {
       describe(read());
       panel.showModal();
     });
+    document.getElementById('ad-close').addEventListener('click', () => panel.close());
     allow.addEventListener('click', () => choose('allow'));
     decline.addEventListener('click', () => choose('deny'));
     window.addEventListener('storage', event => {

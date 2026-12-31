@@ -6,11 +6,13 @@ The site introduces the studio, Your LifeNook, the small-business management pla
 
 ### Website and waitlists
 
-The website links to the two published Tally respondent pages. Production submissions create real records. The automated tests verify URLs and browser behavior without sending entries. The studio contact email is a separate channel.
+All nine waitlist links open `/signup/?form=lifenook` or `/signup/?form=business` on Brightwell. Only that page loads the chosen Tally form. A direct Tally link stays available if the embedded form fails or scripts are disabled. Submitting a published form creates a real record, even from a private preview. The automated tests verify URLs and browser behavior without sending entries. The studio contact email is a separate channel.
+
+The two embedded waitlists follow the shared Brightwell theme control. Tally serves one dark design per form. Light mode uses a site-side CSS filter on the frame, including its logo and verification images. Switching to dark mode shows the original colors without navigating or clearing answers. Forced colors and the beta and pilot applications skip this adjustment. Recheck both modes if the Tally palette changes. The direct Tally fallback uses the hosted colors.
 
 ### Signup attribution
 
-Recognized paid Meta visits and consented paid TikTok visits use the signup wrapper. Untagged visits keep their direct Tally links. The optional Google tag loads only on a confirmed submission from the expected Tally frame after consent. Form answers never enter the event. Use the Tally responses for total submissions and the GA4 generate_lead key event for the consenting subset. Direct Tally visits skip GA4. Ad labels describe a link and do not prove a unique ad impression.
+Ordinary visits open the embedded form without attribution or tracking prompts. Recognized paid Meta visits and consented paid TikTok visits use the same page with the appropriate campaign settings. The optional Google tag loads only on a confirmed submission from the expected Tally frame after consent. Form answers never enter the event. Use the Tally responses for total submissions and the GA4 generate_lead key event for the consenting subset. Direct Tally visits skip GA4. Ad labels describe a link and do not prove a unique ad impression.
 
 Run `node _scripts/fingerprint-css.cjs` after changing the scripts, then `node --test _tests/campaign.cjs`. Use only numeric campaign and ad IDs for standard paid links. The LifeNook Messenger campaign also accepts lifenook_beta and work or study. Keep personal details out of URLs.
 
@@ -18,13 +20,13 @@ Run `node _scripts/fingerprint-css.cjs` after changing the scripts, then `node -
 
 The home, development, product and blog pages contain the same base code in their initial head. The signup page stays isolated. Privacy and terms have preference controls but no pixel loader. Edit `_scripts/tiktok-base.js` for the supplied snippet, `_scripts/ad-choices.js` for permission handling and `_scripts/ad-choices.html.inc` for the notice. Run `node _scripts/fingerprint-css.cjs` to rebuild the pages and exact script hashes.
 
-The prompt appears on a first eligible visit with a valid `ttclid` or a TikTok source and paid medium. For example, use `/?utm_source=tiktok&utm_medium=paid_social&utm_campaign=123`. Other visitors have Ad choices in the footer. Optional campaign, ad and term labels must be numeric. Do not put names or contact details in URLs. Unexpected parameters, duplicate tags, unrecognized fragments and potentially private referrers suppress the loader. Eligible TikTok visits with saved permission can open embedded versions of the same two Tally waitlists. The links use a generic channel marker, never the TikTok click ID or campaign parameters.
+The prompt appears on a first eligible visit with a valid `ttclid` or a TikTok source and paid medium. For example, use `/?utm_source=tiktok&utm_medium=paid_social&utm_campaign=123`. Other visitors have Ad choices in the footer. Optional campaign, ad and term labels must be numeric. Do not put names or contact details in URLs. Unexpected parameters, duplicate tags, unrecognized fragments and potentially private referrers suppress the loader. For eligible TikTok visits with saved permission, signup links add a generic channel marker. They never include the TikTok click ID or campaign parameters.
 
 Allow saves the preference in this browser for future eligible page views, including visits without ad tags. Decline or clearing site storage stops future loads. The site calls revokeConsent on an active pixel during withdrawal, then reloads to remove the SDK. Browser privacy signals override consent. Missing storage, previews and embedded pages cannot start the pixel. Eligible marketing pages call ttq.page() once. The TikTok library can also generate a landing page view and send page metadata. We do not send form answers or call ttq.identify().
 
 ### Completed TikTok waitlist signups
 
-Two independent decisions are required. On a recognized TikTok ad landing, the visitor first allows ad measurement. Only then do waitlist links point to the existing first-party signup wrapper. It immediately removes the channel marker, embeds Tally with no ad tags and offers a second, unchecked checkbox for this signup. Declined, ordinary and direct Tally visits skip this conversion path. The two additional application forms and the Meta analytics branch are separate.
+Two independent decisions are required. On a recognized TikTok ad landing, the visitor first allows ad measurement. Only then do waitlist links include the TikTok marker. The signup page immediately removes the marker, embeds Tally with no ad tags and offers a second, unchecked checkbox for this signup. Declined, ordinary and direct Tally visits skip this conversion path. The two additional application forms and the Meta analytics branch are separate.
 
 Only [Tally.FormSubmitted](https://developers.tally.so/widgets/events) from the embedded Tally window at the exact origin, matching public form and with a nonempty submission ID can initiate the handoff. After consent checks, the wrapper passes a fixed list name, a fresh random code and a timestamp via tab storage. A matching fragment is removed before any measurement script loads. A separate, unlisted confirmation page consumes this handoff once within 30 seconds and rechecks permission, top-level origin and browser privacy signals. No pixel runs alongside the form. Never forward the message, answers or Tally IDs to ad systems.
 
@@ -64,13 +66,15 @@ For each release, run `node _tests/visual-layout.cjs --live --wait-for-deploymen
 
 ### Motion and waitlist verification
 
-The two product buttons switch previews. Ordinary waitlist links go straight to Tally. The signup wrapper and receipt logic operate only under their existing campaign and consent conditions. Run `node _tests/meta-isolated.cjs` alongside the browser QA workflow to exercise simulated Meta events. Never submit test records in browser QA.
+The two product buttons switch previews. Ordinary waitlist links open the corresponding form on Brightwell. The separate ad measurement receipt only operates under its existing campaign and consent conditions. The browser QA workflow runs `node _tests/meta-isolated.cjs` with simulated Meta events. Never submit test records in browser QA.
+
+Use `node _tests/narrow-header.cjs` and `node _tests/story-zoom.cjs` for extra local checks before release. These include narrow navigation, 200% CSS zoom, both plan guides and the candle calculator. CSS zoom simulates layout pressure. Physical phone testing remains separate.
 
 The planner signals, stars, hanging signs and tool icons loop while visible. The header pause control and system reduced motion take priority. Headings and panels enter once. The visual suite checks both planner signals after the previous stopping point on desktop and mobile. Run `node _tests/visual-layout.cjs --motion-only` or add `--live` to check the deployed build.
 
 ### Homepage performance
 
-The page preloads the selected product screenshot. Other views defer loading until needed. Keep the ordinary image links at full resolution for the viewer. The dark hero reuses its trace gradient until its canvas changes size. The footer starts drawing on entering the viewport.
+The homepage preloads the selected product screenshot, including the product restored on a campaign reload. Other views defer loading until needed. Keep the ordinary image links at full resolution for the viewer. The hero reuses its trace and Northern Lights gradients. The footer starts drawing on entering the viewport. The screenshot viewer suspends the background animation until it closes.
 
 The homepage state name uses a small subset of the included Newsreader italic font. The complete face is retained for other characters. See `assets/fonts/newsreader-OFL.txt`. To rebuild the subset if the text changes, update the Unicode range in `assets/space.css` as well. FontTools 4.69.1 with WOFF support produced this file. The leading space is intentional.
 

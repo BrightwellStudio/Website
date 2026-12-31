@@ -8,10 +8,20 @@
  } catch {}
  root.dataset.lighting=['prism','aurora','dusk','original'].includes(preset)?preset:'prism';
  root.classList.add('js');
+ // The preload and the visible tab must agree, including on reload or Back.
+  const campaignVisit = [...new URLSearchParams(location.search).keys()].some(name =>
+    name.startsWith('utm_') || ['ttclid','tt_test_id','fbclid'].includes(name));
+  function productFromLink(previous) {
+    const saved = history.state?.studioProduct;
+    if (campaignVisit && (saved === 'life' || saved === 'shop')) return saved;
+    if (location.hash === '#business-interest') return 'shop';
+    if (location.hash === '#lifenook-interest') return 'life';
+    if (campaignVisit && previous) return previous;
+    return new URLSearchParams(location.search).get('product') === 'business' ? 'shop' : 'life';
+  }
  // Start the chosen screen early without downloading both product screenshots.
  if (location.pathname === '/' || location.pathname === '/index.html') {
-   const shop = location.hash === '#business-interest' ||
-     (location.hash !== '#lifenook-interest' && new URLSearchParams(location.search).get('product') === 'business');
+   const shop = productFromLink() === 'shop';
    const hero = document.createElement('link');
    hero.rel = 'preload';
    hero.as = 'image';
@@ -19,9 +29,7 @@
    hero.href = shop ? '/assets/business/dec30/inventory.webp' : '/assets/forest-mist/home.webp';
    document.head.append(hero);
  }
-})();
 document.addEventListener('DOMContentLoaded', () => {
-  const root = document.documentElement;
   const one = selector => document.querySelector(selector);
   const all = selector => document.querySelectorAll(selector);
   const presetButtons = all('[data-preset]');
@@ -73,16 +81,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ribbon) {
       halo(ctx,x+radius*.28,y*.8,radius*.88,dark?'#04645d99':'#40e3bd66');
       // Curving bands of colored light behind the real screens.
-      for(let i=0;i<39;i++){
-        const p=i/38;
-        const offset=Math.sin(t*.39+p*3.2)*radius*.057;
+      if (!scene.ribbon || scene.ribbon.dark !== dark) {
         const curve=ctx.createLinearGradient(0,0,w,0);
         curve.addColorStop(0,'#00d59a00');
         curve.addColorStop(.39,'#00d59a00');
         curve.addColorStop(.59,dark?'#6a8eff':'#6ea4eb');
         curve.addColorStop(.86,dark?'#25ffc5':'#00b597');
         curve.addColorStop(1,dark?'#ccdfff':'#5f8def');
-        ctx.strokeStyle=curve;
+        scene.ribbon = {dark, curve};
+      }
+      ctx.strokeStyle=scene.ribbon.curve;
+      for(let i=0;i<39;i++){
+        const p=i/38;
+        const offset=Math.sin(t*.39+p*3.2)*radius*.057;
         ctx.globalAlpha=(dark ? .054 : .088)*(1-p*.68);
         ctx.lineWidth=i%7===0?1.5:Math.max(3,radius*.064);
         ctx.beginPath();
@@ -215,8 +226,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!shop && business.previousElementSibling !== one('.tools-section')) one('.tools-section').after(business);
   }
   // Keep campaign URLs intact. Ad eligibility and permission stay with the consent modules.
-  const campaignVisit = [...new URLSearchParams(location.search).keys()].some(name =>
-    name.startsWith('utm_') || ['ttclid','tt_test_id','fbclid'].includes(name));
+  function productURL(key) {
+    const url = new URL(location.href);
+    if(key==='shop') url.searchParams.set('product','business');
+    else url.searchParams.delete('product');
+    return url;
+  }
   function chooseProduct(key) {
     if(root.dataset.product === key)return;
     if(campaignVisit){
@@ -224,24 +239,10 @@ document.addEventListener('DOMContentLoaded', () => {
       setProduct(key);
       return;
     }
-    const url = new URL(location.href);
-    if(key==='shop')url.searchParams.set('product','business');
-    else url.searchParams.delete('product');
+    const url = productURL(key);
     if (url.hash && !['#top','#products'].includes(url.hash))url.hash='products';
     history.pushState(null,'',url);
     setProduct(key);
-  }
-  function productFromLink(previous){
-    const url = new URL(location.href);
-    const target = document.getElementById(url.hash.slice(1));
-    const scoped = target?.dataset.join;
-    if(campaignVisit){
-      const saved = history.state?.studioProduct;
-      if(saved === 'life' || saved === 'shop')return saved;
-      // A new in-page anchor should keep the selected tab unless it names a waitlist.
-      if(previous && !scoped)return previous;
-    }
-    return scoped || (url.searchParams.get('product')==='business' ? 'shop' : 'life');
   }
   function restoreProduct(event){
     const key=productFromLink(event && root.dataset.product);
@@ -251,7 +252,11 @@ document.addEventListener('DOMContentLoaded', () => {
     else syncProductPanels(key);
     // Older profile links should land on the right waitlist even if that panel started hidden.
     const target = document.getElementById(location.hash.slice(1));
-    if(target?.dataset.join === key) target.scrollIntoView({block:'center',behavior:'instant'});
+    if(target?.dataset.join === key) {
+      // A later in-page link replaces the old interest hash. Retain its product.
+      if (!campaignVisit) history.replaceState(history.state,'',productURL(key));
+      target.scrollIntoView({block:'center',behavior:'instant'});
+    }
   }
 
   function setProduct(key) {
@@ -306,6 +311,8 @@ document.addEventListener('DOMContentLoaded', () => {
     viewer.classList.toggle('guide-view', Boolean(guide));
     if(guide) scroller.append(one('#guide-'+guide).content.cloneNode(true));
     viewer.showModal();
+    syncLoops();
+    refreshScenes();
     viewer.classList.toggle('shop-view',link.classList.contains('shop-screen'));
     viewer.dataset.focus = link.getAttribute('href').split('/').pop();
     setZoom(viewer.classList.contains('shop-view') && window.innerWidth < 760);
@@ -396,9 +403,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const inView = new Set();
   function syncLoops() {
     for (const zone of loopZones) {
-      zone.classList.toggle('in-frame', !document.hidden && inView.has(zone));
+      zone.classList.toggle('in-frame', !document.hidden && !viewer.open && inView.has(zone));
     }
   }
+  viewer.addEventListener('close', () => {
+    syncLoops();
+    refreshScenes();
+  });
   const loops = new IntersectionObserver(entries => {
     for(const {target, isIntersecting} of entries) {
       if(isIntersecting) {
@@ -433,6 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (width !== scene.width || height !== scene.height || ratio !== scene.ratio) {
       scene.ratio = ratio;
       scene.wave = null;
+      scene.ribbon = null;
       scene.width = width;
       scene.height = height;
       canvas.width = Math.floor(width * ratio);
@@ -583,7 +595,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function refreshScenes() {
     cancelAnimationFrame(frame);
-    if (document.hidden) return;
+    if (document.hidden || viewer.open) return;
     for (const scene of scenes) {
       if (!scene.visible) continue;
       sizeScene(scene);
@@ -592,10 +604,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!stopped() && scenes.some(scene=>scene.visible)) frame=requestAnimationFrame(drawLoop);
   }
   function updateMotion() {
+    const resuming = motion.dataset.off === 'true' && !stopped();
     motion.disabled = reduce.matches;
     motion.dataset.off = String(stopped());
     motion.title = reduce.matches ? 'Reduced motion is on' : stopped() ? 'Play motion' : 'Pause motion';
     motion.setAttribute('aria-label',motion.title);
+    // The CSS rules restart when motion is re-enabled. Skip already seen
+    // introductions so text stays visible while the decorative loops resume.
+    if (resuming) {
+      for (const animation of document.getAnimations()) {
+        if (animation.animationName && animation.effect.getTiming().iterations === 1) animation.finish();
+      }
+    }
     refreshScenes();
   }
   motion.addEventListener('click', () => {
@@ -624,3 +644,4 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('popstate',restoreProduct);
   }
 });
+})();

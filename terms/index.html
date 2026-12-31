@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-rlU2xMDNyLl2D4LfvAmdTXLhX8CqFtA1hVO4r0Bdnik='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-7xSRPv3P4oGBU8+H1BeFooflBMfbqAtAaPvSBzD3cyE='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -54,6 +54,19 @@
     if (event.persisted) restore();
   });
 })();
+// Check tab storage first. A failed save must not erase a previous withdrawal.
+function saveAdGrant(key) {
+  const tabDeclined = sessionStorage.getItem(key) === 'deny';
+  localStorage.setItem(key, 'allow');
+  if (tabDeclined) {
+    try { sessionStorage.removeItem(key); }
+    catch (error) {
+      localStorage.setItem(key, 'deny');
+      throw error;
+    }
+  }
+}
+
 // Do not contact TikTok, even to initialize its queue, before permission.
 function configureAdChoices(loadPixel, testMarker) {
   document.addEventListener('DOMContentLoaded', () => {
@@ -95,13 +108,13 @@ function configureAdChoices(loadPixel, testMarker) {
     }
 
     function routeWaitlists() {
-      // Only recognized paid arrivals with permission reach the two embedded waitlists.
+      // Only recognized paid arrivals with permission get a measurement choice at signup.
       // Propagate the channel on internal product links, never the original query or click ID.
       for (const link of document.querySelectorAll('a[href]')) {
         const url = new URL(link.href);
-        if (url.href === 'https://tally.so/r/9NOGxX' || url.href === 'https://tally.so/r/WJP9QR') {
-          const form = url.pathname === '/r/9NOGxX' ? 'lifenook' : 'business';
-          link.href = '/signup/?form=' + form + '&via=tiktok';
+        if (url.origin === location.origin && url.pathname === '/signup/' && !url.hash &&
+            (url.search === '?form=lifenook' || url.search === '?form=business')) {
+          link.href = url.pathname + url.search + '&via=tiktok';
         } else if (url.origin === location.origin && !url.search && url.pathname !== location.pathname &&
                    /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname)) {
           url.search = 'utm_source=tiktok&utm_medium=paid_social';
@@ -113,6 +126,7 @@ function configureAdChoices(loadPixel, testMarker) {
 
     function read() {
       try {
+        if (sessionStorage.getItem(key) === 'deny') return 'deny';
         const value = localStorage.getItem(key);
         return value === 'allow' || value === 'deny' ? value : null;
       }
@@ -142,11 +156,25 @@ function configureAdChoices(loadPixel, testMarker) {
       }
     }
     function choose(choice) {
-      try { localStorage.setItem(key, choice); }
+      try {
+        if (choice === 'allow') saveAdGrant(key);
+        else localStorage.setItem(key, choice);
+      }
       catch {
         storageBlocked = true;
         // A full store may still allow removal of an earlier permission.
-        try { localStorage.removeItem(key); } catch {}
+        try { localStorage.removeItem(key); }
+        catch {
+          // Do not reload with a stale grant if the store is read-only.
+          if (choice === 'deny') {
+            try { sessionStorage.setItem(key, 'deny'); } catch {}
+            try { window.ttq?.revokeConsent?.(); } catch {}
+            started = false;
+            allow.disabled = true;
+            status.textContent = 'TikTok is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
       }
       sync();
       if (storageBlocked && choice === 'allow') panel.showModal();
@@ -156,6 +184,7 @@ function configureAdChoices(loadPixel, testMarker) {
       describe(read());
       panel.showModal();
     });
+    document.getElementById('ad-close').addEventListener('click', () => panel.close());
     allow.addEventListener('click', () => choose('allow'));
     decline.addEventListener('click', () => choose('deny'));
     window.addEventListener('storage', event => {
@@ -172,12 +201,16 @@ function configureAdChoices(loadPixel, testMarker) {
 configureAdChoices(null);
 const metaPixelId = '1722507386248235';
 const metaPreference = 'brightwell.meta.v1';
+let metaDeclinedHere = false;
 function metaAvailable() {
   return ['https://brightwell.studio', 'http://127.0.0.1:48731'].includes(location.origin) && window.self === window.top &&
     navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
 }
 function metaAllowed() {
-  try { return metaAvailable() && localStorage.getItem(metaPreference) === 'allow'; }
+  try {
+    return !metaDeclinedHere && metaAvailable() && localStorage.getItem(metaPreference) === 'allow' &&
+      sessionStorage.getItem(metaPreference) !== 'deny';
+  }
   catch { return false; }
 }
 function sendMetaEvent(event, parameters) {
@@ -199,8 +232,10 @@ function sendMetaEvent(event, parameters) {
   script.referrerPolicy = 'no-referrer';
   script.src = 'https://connect.facebook.net/en_US/fbevents.js';
   document.head.append(script);
-  window.addEventListener('storage', () => { if (!metaAllowed()) location.reload(); });
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  window.addEventListener('storage', e => {
+    if (!metaDeclinedHere && (e.key === metaPreference || e.key === null) && !metaAllowed()) location.reload();
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted && !metaDeclinedHere) location.reload(); });
 }
 function configureMetaChoices(tracking) {
   document.addEventListener('DOMContentLoaded', () => {
@@ -230,9 +265,32 @@ function configureMetaChoices(tracking) {
       sendMetaEvent('PageView', {});
     }
     function choose(value) {
-      try { localStorage.setItem(metaPreference, value); } catch { panel.close(); return; }
+      if (value === 'deny') {
+        // Revoke first, even if saving the preference fails.
+        try { window.fbq?.('consent','revoke'); } catch {}
+        try { localStorage.setItem(metaPreference, 'deny'); }
+        catch {
+          // A full store may still let us remove an earlier grant.
+          try { localStorage.removeItem(metaPreference); }
+          catch {
+            metaDeclinedHere = true;
+            try { sessionStorage.setItem(metaPreference, 'deny'); } catch {}
+            // Reloading with the old grant still in place could restart measurement.
+            status.textContent = 'Meta is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
+      } else {
+        try {
+          saveAdGrant(metaPreference);
+          metaDeclinedHere = false;
+        } catch {
+          status.textContent = 'Your browser could not save this Meta preference.';
+          return;
+        }
+      }
       panel.close();
-      if (value === 'deny' && window.fbq) { window.fbq('consent','revoke'); location.reload(); return; }
+      if (value === 'deny' && window.fbq) { location.reload(); return; }
       sync();
     }
     allow.addEventListener('click', () => choose('allow'));
@@ -276,11 +334,12 @@ function configureMetaChoices(tracking) {
       if (url.origin === location.origin && url.pathname !== location.pathname &&
           /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname) && !url.search) {
         url.search = tags.toString();
+        link.relList.add('noreferrer');
         link.href = url.href;
       }
-      for (const [key,id] of forms) {
-        if (url.href === 'https://tally.so/r/' + id)
-          link.href = enabled ? '/signup/?form=' + key + '&' + tags : url.href + '?' + tags;
+      for (const key of forms.keys()) {
+        const path = '/signup/?form=' + key;
+        if (url.href === location.origin + path) link.href = path + '&' + tags;
       }
     }
   });
@@ -291,7 +350,7 @@ configureMetaChoices(false);</script>
 <title>Terms of Use | Brightwell Studio</title>
 <meta name="description" content="Terms of use for the Brightwell Studio, LLC website at brightwell.studio.">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../assets/prism.68f7527b7c3f.css">
+<link rel="stylesheet" href="../assets/prism.b927f8c68582.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brightwell Studio">
 <meta property="og:title" content="Terms of use | Brightwell Studio">
@@ -337,6 +396,7 @@ configureMetaChoices(false);</script>
     </div>
     <div data-meta-choice><strong>Meta ad measurement</strong><p>Allow Meta to use cookies to measure visits and personalize ads?</p><a href="/privacy/#meta">Privacy details</a><p id="meta-status" role="status"></p></div>
     <div class="ad-actions" data-meta-choice><button type="button" id="meta-decline">Decline Meta</button><button type="button" id="meta-allow">Allow Meta</button></div>
+    <button type="button" id="ad-close">Close without changes</button>
   </div>
 </dialog>
 <main id="main" class="legal-page">

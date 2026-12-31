@@ -50,6 +50,7 @@ jobs:
           node --test _tests/campaign.cjs
           node _tests/signup-forms.cjs
           node _tests/tiktok.cjs
+          node _tests/meta-isolated.cjs
           node _tests/waitlist-leads.cjs
       - name: Test visual layout and anchors in both engines
         env:

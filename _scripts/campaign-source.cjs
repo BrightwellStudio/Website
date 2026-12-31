@@ -16,8 +16,8 @@ const head = tracking => [
   meta, read('meta-choices.js'), build('campaign-links.js'), 'configureMetaChoices(' + tracking + ');'
 ].join('\n');
 module.exports = {
-  signup: '\n' + build('signup.js'),
-  confirmation: ['','(() => {', permission, read('confirmation.js'), lead, '})();'].join('\n'),
+  signup: '\n' + read('theme.js') + '\n' + build('signup.js'),
+  confirmation: ['',read('theme.js'),'(() => {', permission, read('confirmation.js'), lead, '})();'].join('\n'),
   head: head(true),
   legalHead: head(false),
   notice: read('ad-choices.html.inc')

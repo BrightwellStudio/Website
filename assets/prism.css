@@ -650,6 +650,8 @@ display:inline-flex;min-height:44px;align-items:center;justify-content:center;bo
 #ad-choices:modal{position:fixed;margin:auto;max-width:min(460px,94vw);border:1px solid var(--line);border-radius:18px;padding:24px}
 #ad-choices::backdrop{background:#0a112099}
 #ad-choices:modal .wrap{width:100%;padding:0;display:grid;gap:16px}
+#ad-choices:not(:modal) #ad-close{display:none}
+#ad-close{min-height:44px;background:none;color:var(--accent);text-decoration:underline}
 @media(max-width:800px){#ad-choices .wrap{display:grid;gap:7px;padding:10px 0}}
 
 /* Homepage product choices: editorial hierarchy, real previews and shorter routes to testing. */

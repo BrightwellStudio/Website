@@ -94,7 +94,7 @@ async function run(engine, width) {
         testLink.replace('DCPT','ZZZZ'), testLink.replace('1798560000','123'), testLink+'&utm_campaign=42']) {
       await go(bad);
       await unchanged();
-      assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'https://tally.so/r/WJP9QR');
+      assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'/signup/?form=business');
     }
     await go(testLink);
     assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'/signup/?form=lifenook&via=tiktok');
@@ -105,7 +105,7 @@ async function run(engine, width) {
     requests.length=0;
     await setPref(null);
     await go(paid);
-    assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'https://tally.so/r/9NOGxX');
+    assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'/signup/?form=lifenook');
     await click('#ad-decline');
     await wrap('business');
     assert.equal(await wait.isVisible(),false);
@@ -116,7 +116,7 @@ async function run(engine, width) {
     // A visitor may choose a product before responding to the measurement prompt.
     await click('[data-product-choice=shop]');
     assert.equal(page.url(),site+paid);
-    assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'https://tally.so/r/WJP9QR');
+    assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'/signup/?form=business');
     await click('#ad-allow');
     assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'/signup/?form=business&via=tiktok');
     await click('[data-product-choice=life]');
@@ -139,13 +139,13 @@ async function run(engine, width) {
     await unchanged();
     assert.ok(await wait.isDisabled());
     await go('/');
-    assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'https://tally.so/r/WJP9QR');
+    assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'/signup/?form=business');
     await go('/development/?utm_source=tiktok&utm_medium=paid_social');
     assert.equal(await page.locator('.update-actions a.button').last().getAttribute('href'),'/signup/?form=business&via=tiktok');
     await go('/development/lifenook/?ttclid=Ad_1');
     assert.ok(await page.locator('a[href="/signup/?form=lifenook&via=tiktok"]').count());
     await go(paid+'&name=private');
-    assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'https://tally.so/r/9NOGxX');
+    assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'/signup/?form=lifenook');
     requests.length=0;
     for (const key of Object.keys(waitlists)){
       const id=waitlists[key];
@@ -167,6 +167,7 @@ async function run(engine, width) {
       assert.ok(await wait.isEnabled());
       await submit(id,{twice:true,object:key==='business'});
       assert.equal(await page.locator('h1').innerText(),'Thanks for joining the waitlist.');
+      assert.equal(await page.locator('a[href="/privacy/#tiktok"]').count(),1);
       assert.deepEqual(requests.splice(0),[[site+'/confirmed/',undefined]]);
       const hits=await page.evaluate(()=>window.ttq.slice());
       assert.deepEqual(hits,[['track','Lead',{content_name:key+'_waitlist'}]]);
@@ -183,11 +184,17 @@ async function run(engine, width) {
     }
 
     const nonce='22222222-2222-4222-8222-222222222222';
-    for(const [suffix,age,form] of [['',0,'lifenook'],['#'+nonce,31000,'business'],['#'+nonce,-50000,'business'],['#'+nonce,0,'lifenook-beta'],['?contact=private#'+nonce,0,'business'],['#bad',0,'lifenook']]){
+    for(const [suffix,age,form,channel='tiktok'] of [
+      ['',0,'lifenook'],['#'+nonce,31000,'business'],['#'+nonce,-50000,'business'],
+      ['#'+nonce,0,'lifenook-beta'],['?contact=private#'+nonce,0,'business'],['#bad',0,'lifenook'],
+      ['#'+nonce,0,'business','unknown'],['#'+nonce,0,'lifenook',null]
+    ]){
       await go('/signup/');
-      await page.evaluate(({nonce,age,form,k})=>sessionStorage.setItem(k,JSON.stringify({nonce,form,at:Date.now()-age})),{nonce,age,form,k:receiptKey});
+      await page.evaluate(({nonce,age,form,channel,k})=>sessionStorage.setItem(k,JSON.stringify({nonce,form,channel:channel??undefined,at:Date.now()-age})),{nonce,age,form,channel,k:receiptKey});
       await go('/confirmed/'+suffix);
       await unchanged();
+      assert.doesNotMatch(await page.locator('h1').innerText(),/Thanks for joining/);
+      assert.equal(await page.locator('a[href="/privacy/#information-we-collect"]').count(),1);
       assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),receiptKey),null);
     }
     await go('/signup/');

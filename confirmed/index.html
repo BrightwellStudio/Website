@@ -3,42 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-p1YZtsjmD8QE6MiLZunYmlYNiCZCAn17NdK0ZJ9Qjrc=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-H/p80I3WNohNQRIzLHQcAazwAClPewVuDOcPbftRlrM=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
 <title>Waitlists | Brightwell Studio</title>
 <link rel="icon" href="/assets/favicon.svg">
 <style>
 @font-face{font-family:Source;src:url('/assets/fonts/source-sans-3-normal-400.woff2') format('woff2');font-weight:400 700;font-display:swap}
 @font-face{font-family:News;src:url('/assets/fonts/newsreader-normal-400.woff2') format('woff2');font-display:swap}
 body{background:#f1f5f9;color:#0f172a;font:1.125rem/1.5 Source,system-ui;margin:0}
-main{max-width:31rem;margin:10vh auto;padding:1.5rem}
+main{max-width:31rem;margin:10vh auto;padding:1.5rem clamp(.5rem,5%,1.5rem);overflow-wrap:anywhere}
 a{color:#0e7490;text-underline-offset:.2em;display:inline-block;padding:.7rem 0}
 a:focus-visible{outline:3px solid #0e7490;outline-offset:4px}
-header{display:flex;gap:10px;align-items:center;font-weight:bold}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:bold}
 h1{font:normal clamp(2.2rem,6vw,3.6rem)/1.04 News,Georgia,serif;letter-spacing:-.035em;margin:1.5rem 0 .8rem}
 nav{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
 nav a:first-child{color:white;background:#1e3a8a;padding:.7rem 1rem;border-radius:10px;text-decoration:none}
-@media(prefers-color-scheme:dark){body{background:#0f172a;color:#f1f5f9}a{color:#67e8f9}nav a:first-child{color:#0f172a;background:#67e8f9}}
+[data-theme=midnight] body{background:#0f172a;color:#f1f5f9}
+[data-theme=midnight] a{color:#67e8f9}
+[data-theme=midnight] nav a:first-child{color:#0f172a;background:#67e8f9}
+.palette{display:none;align-items:center;justify-content:center;cursor:pointer;margin-left:auto;flex:none;width:44px;height:44px;padding:0;color:inherit;background:transparent;border:1px solid currentColor;border-radius:50%}
+[data-theme] .palette{display:inline-flex}
+.palette svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.palette[aria-checked=false] .sun,.palette[aria-checked=true] .moon{display:none}
 </style>
 </head>
 <body>
 <main>
-<header><img src="/assets/favicon.svg" alt="" width="38" height="38">Brightwell Studio</header>
+<header><img src="/assets/favicon.svg" alt="" width="38" height="38">Brightwell Studio
+<button class="palette" id="appearance" aria-label="Dark mode" role="switch" aria-checked="false" title="Switch to dark mode">
+<svg class="moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9.1 9.1 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg>
+<svg class="sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+</button>
+</header>
 <h1>Brightwell waitlists</h1>
 <p id="message">Opening this page doesn’t sign you up. If you already joined a waitlist, there’s no need to submit again.</p>
-<nav><a href="/" rel="noreferrer">Return to Brightwell Studio</a><a href="/privacy/#tiktok" rel="noreferrer">Privacy and ad choices</a></nav>
+<nav><a href="/" rel="noreferrer">Return to Brightwell Studio</a><a href="/privacy/#information-we-collect" rel="noreferrer">Privacy and ad choices</a></nav>
 </main>
 <script id="confirmation">
+// Runs in the head so the saved colors apply before the first paint.
+(() => {
+  const key = 'brightwell.theme';
+  const root = document.documentElement;
+  const scheme = document.querySelector('meta[name="color-scheme"]');
+  const tint = document.querySelector('meta[name="theme-color"]');
+  let button;
+
+  function apply(value) {
+    const dark = value === 'midnight';
+    root.dataset.theme = dark ? 'midnight' : 'light';
+    scheme.content = dark ? 'dark' : 'light';
+    tint.content = dark ? '#0F172A' : '#FFFFFF';
+    window.dispatchEvent(new Event('brightwell-theme'));
+    if (button) {
+      button.setAttribute('aria-checked', String(dark));
+      button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+  }
+
+  function restore() {
+    try {
+      apply(localStorage.getItem(key));
+    } catch {
+      apply(root.dataset.theme);
+    }
+  }
+
+  restore();
+  document.addEventListener('DOMContentLoaded', () => {
+    button = document.querySelector('.palette');
+    apply(root.dataset.theme);
+    button.addEventListener('click', () => {
+      apply(root.dataset.theme === 'midnight' ? 'light' : 'midnight');
+      try {
+        localStorage.setItem(key, root.dataset.theme);
+      } catch {
+        // The switch still works on this page when storage is blocked or full.
+      }
+    });
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) restore();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) restore();
+  });
+})();
 (() => {
 const metaPixelId = '1722507386248235';
 const metaPreference = 'brightwell.meta.v1';
+let metaDeclinedHere = false;
 function metaAvailable() {
   return ['https://brightwell.studio', 'http://127.0.0.1:48731'].includes(location.origin) && window.self === window.top &&
     navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
 }
 function metaAllowed() {
-  try { return metaAvailable() && localStorage.getItem(metaPreference) === 'allow'; }
+  try {
+    return !metaDeclinedHere && metaAvailable() && localStorage.getItem(metaPreference) === 'allow' &&
+      sessionStorage.getItem(metaPreference) !== 'deny';
+  }
   catch { return false; }
 }
 function sendMetaEvent(event, parameters) {
@@ -60,15 +125,18 @@ function sendMetaEvent(event, parameters) {
   script.referrerPolicy = 'no-referrer';
   script.src = 'https://connect.facebook.net/en_US/fbevents.js';
   document.head.append(script);
-  window.addEventListener('storage', () => { if (!metaAllowed()) location.reload(); });
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  window.addEventListener('storage', e => {
+    if (!metaDeclinedHere && (e.key === metaPreference || e.key === null) && !metaAllowed()) location.reload();
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted && !metaDeclinedHere) location.reload(); });
 }
 const leadKey = 'brightwell.pendingLead';
 function canMeasureLead() {
   try {
     return location.origin === 'https://brightwell.studio' && window.self === window.top &&
       navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1' &&
-      localStorage.getItem('brightwell.tiktok.v1') === 'allow';
+      localStorage.getItem('brightwell.tiktok.v1') === 'allow' &&
+      sessionStorage.getItem('brightwell.tiktok.v1') !== 'deny';
   } catch { return false; }
 }
 // A confirmation URL, visit, reload or back navigation is never proof of a signup.
@@ -83,10 +151,12 @@ try {
   receipt = JSON.parse(item);
 } catch { return; }
 if (!exact || !/^[0-9a-f-]{36}$/.test(token) || token !== receipt?.nonce ||
+    !['meta','tiktok'].includes(receipt.channel) ||
     !Number.isSafeInteger(receipt.at) || receipt.at > Date.now() || Date.now() - receipt.at > 30000) return;
 const waitlist = receipt.form === 'lifenook' ? 'lifenook_waitlist' :
   receipt.form === 'business' ? 'business_waitlist' : null;
 if (!waitlist) return;
+document.querySelector('a[href="/privacy/#information-we-collect"]')?.setAttribute('href','/privacy/#' + receipt.channel);
 document.querySelector('h1').textContent = 'Thanks for joining the waitlist.';
 document.querySelector('#message').textContent = 'We’ll email you when there’s a relevant testing opportunity. Thanks for helping shape what we build.';
 if (receipt.channel === 'meta') {

@@ -9,8 +9,8 @@ const root = path.join(__dirname, '..');
 const source = process.argv[2] || path.join(root, 'index.html');
 const home = 'https://brightwell.studio/';
 const waitlists = [
-  ['waitlist','https://tally.so/r/9NOGxX','LifeNook'],
-  ['business-interest','https://tally.so/r/WJP9QR','business']
+  ['waitlist','/signup/?form=lifenook','LifeNook'],
+  ['business-interest','/signup/?form=business','business']
 ];
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -79,7 +79,7 @@ async function check(browser, width) {
     assert.ok(await link.evaluate(el=>el===document.activeElement));
   }
   assert.deepEqual(blockedFor(page),[], 'No external requests before choosing Tally');
-  console.log('PASS',width,'both published Tally destinations, keyboard, placement and privacy controls');
+  console.log('PASS',width,'both Brightwell signup destinations, keyboard, placement and privacy controls');
   await page.close();
 }
 
@@ -92,7 +92,7 @@ async function checkSite(browser, width) {
   await serveLocal(page);
 
   await page.goto(home);
-  const urls=waitlists.map(w=>w[1]);
+  const urls=waitlists.map(w=>new URL(w[1],home).href);
   assert.deepEqual(await page.locator('#promise span').allTextContents(),['Plan your day.','Run your business.']);
   assert.match(await page.locator('#about').innerText(),/I’m Justin/);
   assert.equal(await page.locator('#contact a.primary').getAttribute('href'),'mailto:hello@brightwell.studio');
@@ -110,10 +110,16 @@ async function checkSite(browser, width) {
   assert.equal(await page.locator('a[href="https://lifenook.userjot.com"]').count(),1);
   for(const key of ['','development/','development/lifenook/','development/business/','blog/','blog/building-practical-software-for-small-businesses-and-everyday-life/','blog/features-implementation-and-the-learning-curve/']){
     await page.goto(home+key);
-    const links=page.locator('a[href^="https://tally.so/"]');
+    assert.equal(await page.locator('a[href^="https://tally.so/r/"]').count(),0);
+    const links=page.locator('a[href^="/signup/?form="]');
     const actual=await links.evaluateAll(ls=>ls.map(a=>a.href));
-    const expected=key.startsWith('blog/')?[]:key==='development/lifenook/'?[urls[0]]:key==='development/business/'?[urls[1]]:urls;
-    assert.deepEqual([...new Set(actual)],expected);
+    const expected={
+      '':[urls[0],urls[1],urls[1],urls[0],urls[1]],
+      'development/':urls,
+      'development/lifenook/':[urls[0]],
+      'development/business/':[urls[1]]
+    };
+    assert.deepEqual(actual,expected[key]||[],key+' embedded waitlist links');
     assert(await links.evaluateAll(ls=>ls.every(a=>a.relList.contains('noreferrer'))));
     assert.equal(await page.locator('form,iframe,script[src],#waitlist,#preferences').count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -151,9 +157,26 @@ async function checkSite(browser, width) {
 
   await page.goto(home + 'signup/');
   assert.ok(await page.getByRole('heading', {name:'Join a waitlist'}).isVisible());
+  assert.equal(await page.locator('#signup:visible,#signup-frame:visible,#direct:visible').count(),0);
   assert.equal(errors.length, 0, errors.join('\n'));
   console.log('PASS', width, 'homepage, about, blog, legal pages, signup fallback, overflow, console');
   await page.close();
+}
+
+async function checkScriptFallback(browser) {
+  const page=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:600}});
+  await serveLocal(page);
+  await page.goto(home+'signup/?form=business');
+  assert.ok(await page.locator('#appearance').isHidden());
+  assert.equal(await page.locator('#signup:visible,#signup-frame:visible,#direct:visible').count(),0);
+  const links=page.locator('#alternatives a');
+  assert.deepEqual(await links.evaluateAll(ls=>ls.map(a=>a.href)),[
+    'https://tally.so/r/9NOGxX','https://tally.so/r/WJP9QR'
+  ]);
+  assert.ok(await links.first().isVisible() && await links.last().isVisible());
+  assert.deepEqual(blockedFor(page),[]);
+  await page.close();
+  console.log('PASS no scripts, two direct fallback links with no automatic Tally requests');
 }
 
 function assertNoJustinEmail(dir) {
@@ -180,6 +203,7 @@ function assertNoJustinEmail(dir) {
   try {
     await Promise.all([390, 1440].map(width => check(browser,width)));
     await Promise.all([375, 1440].map(width => checkSite(browser,width)));
+    await checkScriptFallback(browser);
   }
   finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

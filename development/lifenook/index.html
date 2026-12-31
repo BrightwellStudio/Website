@@ -2,11 +2,11 @@
 <html lang="en" data-product="life" data-theme="light" data-lighting="prism">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-drJBWKGeaAsiJgLntlYTU/ycCLKkX6PK5DRHZE/lIvs=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-iUvHa4YKi7VkW/Y471KXFdj0Yf2kUK5KLjN7OOpnHko=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/dm-sans-latin.woff2">
-<link rel="preload" as="style" href="/assets/space.92978c31a995.css">
+<link rel="preload" as="style" href="/assets/space.958e1987b4c3.css">
 <script id="theme">
 // Runs in the head so the saved colors apply before the first paint.
 (() => {
@@ -66,10 +66,20 @@
  } catch {}
  root.dataset.lighting=['prism','aurora','dusk','original'].includes(preset)?preset:'prism';
  root.classList.add('js');
+ // The preload and the visible tab must agree, including on reload or Back.
+  const campaignVisit = [...new URLSearchParams(location.search).keys()].some(name =>
+    name.startsWith('utm_') || ['ttclid','tt_test_id','fbclid'].includes(name));
+  function productFromLink(previous) {
+    const saved = history.state?.studioProduct;
+    if (campaignVisit && (saved === 'life' || saved === 'shop')) return saved;
+    if (location.hash === '#business-interest') return 'shop';
+    if (location.hash === '#lifenook-interest') return 'life';
+    if (campaignVisit && previous) return previous;
+    return new URLSearchParams(location.search).get('product') === 'business' ? 'shop' : 'life';
+  }
  // Start the chosen screen early without downloading both product screenshots.
  if (location.pathname === '/' || location.pathname === '/index.html') {
-   const shop = location.hash === '#business-interest' ||
-     (location.hash !== '#lifenook-interest' && new URLSearchParams(location.search).get('product') === 'business');
+   const shop = productFromLink() === 'shop';
    const hero = document.createElement('link');
    hero.rel = 'preload';
    hero.as = 'image';
@@ -77,9 +87,7 @@
    hero.href = shop ? '/assets/business/dec30/inventory.webp' : '/assets/forest-mist/home.webp';
    document.head.append(hero);
  }
-})();
 document.addEventListener('DOMContentLoaded', () => {
-  const root = document.documentElement;
   const one = selector => document.querySelector(selector);
   const all = selector => document.querySelectorAll(selector);
   const presetButtons = all('[data-preset]');
@@ -131,16 +139,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ribbon) {
       halo(ctx,x+radius*.28,y*.8,radius*.88,dark?'#04645d99':'#40e3bd66');
       // Curving bands of colored light behind the real screens.
-      for(let i=0;i<39;i++){
-        const p=i/38;
-        const offset=Math.sin(t*.39+p*3.2)*radius*.057;
+      if (!scene.ribbon || scene.ribbon.dark !== dark) {
         const curve=ctx.createLinearGradient(0,0,w,0);
         curve.addColorStop(0,'#00d59a00');
         curve.addColorStop(.39,'#00d59a00');
         curve.addColorStop(.59,dark?'#6a8eff':'#6ea4eb');
         curve.addColorStop(.86,dark?'#25ffc5':'#00b597');
         curve.addColorStop(1,dark?'#ccdfff':'#5f8def');
-        ctx.strokeStyle=curve;
+        scene.ribbon = {dark, curve};
+      }
+      ctx.strokeStyle=scene.ribbon.curve;
+      for(let i=0;i<39;i++){
+        const p=i/38;
+        const offset=Math.sin(t*.39+p*3.2)*radius*.057;
         ctx.globalAlpha=(dark ? .054 : .088)*(1-p*.68);
         ctx.lineWidth=i%7===0?1.5:Math.max(3,radius*.064);
         ctx.beginPath();
@@ -273,8 +284,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!shop && business.previousElementSibling !== one('.tools-section')) one('.tools-section').after(business);
   }
   // Keep campaign URLs intact. Ad eligibility and permission stay with the consent modules.
-  const campaignVisit = [...new URLSearchParams(location.search).keys()].some(name =>
-    name.startsWith('utm_') || ['ttclid','tt_test_id','fbclid'].includes(name));
+  function productURL(key) {
+    const url = new URL(location.href);
+    if(key==='shop') url.searchParams.set('product','business');
+    else url.searchParams.delete('product');
+    return url;
+  }
   function chooseProduct(key) {
     if(root.dataset.product === key)return;
     if(campaignVisit){
@@ -282,24 +297,10 @@ document.addEventListener('DOMContentLoaded', () => {
       setProduct(key);
       return;
     }
-    const url = new URL(location.href);
-    if(key==='shop')url.searchParams.set('product','business');
-    else url.searchParams.delete('product');
+    const url = productURL(key);
     if (url.hash && !['#top','#products'].includes(url.hash))url.hash='products';
     history.pushState(null,'',url);
     setProduct(key);
-  }
-  function productFromLink(previous){
-    const url = new URL(location.href);
-    const target = document.getElementById(url.hash.slice(1));
-    const scoped = target?.dataset.join;
-    if(campaignVisit){
-      const saved = history.state?.studioProduct;
-      if(saved === 'life' || saved === 'shop')return saved;
-      // A new in-page anchor should keep the selected tab unless it names a waitlist.
-      if(previous && !scoped)return previous;
-    }
-    return scoped || (url.searchParams.get('product')==='business' ? 'shop' : 'life');
   }
   function restoreProduct(event){
     const key=productFromLink(event && root.dataset.product);
@@ -309,7 +310,11 @@ document.addEventListener('DOMContentLoaded', () => {
     else syncProductPanels(key);
     // Older profile links should land on the right waitlist even if that panel started hidden.
     const target = document.getElementById(location.hash.slice(1));
-    if(target?.dataset.join === key) target.scrollIntoView({block:'center',behavior:'instant'});
+    if(target?.dataset.join === key) {
+      // A later in-page link replaces the old interest hash. Retain its product.
+      if (!campaignVisit) history.replaceState(history.state,'',productURL(key));
+      target.scrollIntoView({block:'center',behavior:'instant'});
+    }
   }
 
   function setProduct(key) {
@@ -364,6 +369,8 @@ document.addEventListener('DOMContentLoaded', () => {
     viewer.classList.toggle('guide-view', Boolean(guide));
     if(guide) scroller.append(one('#guide-'+guide).content.cloneNode(true));
     viewer.showModal();
+    syncLoops();
+    refreshScenes();
     viewer.classList.toggle('shop-view',link.classList.contains('shop-screen'));
     viewer.dataset.focus = link.getAttribute('href').split('/').pop();
     setZoom(viewer.classList.contains('shop-view') && window.innerWidth < 760);
@@ -454,9 +461,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const inView = new Set();
   function syncLoops() {
     for (const zone of loopZones) {
-      zone.classList.toggle('in-frame', !document.hidden && inView.has(zone));
+      zone.classList.toggle('in-frame', !document.hidden && !viewer.open && inView.has(zone));
     }
   }
+  viewer.addEventListener('close', () => {
+    syncLoops();
+    refreshScenes();
+  });
   const loops = new IntersectionObserver(entries => {
     for(const {target, isIntersecting} of entries) {
       if(isIntersecting) {
@@ -491,6 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (width !== scene.width || height !== scene.height || ratio !== scene.ratio) {
       scene.ratio = ratio;
       scene.wave = null;
+      scene.ribbon = null;
       scene.width = width;
       scene.height = height;
       canvas.width = Math.floor(width * ratio);
@@ -641,7 +653,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function refreshScenes() {
     cancelAnimationFrame(frame);
-    if (document.hidden) return;
+    if (document.hidden || viewer.open) return;
     for (const scene of scenes) {
       if (!scene.visible) continue;
       sizeScene(scene);
@@ -650,10 +662,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!stopped() && scenes.some(scene=>scene.visible)) frame=requestAnimationFrame(drawLoop);
   }
   function updateMotion() {
+    const resuming = motion.dataset.off === 'true' && !stopped();
     motion.disabled = reduce.matches;
     motion.dataset.off = String(stopped());
     motion.title = reduce.matches ? 'Reduced motion is on' : stopped() ? 'Play motion' : 'Pause motion';
     motion.setAttribute('aria-label',motion.title);
+    // The CSS rules restart when motion is re-enabled. Skip already seen
+    // introductions so text stays visible while the decorative loops resume.
+    if (resuming) {
+      for (const animation of document.getAnimations()) {
+        if (animation.animationName && animation.effect.getTiming().iterations === 1) animation.finish();
+      }
+    }
     refreshScenes();
   }
   motion.addEventListener('click', () => {
@@ -682,6 +702,20 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('popstate',restoreProduct);
   }
 });
+})();
+// Check tab storage first. A failed save must not erase a previous withdrawal.
+function saveAdGrant(key) {
+  const tabDeclined = sessionStorage.getItem(key) === 'deny';
+  localStorage.setItem(key, 'allow');
+  if (tabDeclined) {
+    try { sessionStorage.removeItem(key); }
+    catch (error) {
+      localStorage.setItem(key, 'deny');
+      throw error;
+    }
+  }
+}
+
 // Do not contact TikTok, even to initialize its queue, before permission.
 function configureAdChoices(loadPixel, testMarker) {
   document.addEventListener('DOMContentLoaded', () => {
@@ -723,13 +757,13 @@ function configureAdChoices(loadPixel, testMarker) {
     }
 
     function routeWaitlists() {
-      // Only recognized paid arrivals with permission reach the two embedded waitlists.
+      // Only recognized paid arrivals with permission get a measurement choice at signup.
       // Propagate the channel on internal product links, never the original query or click ID.
       for (const link of document.querySelectorAll('a[href]')) {
         const url = new URL(link.href);
-        if (url.href === 'https://tally.so/r/9NOGxX' || url.href === 'https://tally.so/r/WJP9QR') {
-          const form = url.pathname === '/r/9NOGxX' ? 'lifenook' : 'business';
-          link.href = '/signup/?form=' + form + '&via=tiktok';
+        if (url.origin === location.origin && url.pathname === '/signup/' && !url.hash &&
+            (url.search === '?form=lifenook' || url.search === '?form=business')) {
+          link.href = url.pathname + url.search + '&via=tiktok';
         } else if (url.origin === location.origin && !url.search && url.pathname !== location.pathname &&
                    /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname)) {
           url.search = 'utm_source=tiktok&utm_medium=paid_social';
@@ -741,6 +775,7 @@ function configureAdChoices(loadPixel, testMarker) {
 
     function read() {
       try {
+        if (sessionStorage.getItem(key) === 'deny') return 'deny';
         const value = localStorage.getItem(key);
         return value === 'allow' || value === 'deny' ? value : null;
       }
@@ -770,11 +805,25 @@ function configureAdChoices(loadPixel, testMarker) {
       }
     }
     function choose(choice) {
-      try { localStorage.setItem(key, choice); }
+      try {
+        if (choice === 'allow') saveAdGrant(key);
+        else localStorage.setItem(key, choice);
+      }
       catch {
         storageBlocked = true;
         // A full store may still allow removal of an earlier permission.
-        try { localStorage.removeItem(key); } catch {}
+        try { localStorage.removeItem(key); }
+        catch {
+          // Do not reload with a stale grant if the store is read-only.
+          if (choice === 'deny') {
+            try { sessionStorage.setItem(key, 'deny'); } catch {}
+            try { window.ttq?.revokeConsent?.(); } catch {}
+            started = false;
+            allow.disabled = true;
+            status.textContent = 'TikTok is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
       }
       sync();
       if (storageBlocked && choice === 'allow') panel.showModal();
@@ -784,6 +833,7 @@ function configureAdChoices(loadPixel, testMarker) {
       describe(read());
       panel.showModal();
     });
+    document.getElementById('ad-close').addEventListener('click', () => panel.close());
     allow.addEventListener('click', () => choose('allow'));
     decline.addEventListener('click', () => choose('deny'));
     window.addEventListener('storage', event => {
@@ -810,12 +860,16 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
 }, /^DCPTB63C77U8HS87UMQ0_[0-9]{10}$/);
 const metaPixelId = '1722507386248235';
 const metaPreference = 'brightwell.meta.v1';
+let metaDeclinedHere = false;
 function metaAvailable() {
   return ['https://brightwell.studio', 'http://127.0.0.1:48731'].includes(location.origin) && window.self === window.top &&
     navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
 }
 function metaAllowed() {
-  try { return metaAvailable() && localStorage.getItem(metaPreference) === 'allow'; }
+  try {
+    return !metaDeclinedHere && metaAvailable() && localStorage.getItem(metaPreference) === 'allow' &&
+      sessionStorage.getItem(metaPreference) !== 'deny';
+  }
   catch { return false; }
 }
 function sendMetaEvent(event, parameters) {
@@ -837,8 +891,10 @@ function sendMetaEvent(event, parameters) {
   script.referrerPolicy = 'no-referrer';
   script.src = 'https://connect.facebook.net/en_US/fbevents.js';
   document.head.append(script);
-  window.addEventListener('storage', () => { if (!metaAllowed()) location.reload(); });
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  window.addEventListener('storage', e => {
+    if (!metaDeclinedHere && (e.key === metaPreference || e.key === null) && !metaAllowed()) location.reload();
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted && !metaDeclinedHere) location.reload(); });
 }
 function configureMetaChoices(tracking) {
   document.addEventListener('DOMContentLoaded', () => {
@@ -868,9 +924,32 @@ function configureMetaChoices(tracking) {
       sendMetaEvent('PageView', {});
     }
     function choose(value) {
-      try { localStorage.setItem(metaPreference, value); } catch { panel.close(); return; }
+      if (value === 'deny') {
+        // Revoke first, even if saving the preference fails.
+        try { window.fbq?.('consent','revoke'); } catch {}
+        try { localStorage.setItem(metaPreference, 'deny'); }
+        catch {
+          // A full store may still let us remove an earlier grant.
+          try { localStorage.removeItem(metaPreference); }
+          catch {
+            metaDeclinedHere = true;
+            try { sessionStorage.setItem(metaPreference, 'deny'); } catch {}
+            // Reloading with the old grant still in place could restart measurement.
+            status.textContent = 'Meta is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
+      } else {
+        try {
+          saveAdGrant(metaPreference);
+          metaDeclinedHere = false;
+        } catch {
+          status.textContent = 'Your browser could not save this Meta preference.';
+          return;
+        }
+      }
       panel.close();
-      if (value === 'deny' && window.fbq) { window.fbq('consent','revoke'); location.reload(); return; }
+      if (value === 'deny' && window.fbq) { location.reload(); return; }
       sync();
     }
     allow.addEventListener('click', () => choose('allow'));
@@ -914,11 +993,12 @@ function configureMetaChoices(tracking) {
       if (url.origin === location.origin && url.pathname !== location.pathname &&
           /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname) && !url.search) {
         url.search = tags.toString();
+        link.relList.add('noreferrer');
         link.href = url.href;
       }
-      for (const [key,id] of forms) {
-        if (url.href === 'https://tally.so/r/' + id)
-          link.href = enabled ? '/signup/?form=' + key + '&' + tags : url.href + '?' + tags;
+      for (const key of forms.keys()) {
+        const path = '/signup/?form=' + key;
+        if (url.href === location.origin + path) link.href = path + '&' + tags;
       }
     }
   });
@@ -930,7 +1010,7 @@ configureMetaChoices(true);</script>
 <title>Your LifeNook in development | Brightwell Studio</title>
 <meta name="description" content="Explore our daily planner in development, with reading, study, meal planning and quiet time. See the Android previews and join the waitlist.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-<link rel="stylesheet" href="../../assets/space.92978c31a995.css">
+<link rel="stylesheet" href="../../assets/space.958e1987b4c3.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brightwell Studio">
 <meta property="og:title" content="Your LifeNook in development | Brightwell Studio">
@@ -964,6 +1044,7 @@ configureMetaChoices(true);</script>
     </div>
     <div data-meta-choice><strong>Meta ad measurement</strong><p>Allow Meta to use cookies to measure visits and personalize ads?</p><a href="/privacy/#meta">Privacy details</a><p id="meta-status" role="status"></p></div>
     <div class="ad-actions" data-meta-choice><button type="button" id="meta-decline">Decline Meta</button><button type="button" id="meta-allow">Allow Meta</button></div>
+    <button type="button" id="ad-close">Close without changes</button>
   </div>
 </dialog>
 <header class="nav-shell">
@@ -1002,7 +1083,7 @@ configureMetaChoices(true);</script>
   <div><strong>Forest Mist</strong><small>Theme shown in these screens</small></div>
 </div>
    <div class="product-actions">
-    <a href="https://tally.so/r/9NOGxX" rel="noreferrer" class="primary button" data-join="life" aria-describedby="signup-benefit">Join the LifeNook waitlist <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a href="/signup/?form=lifenook" rel="noreferrer" class="primary button" data-join="life" aria-describedby="signup-benefit">Join the LifeNook waitlist <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     <a class="plain downlink" href="#screens">See Planner and Tools ↓</a></div>
     <p id="signup-benefit">Get an email when beta testing opens and another when the app launches.</p>
  </div><div class="preview-device"><a class="open-image portrait" href="/assets/forest-mist/home.webp" data-title="Home" aria-label="Enlarge home screenshot">
@@ -1011,10 +1092,10 @@ configureMetaChoices(true);</script>
     <div><p class="kicker">Your LifeNook · Forest Mist</p><h2>One look, all day.</h2><p>Check your agenda in Planner, then open Tools to plan dinner, pick up a book or wind down with nature sounds.</p>
     <p class="hint">Select a screenshot to zoom in.</p></div>
     <figure><a class="open-image portrait" href="/assets/forest-mist/planner.webp" data-title="Planner" aria-label="Enlarge planner screenshot">
-  <img src="/assets/forest-mist/planner.webp" width="1170" height="2532" alt="Planner with tasks, a weekly planning appointment and a lunch break.">
+  <img loading="lazy" decoding="async" src="/assets/forest-mist/planner.webp" width="1170" height="2532" alt="Planner with tasks, a weekly planning appointment and a lunch break.">
 </a><figcaption>Planner</figcaption></figure>
     <figure><a class="open-image portrait" href="/assets/forest-mist/tools.webp" data-title="Tools" aria-label="Enlarge tools screenshot">
-  <img src="/assets/forest-mist/tools.webp" width="1170" height="2532" alt="Tools with Calendar, Tasks, Pantry & meals, Reading Nook and Sound Nook.">
+  <img loading="lazy" decoding="async" src="/assets/forest-mist/tools.webp" width="1170" height="2532" alt="Tools with Calendar, Tasks, Pantry & meals, Reading Nook and Sound Nook.">
 </a><figcaption>Tools</figcaption></figure>
   </section><section id="lifenook-updates" class="update-section">
   <div class="bound">

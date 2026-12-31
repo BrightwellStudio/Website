@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-rlU2xMDNyLl2D4LfvAmdTXLhX8CqFtA1hVO4r0Bdnik='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-7xSRPv3P4oGBU8+H1BeFooflBMfbqAtAaPvSBzD3cyE='; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <script id="theme">
@@ -54,6 +54,19 @@
     if (event.persisted) restore();
   });
 })();
+// Check tab storage first. A failed save must not erase a previous withdrawal.
+function saveAdGrant(key) {
+  const tabDeclined = sessionStorage.getItem(key) === 'deny';
+  localStorage.setItem(key, 'allow');
+  if (tabDeclined) {
+    try { sessionStorage.removeItem(key); }
+    catch (error) {
+      localStorage.setItem(key, 'deny');
+      throw error;
+    }
+  }
+}
+
 // Do not contact TikTok, even to initialize its queue, before permission.
 function configureAdChoices(loadPixel, testMarker) {
   document.addEventListener('DOMContentLoaded', () => {
@@ -95,13 +108,13 @@ function configureAdChoices(loadPixel, testMarker) {
     }
 
     function routeWaitlists() {
-      // Only recognized paid arrivals with permission reach the two embedded waitlists.
+      // Only recognized paid arrivals with permission get a measurement choice at signup.
       // Propagate the channel on internal product links, never the original query or click ID.
       for (const link of document.querySelectorAll('a[href]')) {
         const url = new URL(link.href);
-        if (url.href === 'https://tally.so/r/9NOGxX' || url.href === 'https://tally.so/r/WJP9QR') {
-          const form = url.pathname === '/r/9NOGxX' ? 'lifenook' : 'business';
-          link.href = '/signup/?form=' + form + '&via=tiktok';
+        if (url.origin === location.origin && url.pathname === '/signup/' && !url.hash &&
+            (url.search === '?form=lifenook' || url.search === '?form=business')) {
+          link.href = url.pathname + url.search + '&via=tiktok';
         } else if (url.origin === location.origin && !url.search && url.pathname !== location.pathname &&
                    /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname)) {
           url.search = 'utm_source=tiktok&utm_medium=paid_social';
@@ -113,6 +126,7 @@ function configureAdChoices(loadPixel, testMarker) {
 
     function read() {
       try {
+        if (sessionStorage.getItem(key) === 'deny') return 'deny';
         const value = localStorage.getItem(key);
         return value === 'allow' || value === 'deny' ? value : null;
       }
@@ -142,11 +156,25 @@ function configureAdChoices(loadPixel, testMarker) {
       }
     }
     function choose(choice) {
-      try { localStorage.setItem(key, choice); }
+      try {
+        if (choice === 'allow') saveAdGrant(key);
+        else localStorage.setItem(key, choice);
+      }
       catch {
         storageBlocked = true;
         // A full store may still allow removal of an earlier permission.
-        try { localStorage.removeItem(key); } catch {}
+        try { localStorage.removeItem(key); }
+        catch {
+          // Do not reload with a stale grant if the store is read-only.
+          if (choice === 'deny') {
+            try { sessionStorage.setItem(key, 'deny'); } catch {}
+            try { window.ttq?.revokeConsent?.(); } catch {}
+            started = false;
+            allow.disabled = true;
+            status.textContent = 'TikTok is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
       }
       sync();
       if (storageBlocked && choice === 'allow') panel.showModal();
@@ -156,6 +184,7 @@ function configureAdChoices(loadPixel, testMarker) {
       describe(read());
       panel.showModal();
     });
+    document.getElementById('ad-close').addEventListener('click', () => panel.close());
     allow.addEventListener('click', () => choose('allow'));
     decline.addEventListener('click', () => choose('deny'));
     window.addEventListener('storage', event => {
@@ -172,12 +201,16 @@ function configureAdChoices(loadPixel, testMarker) {
 configureAdChoices(null);
 const metaPixelId = '1722507386248235';
 const metaPreference = 'brightwell.meta.v1';
+let metaDeclinedHere = false;
 function metaAvailable() {
   return ['https://brightwell.studio', 'http://127.0.0.1:48731'].includes(location.origin) && window.self === window.top &&
     navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
 }
 function metaAllowed() {
-  try { return metaAvailable() && localStorage.getItem(metaPreference) === 'allow'; }
+  try {
+    return !metaDeclinedHere && metaAvailable() && localStorage.getItem(metaPreference) === 'allow' &&
+      sessionStorage.getItem(metaPreference) !== 'deny';
+  }
   catch { return false; }
 }
 function sendMetaEvent(event, parameters) {
@@ -199,8 +232,10 @@ function sendMetaEvent(event, parameters) {
   script.referrerPolicy = 'no-referrer';
   script.src = 'https://connect.facebook.net/en_US/fbevents.js';
   document.head.append(script);
-  window.addEventListener('storage', () => { if (!metaAllowed()) location.reload(); });
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  window.addEventListener('storage', e => {
+    if (!metaDeclinedHere && (e.key === metaPreference || e.key === null) && !metaAllowed()) location.reload();
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted && !metaDeclinedHere) location.reload(); });
 }
 function configureMetaChoices(tracking) {
   document.addEventListener('DOMContentLoaded', () => {
@@ -230,9 +265,32 @@ function configureMetaChoices(tracking) {
       sendMetaEvent('PageView', {});
     }
     function choose(value) {
-      try { localStorage.setItem(metaPreference, value); } catch { panel.close(); return; }
+      if (value === 'deny') {
+        // Revoke first, even if saving the preference fails.
+        try { window.fbq?.('consent','revoke'); } catch {}
+        try { localStorage.setItem(metaPreference, 'deny'); }
+        catch {
+          // A full store may still let us remove an earlier grant.
+          try { localStorage.removeItem(metaPreference); }
+          catch {
+            metaDeclinedHere = true;
+            try { sessionStorage.setItem(metaPreference, 'deny'); } catch {}
+            // Reloading with the old grant still in place could restart measurement.
+            status.textContent = 'Meta is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
+      } else {
+        try {
+          saveAdGrant(metaPreference);
+          metaDeclinedHere = false;
+        } catch {
+          status.textContent = 'Your browser could not save this Meta preference.';
+          return;
+        }
+      }
       panel.close();
-      if (value === 'deny' && window.fbq) { window.fbq('consent','revoke'); location.reload(); return; }
+      if (value === 'deny' && window.fbq) { location.reload(); return; }
       sync();
     }
     allow.addEventListener('click', () => choose('allow'));
@@ -276,11 +334,12 @@ function configureMetaChoices(tracking) {
       if (url.origin === location.origin && url.pathname !== location.pathname &&
           /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname) && !url.search) {
         url.search = tags.toString();
+        link.relList.add('noreferrer');
         link.href = url.href;
       }
-      for (const [key,id] of forms) {
-        if (url.href === 'https://tally.so/r/' + id)
-          link.href = enabled ? '/signup/?form=' + key + '&' + tags : url.href + '?' + tags;
+      for (const key of forms.keys()) {
+        const path = '/signup/?form=' + key;
+        if (url.href === location.origin + path) link.href = path + '&' + tags;
       }
     }
   });
@@ -291,7 +350,7 @@ configureMetaChoices(false);</script>
 <title>Privacy Policy | Brightwell Studio</title>
 <meta name="description" content="How Brightwell Studio, LLC handles information submitted through brightwell.studio.">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../assets/prism.68f7527b7c3f.css">
+<link rel="stylesheet" href="../assets/prism.b927f8c68582.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brightwell Studio">
 <meta property="og:title" content="Privacy policy | Brightwell Studio">
@@ -337,6 +396,7 @@ configureMetaChoices(false);</script>
     </div>
     <div data-meta-choice><strong>Meta ad measurement</strong><p>Allow Meta to use cookies to measure visits and personalize ads?</p><a href="/privacy/#meta">Privacy details</a><p id="meta-status" role="status"></p></div>
     <div class="ad-actions" data-meta-choice><button type="button" id="meta-decline">Decline Meta</button><button type="button" id="meta-allow">Allow Meta</button></div>
+    <button type="button" id="ad-close">Close without changes</button>
   </div>
 </dialog>
 <main id="main" class="legal-page">
@@ -355,18 +415,18 @@ configureMetaChoices(false);</script>
       </nav>
     </details>
     <p>This policy explains how Brightwell Studio, LLC handles information collected through brightwell.studio. The site is a static company website. You can use it without allowing advertising cookies.</p>
-    <p>If you switch between Light and Midnight, your browser saves that choice on this device for future visits. The setting stays in your browser. You can change it with the switch at the top of any page or remove it by clearing site data for brightwell.studio.</p>
+    <p>Your browser remembers your Light or Midnight theme and whether you paused animations for future visits on this device. Your lighting choice lasts for the current tab. You can change these settings on the homepage or clear site data for brightwell.studio to reset them.</p>
     <h2 id="information-we-collect" tabindex="-1">Information we collect</h2>
-    <p>We use Tally to manage separate waitlists for Your LifeNook and the Business Management Platform. Selecting a waitlist link opens a form hosted by <a href="https://tally.so/help/privacy-policy" rel="noreferrer">Tally</a>. When you submit a form, Tally stores your response for Brightwell Studio. We use your email address to identify duplicate entries on that waitlist. Tally also sends the studio owner an email with your answers. We use these details to review and follow up on waitlist requests. The forms use Google reCAPTCHA to help prevent spam. See Google’s <a href="https://policies.google.com/privacy" rel="noreferrer">Privacy Policy</a> and <a href="https://policies.google.com/terms" rel="noreferrer">Terms of Service</a>.</p>
+    <p>We use Tally to manage separate waitlists for Your LifeNook and the Business Management Platform. When you select a waitlist, we load a form hosted by <a href="https://tally.so/help/privacy-policy" rel="noreferrer">Tally</a> on our signup page. If the form doesn’t load, you can open it directly on Tally. When you submit a form, Tally stores your response for Brightwell Studio. We use your email address to identify duplicate entries on that waitlist. Tally also sends the studio owner an email with your answers. We use these details to review and follow up on waitlist requests. The forms use Google reCAPTCHA to help prevent spam. See Google’s <a href="https://policies.google.com/privacy" rel="noreferrer">Privacy Policy</a> and <a href="https://policies.google.com/terms" rel="noreferrer">Terms of Service</a>.</p>
     <p>Both waitlists require your email address and permission to contact you about the product you choose.</p>
     <p><strong>Your LifeNook.</strong> Your name is optional. Choose iOS or Android so we know which platform you want to test.</p>
     <p><strong>Business Management Platform.</strong> Your name and business name are required so we can review your business for potential testing and pilot opportunities. Your business type and general location are optional. Please leave out street addresses and sensitive information.</p>
     <p><strong>Meta ad links.</strong> If you follow a recognized paid Meta ad link, we pass its platform, campaign, ad set, ad and placement labels to Tally. Tally stores them with your completed waitlist or application so we can count how many responses each ad brings in.</p>
     <p id="meta"><strong>Optional Meta ad measurement.</strong> Meta has its own Ad choices setting. If you allow it, Meta can receive page views, your IP address and browser information and use cookies for advertising. On a supported Facebook or Instagram ad visit, you can separately choose to share a completed signup and its waitlist name. We do not send your form answers. You can decline Meta in Ad choices at any time.</p>
     <p id="tiktok"><strong>Optional TikTok ad measurement.</strong> If you select Allow, the TikTok Pixel shares visits to our home, development, product and blog pages with TikTok, including future visits without an ad link. TikTok receives information about page views and ad landings. It can use cookies set on our site and its own domains, your IP address, browser and device details, page titles, page and referring URLs, ad click IDs and interactions such as button clicks to measure and personalize ads. We don’t load the pixel on signup, privacy or terms pages or send TikTok your waitlist answers. See <a href="https://www.tiktok.com/legal/page/us/privacy-policy/en" rel="noreferrer">TikTok’s Privacy Policy</a> for how it uses and retains data.</p>
-    <p><strong>Optional TikTok signup measurement.</strong> If you arrive through a recognized TikTok ad link and allow ad measurement, we can show the Tally form on our site. A separate, unchecked box lets you share that signup. Only if you check it and Tally confirms your submission will a separate confirmation page send TikTok a lead event identifying which waitlist you joined. TikTok may also record the confirmation page visit and link these events to browser, cookie and ad data for measurement and personalization. We don’t send your answers, contact details or Tally IDs to TikTok. Your browser briefly holds the list label, a time and a single-use random code for this step. The code expires after 30 seconds. Leaving the box unchecked or using Tally directly won’t prevent signup.</p>
+    <p><strong>Optional TikTok signup measurement.</strong> If you arrive through a recognized TikTok ad link and allow ad measurement, you’ll see a separate, unchecked box on our signup page that lets you share that signup. Only if you check it and Tally confirms your submission will a separate confirmation page send TikTok a lead event identifying which waitlist you joined. TikTok may also record the confirmation page visit and link these events to browser, cookie and ad data for measurement and personalization. We don’t send your answers, contact details or Tally IDs to TikTok. Your browser briefly holds the list label, a time and a single-use random code for this step. The code expires after 30 seconds. Leaving the box unchecked or using Tally directly won’t prevent signup.</p>
 <p>We save your general ad choice in this browser until you change it or clear site data. Choose <strong>Ad choices</strong> in the footer and select <strong>Decline</strong> to stop future measurement in this browser. You can still browse and join either waitlist. We honor Global Privacy Control and Do Not Track. You can remove cookies in your browser’s site data settings. TikTok measurement is separate from the optional signup analytics below.</p>
-    <p><strong>Optional analytics.</strong> On our signup page you can choose whether to let Google Analytics count a completed signup. If you opt in and submit, Google receives the form type, ad labels and technical details such as browser and device information. Analytics can set session cookies. We do not send your answers or contact details to Analytics. You can leave the box unchecked and still sign up. This choice is separate from the ad labels stored with your response in Tally. See <a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">how Google uses information from partner sites</a>.</p>
+    <p><strong>Optional analytics.</strong> If you follow a recognized paid Meta link, our signup page may offer you a separate choice to let Google Analytics count a completed signup. If you opt in and submit, Google receives the form type, ad labels and technical details such as browser and device information. Analytics can set session cookies. We do not send your answers or contact details to Analytics. You can leave the box unchecked and still sign up. This choice is separate from the ad labels stored with your response in Tally. See <a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">how Google uses information from partner sites</a>.</p>
     <p>If you email the studio, we receive the information you choose to send.</p>
     <h2 id="how-we-use-information" tabindex="-1">How we use information</h2>
     <p>We use form and email information to measure signup sources, respond, share product updates, gather feedback, or discuss a possible future pilot or collaboration. We do not sell your waitlist answers or contact details.</p>

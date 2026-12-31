@@ -11,5 +11,6 @@
     </div>
     <div data-meta-choice><strong>Meta ad measurement</strong><p>Allow Meta to use cookies to measure visits and personalize ads?</p><a href="/privacy/#meta">Privacy details</a><p id="meta-status" role="status"></p></div>
     <div class="ad-actions" data-meta-choice><button type="button" id="meta-decline">Decline Meta</button><button type="button" id="meta-allow">Allow Meta</button></div>
+    <button type="button" id="ad-close">Close without changes</button>
   </div>
 </dialog>

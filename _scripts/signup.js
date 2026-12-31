@@ -2,8 +2,16 @@
     forms.set('business-pilot','kb5agZ');
     const frame = document.querySelector('#signup-frame');
     const key = params.get('form');
-    if (!unique('form') || !forms.has(key)) return;
+    if (!unique('form') || !forms.has(key)) {
+      // With scripting disabled, the two fallback links still reach the published forms.
+      for (const link of document.querySelectorAll('#alternatives [data-form]')) {
+        link.href = '/signup/?form=' + link.dataset.form;
+      }
+      return;
+    }
     const id = forms.get(key);
+    // Only these two forms use the dark Tally palette. Never reload a form to switch colors.
+    if (key === 'lifenook' || key === 'business') frame.className = 'waitlist';
     const clean = new URL('/signup/',location.origin);
     clean.searchParams.set('form',key);
     tags.forEach((value,name) => clean.searchParams.set(name,value));
@@ -13,12 +21,20 @@
       location.search === '?form=' + key + '&via=tiktok';
     // Discard any unexpected parameters before loading third-party resources.
     history.replaceState(null,'',clean.href);
+    const title = {
+      lifenook:'Your LifeNook waitlist', business:'Small business software waitlist',
+      'lifenook-beta':'Your LifeNook beta application', 'business-pilot':'Business pilot application'
+    }[key];
+    document.title = title + ' | Brightwell Studio';
+    frame.title = title + ' form hosted by Tally';
+    document.querySelector('#signup-title').textContent = title;
     document.querySelector('#alternatives').hidden = true;
     document.querySelector('#signup').hidden = false;
     document.querySelector('#direct').href = 'https://tally.so/r/' + id + (tags.size ? '?' + tags : '');
     const consent = document.querySelector('#analytics');
+    const analyticsAllowed = () => navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
     const eligible = enabled && location.origin === 'https://brightwell.studio' &&
-      tags.size > 0 && navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
+      tags.size > 0 && analyticsAllowed();
     document.querySelector('#choice').hidden = !eligible;
     const share = document.querySelector('#share-lead');
     if (viaMeta) {
@@ -63,7 +79,7 @@
         }
         return;
       }
-      if (!eligible || !consent.checked) return;
+      if (!eligible || !consent.checked || !analyticsAllowed()) return;
       // Never put the Tally payload, respondent ID or answers into the Google data layer.
       window.dataLayer = [];
       function gtag() { window.dataLayer.push(arguments); }

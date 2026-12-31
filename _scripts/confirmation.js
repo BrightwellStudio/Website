@@ -10,10 +10,12 @@ try {
   receipt = JSON.parse(item);
 } catch { return; }
 if (!exact || !/^[0-9a-f-]{36}$/.test(token) || token !== receipt?.nonce ||
+    !['meta','tiktok'].includes(receipt.channel) ||
     !Number.isSafeInteger(receipt.at) || receipt.at > Date.now() || Date.now() - receipt.at > 30000) return;
 const waitlist = receipt.form === 'lifenook' ? 'lifenook_waitlist' :
   receipt.form === 'business' ? 'business_waitlist' : null;
 if (!waitlist) return;
+document.querySelector('a[href="/privacy/#information-we-collect"]')?.setAttribute('href','/privacy/#' + receipt.channel);
 document.querySelector('h1').textContent = 'Thanks for joining the waitlist.';
 document.querySelector('#message').textContent = 'We’ll email you when there’s a relevant testing opportunity. Thanks for helping shape what we build.';
 if (receipt.channel === 'meta') {

@@ -59,8 +59,8 @@ async function run(engine, width) {
     assert.ok(await panel.isVisible());
     assert.equal(await page.evaluate(()=>document.activeElement===document.body),true);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-    assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'https://tally.so/r/9NOGxX');
-    assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'https://tally.so/r/WJP9QR');
+    assert.equal(await page.locator('.choice.lifenook .card-join').getAttribute('href'),'/signup/?form=lifenook');
+    assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'/signup/?form=business');
     assert.ok(await panel.evaluate(el => !el.matches(':modal') && getComputedStyle(el).position === 'static'));
     assert.ok(await panel.evaluate(el => el.offsetHeight <= (innerWidth <= 800 ? 155 : 75)), 'compact notice');
     assert.deepEqual(await panel.locator('button:visible').allTextContents(), ['Decline','Allow']);
@@ -114,6 +114,38 @@ async function run(engine, width) {
     assert.equal(await page.evaluate(()=>sessionStorage.getItem('revoked')),'yes');
     await other.close();
     assert.deepEqual(external.splice(0),[sdk]);
+    // A read-only preference store must not restore a withdrawn permission on reload.
+    await page.evaluate(k=>localStorage.setItem(k,'allow'),key);
+    await go('/');
+    await page.waitForFunction(()=>window.stubLoaded);
+    assert.deepEqual(external.splice(0),[sdk]);
+    await settings.click();
+    const blockPreferenceWrites=()=>page.evaluate(key=>{
+      for (const method of ['setItem','removeItem']) {
+        const original=Storage.prototype[method];
+        Storage.prototype[method]=function(name,...rest) {
+          if (this===localStorage && name===key) throw new DOMException('Read-only store');
+          return original.call(this,name,...rest);
+        };
+      }
+    },key);
+    await page.evaluate(()=>sessionStorage.removeItem('revoked'));
+    await blockPreferenceWrites();
+    await decline.click();
+    assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),key),'deny');
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('revoked')),'yes');
+    await page.reload();
+    await off();
+    assert.deepEqual(external,[]);
+    // A failed re-approval must leave the previous tab-only decline intact.
+    await settings.click();
+    await blockPreferenceWrites();
+    await allow.click();
+    assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),key),'deny');
+    await page.reload();
+    await off();
+    assert.deepEqual(external,[]);
+    await page.evaluate(k=>sessionStorage.removeItem(k),key);
     await page.evaluate(k=>localStorage.removeItem(k),key);
     await go('/development/lifenook/'+paid);
     assert.ok(await panel.isVisible());

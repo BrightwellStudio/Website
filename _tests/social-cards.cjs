@@ -19,8 +19,7 @@ for(const [route,key,title,desc] of pages) {
   files.set('/'+route,route+'index.html');
   if(productRoutes.includes(route)){
     const source=readText(route+'index.html');
-    const form=key==='lifenook'?'9NOGxX':'WJP9QR';
-    assert.ok(source.includes('href="https://tally.so/r/'+form+'"'),route+' correct product waitlist');
+    assert.ok(source.includes('href="/signup/?form='+key+'"'),route+' correct product waitlist');
     assert.ok(source.includes(key==='lifenook'?'assets/forest-mist/':'assets/business/dec30/'),route+' current product gallery');
     assert.match(source,/<meta name="robots" content="noindex,nofollow">/);
   }

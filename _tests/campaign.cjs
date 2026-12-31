@@ -11,20 +11,27 @@ const junk = '&email=private%40example.com&fbclid=secret&utm_id=invalid';
 const origin = 'https://brightwell.studio';
 function simulate(search, allow, privacy=false, isSignup=true, enabled=true) {
   const frame = {contentWindow:{}}, listener={}, scripts=[];
-  const controls={'#signup-frame':frame,'#analytics':{checked:allow},'#choice':{},'#direct':{},'#alternatives':{},'#signup':{}};
-  const links=['https://tally.so/r/9NOGxX','https://tally.so/r/WJP9QR','https://tally.so/r/unknown','https://example.org/',origin+'/development/'].map(href=>({href}));
-  const window = {addEventListener:(k,fn)=>{listener[k]=fn}};
-  const document = {addEventListener:window.addEventListener,querySelector:id=>controls[id],
-    querySelectorAll:()=>links,createElement:()=>({}),head:{append:s=>scripts.push(s)}};
+  const controls={'#signup-frame':frame,'#analytics':{checked:allow},'#choice':{},'#direct':{},'#alternatives':{},'#signup':{},'#signup-title':{}};
+  const links=[origin+'/signup/?form=lifenook',origin+'/signup/?form=business','https://tally.so/r/unknown','https://example.org/',origin+'/development/'].map(href=>({href,relList:new Set()}));
+  controls['meta[name="color-scheme"]']={};
+  controls['meta[name="theme-color"]']={};
+  controls['.palette']={setAttribute(){},addEventListener(){}};
+  const window = {dispatchEvent(){},addEventListener:(k,fn)=>{
+    const previous=listener[k];
+    listener[k]=event=>{previous?.(event);fn(event)};
+  }};
+  const document = {documentElement:{dataset:{}},addEventListener:window.addEventListener,querySelector:id=>controls[id],
+    querySelectorAll:selector=>selector.startsWith('#alternatives')?[]:links,createElement:()=>({}),head:{append:s=>scripts.push(s)}};
   const code = isSignup ? signup : head.slice(head.lastIndexOf('(() => {'), head.lastIndexOf('configureMetaChoices('));
   const updated = code.replace(/const measurement = '[^']*'/,"const measurement = '"+(enabled?'G-0000000000':'')+"'");
   const location = {origin,search:'?'+search,pathname:isSignup?'/signup/':'/'};
-  vm.runInNewContext(updated,{window,document,URL,URLSearchParams,location,history:{replaceState(){}},navigator:{globalPrivacyControl:privacy}});
+  const navigator={globalPrivacyControl:privacy};
+  vm.runInNewContext(updated,{window,document,Event,URL,URLSearchParams,location,history:{replaceState(){}},navigator});
   listener.DOMContentLoaded();
   function send(event='Tally.FormSubmitted',formId='BEZ461',from='https://tally.so',source=frame.contentWindow) {
     listener.message({origin:from,source,data:JSON.stringify({event,payload:{formId,id:'respondent-secret',fields:[{value:'private@example.com'}]}})});
   }
-  return {frame,links,send,scripts,window,controls};
+  return {frame,links,send,scripts,window,controls,navigator};
 }
 test('only the exact compiled script runs on the dedicated page',()=>{
   assert.ok(page.includes("<script id=\"campaign\">"+signup+"</script>"));
@@ -32,7 +39,7 @@ test('only the exact compiled script runs on the dedicated page',()=>{
 });
 test('organic and ambiguous clicks stay unchanged',()=>{
   for (const q of ['','fbclid=secret','utm_source=fb&utm_medium=social',query+'&utm_source=ig']) {
-    assert.equal(simulate(q,false,false,false).links[0].href,'https://tally.so/r/9NOGxX');
+    assert.equal(simulate(q,false,false,false).links[0].href,origin+'/signup/?form=lifenook');
   }
 });
 test('paid links retain only safe labels and approved destinations',()=>{
@@ -42,12 +49,24 @@ test('paid links retain only safe labels and approved destinations',()=>{
   assert.equal(links[2].href,'https://tally.so/r/unknown');
   assert.equal(links[3].href,'https://example.org/');
   assert.equal(links[4].href,origin+'/development/?'+query);
-  assert.equal(simulate(query+junk,false,false,false,false).links[0].href,'https://tally.so/r/9NOGxX?'+query);
+  assert.ok(links[4].relList.has('noreferrer'));
+  assert.equal(simulate(query+junk,false,false,false,false).links[0].href,'/signup/?form=lifenook&'+query);
   assert.equal(simulate('form=unknown&'+query,true).frame.src,undefined);
 });
 test('no Google request without consent, eligible tags and enabled configuration',()=>{
   for(const s of [simulate('form=lifenook-beta&'+query,false),simulate('form=lifenook-beta&'+query,true,true),simulate('form=lifenook-beta',true),simulate('form=lifenook-beta&'+query,true,false,true,false)]) {
     s.send(); assert.equal(s.scripts.length,0); assert.equal(s.window.dataLayer,undefined);
+  }
+});
+test('Google analytics respects a privacy signal enabled after opening the form',()=>{
+  for(const [signal,value] of [['globalPrivacyControl',true],['doNotTrack','1']]){
+    const s=simulate('form=business&'+query,true);
+    assert.equal(s.controls['#choice'].hidden,false);
+    s.navigator[signal]=value;
+    s.send(undefined,'WJP9QR');
+    assert.equal(s.controls['#analytics'].disabled,true);
+    assert.equal(s.scripts.length,0);
+    assert.equal(s.window.dataLayer,undefined);
   }
 });
 test('ignore other windows, forms, non-submit events and views, count an approved submission once',()=>{
