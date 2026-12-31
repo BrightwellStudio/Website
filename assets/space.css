@@ -1122,7 +1122,8 @@ html[data-theme] body .plan-info a.sheet-link{display:inline-flex;gap:10px;align
 footer nav a{min-height:44px}
 html:not(.js) :is(.palette,#lighting,#motion,#ad-settings,.switch,.screen-bar,.quantity,.record-options,#copy-email,#menu-button){display:none}
 html:not(.js) [data-copy][hidden]{display:block!important;margin-top:20px}
-html:not(.js) .hero .summaries{height:auto}
+/* Without the product switch, reserve space for the moving headline above the status. */
+html:not(.js) .hero .summaries{height:auto;padding-top:24px}
 html:not(.js) .nook-stars{display:none}
 @media(max-width:1060px){
  html:not(.js) .nav-shell{position:relative}
