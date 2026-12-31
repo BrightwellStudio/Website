@@ -128,7 +128,8 @@ async function run(engine, width) {
     }
     assert.deepEqual(await page.evaluate(()=>window.ttq.slice()),[['page']]);
     await click('.choice.lifenook .card-join');
-    await page.waitForLoadState('load');
+    // The signup page strips the campaign flag during initialization.
+    await page.waitForURL(site+'/signup/?form=lifenook',{waitUntil:'load',timeout:5000});
     assert.equal(page.url(),site+'/signup/?form=lifenook');
     assert.equal(await wait.isVisible(),true);
     assert.equal(await wait.isChecked(),false);

@@ -1,0 +1,182 @@
+const {fs,path,assert,out,engines,launch,session}=require('./audit-browser.cjs');
+const {sample}=require('./paint-contrast.cjs');
+const hero={
+  headline:'#promise span:first-child',promise:'#promise span+span',
+  products:'.switch button',status:'.hero .status',lead:'.hero .lead',join:'.hero .card-join',
+  explore:'.hero .actions .plain',helper:'.hero .benefit',screens:'.hero [data-view]',
+  caption:'.hero .screen-note',detail:'.hero .sample-note',enlarge:'#enlarge svg',
+  theme:'#appearance svg',motion:'#motion svg',menu:'#menu-button svg'
+};
+const records=[],errors=[];
+const entryOnly=process.argv.includes('--entry-only');
+const quick=process.argv.includes('--diagnostic');
+const summary=()=>{if(out)fs.writeFileSync(path.join(out,'contrast.json'),JSON.stringify(records,null,1))};
+async function check(browser,width,reader){
+  const prefix=browser.browserType().name()+'-'+width;
+  const {page:p,go,click,errors:issues}=await session(browser,width,{colorScheme:'dark',reducedMotion:'no-preference'});
+  const snap=async(name,tab,theme,required=[],look='prism')=>{
+    const state=await p.evaluate(()=>({...document.documentElement.dataset,scroll:scrollY}));
+    assert.equal(state.product,tab,name);
+    assert.equal(state.lighting,look,name);
+    assert.equal(state.theme,theme,name);
+    const id=prefix+'-'+tab+'-'+theme+'-'+name;
+    const keep=out&&(quick||width===390||width===1440);
+    const data=await sample(p,reader,hero,keep?out:null,id);
+    const row={id,state,data,frameType:name.startsWith('entry')?'keyframe replay':'interaction'};
+    records.push(row);
+    const failed=data.filter(d=>!d.ok).map(d=>d.label+' '+(d.review||d.ratio+' < '+d.threshold));
+    for(const key of required) if(!data.some(d=>d.label===key))failed.push('missing '+key);
+    if(failed.length)errors.push(id+' '+failed.join(', '));
+  };
+  const top=['headline','promise','products','lead','helper','explore','status','join','theme','motion'];
+  // Seek to the real first frame even if the runner missed it during navigation.
+  // Transforms may move text. Opacity must not make it unreadable.
+  const seek=position=>p.evaluate(pos=>{
+    for(const a of document.querySelector('.hero').getAnimations({subtree:true})){
+      if(!a.animationName||a.effect.getTiming().iterations!==1) continue;
+      if(pos==='end')a.finish();
+      else {a.pause();a.currentTime=0}
+    }
+  },position);
+  const rest=async()=>{await seek('end');await p.waitForTimeout(210)};
+  const scroll=async (tab,theme,name)=>{
+    await p.evaluate(shop=>{
+      const item=document.querySelector(shop?'.hero .shot:not([hidden]) .sample-note':'.hero .benefit');
+      const r=item.getBoundingClientRect();
+      window.scrollBy({top:Math.max(108,r.bottom-innerHeight+60),behavior:'instant'});
+    },tab==='shop');
+    await p.waitForTimeout(110);
+    assert.ok(await p.evaluate(()=>scrollY>0));
+    await snap(name,tab,theme,['helper','screens','enlarge',...(tab==='shop'?['caption','detail']:[])]);
+    await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  };
+  try{
+    for(const tab of ['life','shop']){
+      const route=tab==='life'?'':'?product=business';
+      await go(route);
+      await seek('start');
+      await snap('entry',tab,'light',top);
+      if(tab==='shop')await scroll(tab,'light','entry-scroll');
+      await rest();
+      await snap('settled',tab,'light',top);
+      await scroll(tab,'light','scrolled');
+      if(quick)continue;
+      await click('#motion');
+      await p.waitForTimeout(220);
+      await snap('paused',tab,'light',top);
+      assert.equal(await p.locator('html').getAttribute('data-paused'),'true');
+      await click('.palette');await p.waitForTimeout(260);
+      await snap('paused',tab,'midnight',top);
+      await go(route,true);
+      await snap('refresh',tab,'midnight',top);
+      await click('#motion');await rest();
+      await scroll(tab,'midnight','scrolled');
+      const other=tab==='life'?'shop':'life';
+      await click('[data-product-choice='+other+']');await rest();
+      await snap('switched',other,'midnight',top);
+      await click('.palette');await p.waitForTimeout(260);
+      await snap('toggle',other,'light',top);
+      await go('',true);await rest();
+      await snap('refresh',other,'light',top);
+      await click('[data-product-choice='+tab+']');await rest();
+      await snap('switched',tab,'light',top);
+    }
+    if(!quick && width===390){
+      for(const look of ['aurora','dusk','original']){
+        await click('#lighting');await click('[data-preset='+look+']');await rest();
+        await snap(look,'shop','light',top,look);
+      }
+    }
+    assert.deepEqual(issues,[],prefix+' page errors');
+    console.log('Checked',prefix);
+  }finally{await p.close();summary()}
+}
+// Freeze the next real animation frame after load or activation. No seeking,
+// font-ready wait or transition delay before the freeze. The browser can be
+// several milliseconds into an animation, so keep timing evidence separately.
+async function checkEntry(browser,reader){
+  const prefix=browser.browserType().name()+'-390-';
+  for(const mode of ['normal','reduce','no-js']){
+    const fallback=mode==='no-js';
+    const {page:p,go,click,errors:issues}=await session(browser,390,{
+      colorScheme:'dark',reducedMotion:mode==='reduce'?'reduce':'no-preference',
+      javaScriptEnabled:!fallback
+    });
+    try{
+      if(!fallback)await p.addInitScript(()=>{
+        if(location.search==='?product=business')localStorage.setItem('brightwell.theme','light');
+        const freeze=source=>{
+          window.__frame=null;
+          requestAnimationFrame(()=>{
+            const active=document.querySelector('.hero').getAnimations({subtree:true}).filter(a=>a.playState==='running');
+            window.__frame={source,ms:performance.now(),fonts:document.fonts.status,
+              times:active.map(a=>[a.animationName||a.transitionProperty,a.currentTime])};
+            for(const a of active)a.pause();
+            window.__resumeFrame=()=>{for(const a of active)a.play()};
+          });
+        };
+        document.addEventListener('DOMContentLoaded',()=>freeze('load'),{once:true});
+        document.addEventListener('click',e=>{
+          if(e.target.closest('[data-product-choice]'))freeze('switch');
+        },true);
+      });
+      const capture=async(tab,source)=>{
+        if(!fallback)await p.waitForFunction(key=>window.__frame?.source===key,source);
+        const state=await p.evaluate(()=>({...document.documentElement.dataset,frame:window.__frame,
+          osDark:matchMedia('(prefers-color-scheme:dark)').matches,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,
+          saved:document.documentElement.classList.contains('js')?localStorage.getItem('brightwell.theme'):null}));
+        assert.ok(state.osDark);
+        assert.equal(state.reduced,mode==='reduce');
+        assert.equal(state.theme,'light');
+        if(!fallback)assert.equal(state.product,tab);
+        const id=prefix+tab+'-light-'+mode+'-'+source;
+        const selectors=fallback?Object.fromEntries(Object.entries(hero).map(([label,sel])=>
+          [label,['lead','helper','join','explore'].includes(label)?sel.replace('.hero ','.hero [data-copy='+tab+'] '):sel])):hero;
+        const data=await sample(p,reader,selectors,out,id);
+        records.push({id,state,data});
+        const required=['lead','helper','join','explore'];
+        if(!fallback||tab==='life')required.push('headline','promise');
+        if(!fallback)required.push('products','theme');
+        for(const key of required)if(!data.some(d=>d.label===key))errors.push(id+' missing '+key);
+        for(const d of data.filter(t=>!t.ok))errors.push(id+' '+d.label+' '+(d.review||d.ratio+' < '+d.threshold));
+        if(!fallback)await p.evaluate(()=>window.__resumeFrame());
+        return state;
+      };
+      if(fallback){
+        await go('');
+        assert.equal(await p.locator('[data-product-choice]:visible').count(),0);
+        for(const [tab,form] of [['life','lifenook'],['shop','business']]){
+          const link=p.locator('[data-copy='+tab+'] .card-join');
+          assert.equal(await link.getAttribute('href'),'/signup/?form='+form);
+          if(tab==='shop')await link.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+          await capture(tab,'fallback');
+        }
+      }else{
+        for(const tab of ['life','shop']){
+          await go(tab==='life'?'':'?product=business',false,true);
+          const state=await capture(tab,'load');
+          if(tab==='shop')assert.equal(state.saved,'light');
+          const other=tab==='life'?'shop':'life';
+          await click('[data-product-choice='+other+']');
+          await capture(other,'switch');
+        }
+      }
+      assert.deepEqual(issues,[]);
+      console.log('Checked',prefix+mode,'initial visibility');
+    }finally{await p.close();summary()}
+  }
+}
+(async()=>{
+  for(const engine of engines){
+    if(quick&&engine.name()!=='webkit')continue;
+    const browser=await launch(engine);
+    try{
+      const reader=await browser.newPage();
+      if(!quick)await checkEntry(browser,reader);
+      if(!entryOnly)for(const width of quick?[390]:[390,430,1440])await check(browser,width,reader);
+    }finally{await browser.close()}
+  }
+  assert.equal(records.length,quick?7:entryOnly?20:164,'Incomplete rendered homepage coverage');
+  assert.equal(errors.length,0,errors.join('\n'));
+  console.log('PASS',records.length,'rendered homepage states');
+})().catch(e=>{console.error(e);process.exitCode=1});

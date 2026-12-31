@@ -214,12 +214,12 @@ h1 span:first-child {
   left: 4px;
   width: var(--selection-width, 39%);
   transform: translateX(var(--selection-offset,0px));
-  background: #e4edff;
+  /* The moving halo must never be the surface carrying the selected text. */
   box-shadow: 0 0 12px #a4c8ff26;
   border-radius: inherit;
 }
 .switch button:hover, .screen-options button:hover, .record-options button:hover { color: white }
-.switch button[aria-pressed=true] { color: #101d40 }
+.switch button[aria-pressed=true] { color: #101d40; background: #e4edff }
 .hero .status { letter-spacing: .015em; text-transform: none; font-size: 15px; margin-bottom: 10px; font-weight: 500 }
 .hero .status span { color: #829dc5 }
 .hero .lead { margin: 0; max-width: 38ch; font-size: clamp(19px,1.6vw,24px); line-height: 1.43; letter-spacing: -.022em; color: #e1e8fb }
@@ -451,9 +451,10 @@ dialog::backdrop { background: #030619d9; backdrop-filter: blur(8px) }
 .panel label:first-of-type { margin-top: 12px }
 .panel label:last-of-type { margin-bottom: 15px }
 /* Motion is opt-in at the stylesheet level. */
-@keyframes rise { from { opacity: .1; transform: translateY(15px) } }
+/* Safari can hold an entrance frame. Keep the ink opaque even at time zero. */
+@keyframes rise { from { transform: translateY(15px) } }
 @keyframes glow { from { opacity: .45 } }
-@keyframes appear { from { opacity: .25; translate: 0 10px } }
+@keyframes appear { from { translate: 0 10px } }
 @keyframes swing {
   0% { translate: 0 -90px; rotate: -9deg; opacity: 0 }
   55% { translate: 0 5px; rotate: 4deg }
@@ -466,18 +467,19 @@ dialog::backdrop { background: #030619d9; backdrop-filter: blur(8px) }
   70% { transform: translate(0,0) rotate(0) rotateX(-3deg) scale(1.018) }
   to { transform: none; opacity: 1 }
 }
-@keyframes stage-in { from { opacity: .52; transform: translateY(22px) } }
+@keyframes stage-in { from { transform: translateY(22px) } }
 @keyframes shine { from { opacity: .05; scale: .7 1.06 } }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-paused=true]) { scroll-behavior: smooth }
   html:not([data-paused=true]) .hero h1 span { animation: rise .65s cubic-bezier(.22,.65,.3,1) backwards }
   html:not([data-paused=true]) .hero h1 span:nth-child(2) { animation-delay: .09s }
   html:not([data-paused=true]) .phone-stage { animation: stage-in .72s ease-out }
-  html:not([data-paused=true]) :is(.shot,.table-shots > div,details[open] p,dialog[open]) { animation: glow .29s ease-out }
+  html:not([data-paused=true]) :is(.shot > a,.table-shots > div) { animation: glow .29s ease-out }
+  html:not([data-paused=true]) :is(details[open] p,dialog[open]) { animation: appear .29s ease-out }
   html:not([data-paused=true]) [data-copy] { animation: appear .4s ease-out }
   html:not([data-paused=true]) .switch::before { transition: width .32s ease, transform .35s cubic-bezier(.2,.7,.25,1) }
   html:not([data-paused=true]) .grid-lines { transition: opacity .42s ease }
-  html:not([data-paused=true]) :is(.primary,.icon,.screen-options button,.switch button,.tool-pair div) { transition: transform .18s ease, background-color .18s ease, color .15s }
+  html:not([data-paused=true]) :is(.primary,.icon,.screen-options button,.switch button,.tool-pair div) { transition: transform .18s ease }
   html:not([data-paused=true]) .plain:hover .icon { transform: translate(3px,-2px) }
   html:not([data-paused=true]) :is(.tool-pair div,.primary):hover { transform: translateY(-3px) }
   html:not([data-paused=true]) .reveal.seen:not(.contact) { animation: appear .58s ease-out }
@@ -670,8 +672,8 @@ dialog::backdrop { background: #030619d9; backdrop-filter: blur(8px) }
 [data-theme=light]:not([data-lighting=original]) :is(.screen-options,.record-options,.switch,#enlarge){background:#ffffffbf}
 [data-theme=light]:not([data-lighting=original]) :is(.screen-options,.record-options,.switch) button{color:#233959}
 [data-theme=light]:not([data-lighting=original]) :is(.screen-options,.record-options) [aria-pressed=true],
-[data-theme=light]:not([data-lighting=original]) .switch::before{background:var(--tone);color:white}
-[data-theme=light]:not([data-lighting=original]) .switch [aria-pressed=true]{color:white}
+[data-theme=light]:not([data-lighting=original]) .switch [aria-pressed=true]{background:var(--tone);color:white}
+[data-theme=light]:not([data-lighting=original]) .switch::before{box-shadow:0 0 12px #244ccc30}
 [data-theme=light]:not([data-lighting=original]) .day-panel{background:linear-gradient(120deg,#fff,var(--beam))}
 [data-theme=light]:not([data-lighting=original]) :is(.planner-story,section.business){background:radial-gradient(ellipse at 30% 50%,var(--tint),transparent 57%),var(--pale)}
 [data-theme=light]:not([data-lighting=original]) :is(.note,.diagram div,.quantity,.tile,#copy-email){color:#fff}
@@ -711,6 +713,14 @@ dialog::backdrop { background: #030619d9; backdrop-filter: blur(8px) }
 .mast h1 span{display:inline;background:linear-gradient(112deg,#9feafc,#a6abff);background-clip:text;color:transparent}
 .mast .dek{max-width:49ch;margin-top:24px;font-size:clamp(18px,1.65vw,24px);line-height:1.48;letter-spacing:-.018em}
 .mast :is(.kicker,.plain){width:fit-content}
+:root[data-theme=light]:not([data-lighting=original]) .mast :is(.screen-note,.sample-note){color:#192f4e}
+/* No bright star should become the local background of a small caption. */
+.shop-top.mast .light-field canvas{opacity:.35}
+:root:is([data-theme=midnight],[data-lighting=original]) .hero .benefit{color:#cbd8f2}
+/* A one-character gradient has no full-width color stops. */
+:root[data-theme=light]:not([data-lighting=original]) .mast:has(+ .index-posts) h1 span{
+  background:none;color:var(--tone);-webkit-text-fill-color:currentColor
+}
 .index-posts{padding:20px 0 38px}
 .post-feature{display:grid;grid-template-columns:.92fr 1.08fr;gap:8%;align-items:center;padding-block:clamp(48px,6vw,85px)}
 .post-feature+.post-feature{border-top:1px solid var(--line)}
@@ -835,6 +845,15 @@ p.post-meta,.shot-date,.eyebrow,.update-heading time,.dated time{font-size:15px;
 }
 /* Keep the reading areas quiet, especially across the network of narrow layouts. */
 [data-lighting]:not([data-lighting=original]) .hero h1 span:nth-child(2){background:none;-webkit-text-fill-color:currentColor;color:inherit}
+/* Original studio intentionally uses a dark hero in either site theme. */
+:root[data-theme=light]:not([data-lighting=original]) .hero :is(#promise span+span,.lead,.actions .plain,.screen-note){
+  color:#0e1c37;
+  -webkit-text-fill-color:currentColor;
+}
+:root[data-theme=light]:not([data-lighting=original]) .hero :is(.benefit,.sample-note,.status span){
+  color:#253955;
+  -webkit-text-fill-color:currentColor;
+}
 .home-art{aspect-ratio:1.9}
 .home-art img{width:112%;left:-6%;transform:translateY(-78.9%)}
 .stock-art{aspect-ratio:1.9}
@@ -952,6 +971,12 @@ p.post-meta,.shot-date,.eyebrow,.update-heading time,.dated time{font-size:15px;
 @media(max-width:360px){.price-story p.kicker{letter-spacing:.045em}.price-readout span{font-size:13px}}
 
 [data-product=shop] .hero .light-field canvas{mask-image:linear-gradient(to bottom,#000 4%,#000a 44%,#0001 70%,#0001 88%,#000 100%)}
+/* On phones the particles are directly behind the centered copy. */
+@media(max-width:850px){
+  :root:is([data-theme=midnight],[data-lighting=original]) .hero .light-field canvas{
+    mask-image:linear-gradient(to bottom,#0004 0,#0003 560px,#000 825px)
+  }
+}
 @media(max-width:850px){.price-story{gap:26px}.price-story .table-shots{margin:0}}
 @media(max-width:760px){
  #viewer.landscape .bar{padding:8px;gap:6px;font-size:15px}

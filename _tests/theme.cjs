@@ -58,6 +58,8 @@ async function checkControl(page) {
   else await button.click();
   await checkMode(page, true);
   await button.press('Space');
+  // A mobile engine can finish the synthesized click after keyup returns.
+  await page.waitForFunction(() => document.documentElement.dataset.theme==='light',null,{timeout:1500});
   await checkMode(page, false);
 }
 

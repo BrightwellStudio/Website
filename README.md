@@ -58,17 +58,24 @@ The homepage, product, development and blog pages use `assets/space.css` and `_s
 
 ### Release verification
 
+1. Before every release, run `node _tests/release-audit.cjs` from this checkout with the workflow's pinned Playwright, Chrome (`CHROME_PATH`) and WebKit. The command runs the existing checks and the five additional suites. The workflow runs the same additional suites with `--additional`. Keep the printed evidence directory with the revision tested. Use a fresh directory if setting `QA_SCREENSHOT_DIR`.
+2. Review the inventory and results. Every tracked HTML page including signup and confirmation must be covered. Review representative phone and desktop captures, both product selections, menus, the contact section, legal pages, readable captions, keyboard focus, enlarged text and loading failures. Check the full suite result, not a partial log or a screenshot from an earlier build. A failed, blocked, skipped or incomplete required check **stops the release**. Resolve it and rerun on the exact candidate before approval.
+3. After an approved rollout, run `node _tests/release-audit.cjs --live` from a network allowed to reach the site with the released revision checked out. This read-only check requires the matching release header, rendered UI, styles, paths, links, anchors and motion. Check both waitlist entry links and fallback destinations without submitting. Record a separate result for the live domain. A stale revision, challenge, missing page or untested state stays open and blocks sign-off. Never relax a protection to make the check pass.
+4. On physical iPhone Safari, open a fresh light homepage, switch between products, scroll to each caption, pause and resume, change to Midnight and back, then refresh. Confirm the headline, descriptions, links and helper text remain readable the entire time. Record the device and result separately. Browser emulation cannot close a hardware-specific observation.
+
+`_tests/hero-contrast.cjs` checks startup, settled, switched, scrolled, paused and reloaded views. It compares captures with and without text on the same frozen frame, accounting for text fill, ancestor opacity and gradients. Targets are 4.5 to 1 for regular text and 3 to 1 for large text and control icons. `_tests/site-audit.cjs` checks first-viewport contrast, full-document geometry, targets, text at 100% and 125%, local links and assets. The zoom suites cover additional compact and 200% CSS zoom paths. `_tests/waitlist-fixtures.cjs` checks both signups with local stand-ins. No form submissions or provider-side validation are part of the audit.
+
 Pull requests test the checkout. Pushes to main also require GitHub Pages to confirm the exact commit, publisher and destination within three minutes. The workflow downloads the archive associated with that deployment, checks its SHA-256 digest and compares the HTML, assets, images, robots.txt and sitemap with the browser-tested files. A missing, expired or changed archive fails the check. Re-run against a fresh deployment if the archive has expired.
 
 Cloudflare has challenged requests from GitHub's hosted runners. A green automatic run verifies the published build only. It cannot confirm public availability or cache freshness. No firewall exception is needed.
 
-For each release, run `node _tests/visual-layout.cjs --live --wait-for-deployment` locally with Playwright, Chromium and WebKit installed. This checks rendered content, navigation, signups without submitting, the contact link, actual styles, sitemap and robots. An HTTP 403 fails live verification. The optional direct test in Run workflow also fails on denied access. Use a real phone for final iOS or in-app browser acceptance.
+The optional direct test in Run workflow also fails on denied access. To wait for a deployment before starting the live audit, use `node _tests/visual-layout.cjs --live --wait-for-deployment` first.
 
 ### Motion and waitlist verification
 
 The two product buttons switch previews. Ordinary waitlist links open the corresponding form on Brightwell. The separate ad measurement receipt only operates under its existing campaign and consent conditions. The browser QA workflow runs `node _tests/meta-isolated.cjs` with simulated Meta events. Never submit test records in browser QA.
 
-Use `node _tests/narrow-header.cjs` and `node _tests/story-zoom.cjs` for extra local checks before release. These include narrow navigation, 200% CSS zoom, both plan guides and the candle calculator. CSS zoom simulates layout pressure. Physical phone testing remains separate.
+The required narrow-header and story-zoom suites include narrow navigation, 200% CSS zoom, both plan guides and the candle calculator. CSS zoom simulates layout pressure. Physical phone testing remains separate.
 
 The planner signals, stars, hanging signs and tool icons loop while visible. The header pause control and system reduced motion take priority. Headings and panels enter once. The visual suite checks both planner signals after the previous stopping point on desktop and mobile. Run `node _tests/visual-layout.cjs --motion-only` or add `--live` to check the deployed build.
 

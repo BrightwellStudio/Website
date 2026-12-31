@@ -56,6 +56,10 @@ jobs:
         env:
           QA_SCREENSHOT_DIR: qa-screenshots/checkout
         run: node _tests/visual-layout.cjs
+      - name: Check rendered contrast, text size, tap targets and both mock waitlists
+        env:
+          QA_SCREENSHOT_DIR: qa-screenshots/checkout
+        run: node _tests/release-audit.cjs --additional
       - name: Verify GitHub Pages deployment and compare published files
         if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
         env:
@@ -64,12 +68,12 @@ jobs:
           node _tests/pages-deployment.cjs --verify-build
           echo '### GitHub Pages release verified' >> "$GITHUB_STEP_SUMMARY"
           echo 'The Pages deployment and published files match the browser-tested commit. This does not verify public access through Cloudflare.' >> "$GITHUB_STEP_SUMMARY"
-          echo 'For public sign-off, run `node _tests/visual-layout.cjs --live` from an allowed network. A hosted live test runs only when explicitly selected.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'For public sign-off, run `node _tests/release-audit.cjs --live` from an allowed network after rollout. A hosted live test runs only when explicitly selected.' >> "$GITHUB_STEP_SUMMARY"
       - name: Strict public domain browser verification
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.live_site }}
         env:
           QA_SCREENSHOT_DIR: qa-screenshots/live
-        run: node _tests/visual-layout.cjs --live
+        run: node _tests/release-audit.cjs --live
       - name: Save full-page mobile and desktop screenshots
         if: ${{ always() }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
