@@ -20,7 +20,7 @@ for(const [route,key,title,desc] of pages) {
   if(productRoutes.includes(route)){
     const source=readText(route+'index.html');
     assert.ok(source.includes('href="/signup/?form='+key+'"'),route+' correct product waitlist');
-    assert.ok(source.includes(key==='lifenook'?'assets/forest-mist/':'assets/business/dec30/'),route+' current product gallery');
+    assert.ok(source.includes(key==='lifenook'?'assets/forest-mist/':'assets/busygrove/inventory.webp'),route+' current product gallery');
     assert.match(source,/<meta name="robots" content="noindex,nofollow">/);
   }
 }

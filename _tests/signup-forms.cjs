@@ -10,7 +10,7 @@ const source = process.argv[2] || path.join(root, 'index.html');
 const home = 'https://brightwell.studio/';
 const waitlists = [
   ['waitlist','/signup/?form=lifenook','LifeNook'],
-  ['business-interest','/signup/?form=business','business']
+  ['business-interest','/signup/?form=business','BusyGrove']
 ];
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -74,6 +74,16 @@ async function check(browser, width) {
     assert.ok(await link.isVisible());
     assert.equal(await link.getAttribute('href'),url);
     assert.ok((await link.innerText()).includes(product));
+    if (id==='business-interest') {
+      assert.equal(await page.locator('[data-product-choice=shop]').innerText(),'BusyGrove');
+      assert.ok(await page.getByText('How much will BusyGrove cost?',{exact:true}).isVisible());
+      const visit = page.locator('.choice.business a.grove-link');
+      assert.equal(await visit.getAttribute('href'),'https://busygrove.com/');
+      assert.equal(await visit.getAttribute('rel'),'noreferrer');
+      assert.equal(await visit.locator('img:visible').count(),1);
+      assert.equal(await visit.locator('img:visible').getAttribute('alt'),'BusyGrove');
+      assert.match(await page.locator('.choice.business .status').innerText(),/in development/i);
+    }
     assert.equal(await link.getAttribute('rel'),'noreferrer');
     await link.focus();
     assert.ok(await link.evaluate(el=>el===document.activeElement));
@@ -115,7 +125,7 @@ async function checkSite(browser, width) {
     const actual=await links.evaluateAll(ls=>ls.map(a=>a.href));
     const expected={
       '':[urls[0],urls[1],urls[1],urls[0],urls[1]],
-      'development/':urls,
+      'development/':[...urls,urls[1]], // The founder's note links directly to BusyGrove too.
       'development/lifenook/':[urls[0]],
       'development/business/':[urls[1]]
     };
@@ -142,7 +152,7 @@ async function checkSite(browser, width) {
   assert.ok(await page.getByRole('button', {name:'Ad choices'}).isVisible());
   const privacy = await page.locator('main').innerText();
   assert.match(privacy, /Your LifeNook\. Your name is optional\. Choose iOS or Android so we know which platform you want to test\./);
-  assert.match(privacy, /Business Management Platform\. Your name and business name are required/);
+  assert.match(privacy, /BusyGrove\. Your name and business name are required/);
   assert.match(privacy, /Your business type and general location are optional\./);
   assert.ok(await page.locator('a[href="mailto:hello@brightwell.studio"]').count());
   assert.equal((await page.content()).includes(['justin', 'brightwell.studio'].join('@')), false);
@@ -197,6 +207,15 @@ function assertNoJustinEmail(dir) {
   assert.equal(fs.readFileSync(path.join(root, 'CNAME'), 'utf8').trim(), 'brightwell.studio');
   assert.ok(!fs.existsSync(path.join(root, 'lifenook-preview', 'index.html')));
   assertNoJustinEmail(root);
+  const updates = fs.readFileSync(path.join(root,'development/index.html'),'utf8');
+  const announcement = updates.match(/<article [^>]*id="introducing-busygrove"[\s\S]*?<\/article>/)?.[0];
+  assert.ok(announcement && announcement.includes('Introducing BusyGrove'));
+  assert.match(announcement, /href="\/signup\/\?form=business"[^>]*>Join the BusyGrove waitlist/);
+  assert.match(updates, /href="\/development\/business\/">Explore BusyGrove/);
+  for (const route of ['','signup/','development/','development/business/','blog/','privacy/','terms/']) {
+    const markup=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
+    assert.doesNotMatch(markup,/\b(?:name tba|project x|saas|business waitlist|business management platform|how much will the business software cost)\b/i, route+' stale product name');
+  }
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || undefined, chromiumSandbox: true
   });

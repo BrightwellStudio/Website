@@ -26,7 +26,7 @@
    hero.rel = 'preload';
    hero.as = 'image';
    hero.fetchPriority = 'high';
-   hero.href = shop ? '/assets/business/dec30/inventory.webp' : '/assets/forest-mist/home.webp';
+   hero.href = shop ? '/assets/busygrove/inventory.webp' : '/assets/forest-mist/home.webp';
    document.head.append(hero);
  }
 document.addEventListener('DOMContentLoaded', () => {

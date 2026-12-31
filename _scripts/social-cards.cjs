@@ -5,12 +5,12 @@ const {pathToFileURL}=require('node:url');
 const path=require('node:path'), fs=require('node:fs');
 const layout=require('./card-layout.cjs');
 const out=path.resolve(process.argv[2] || '../Card-exports');
-const home={first:'Plan your day.',second:'Run your business.',caption:'A daily planner and a business platform,<br>both in development.'};
+const home={first:'Plan your day.',second:'Run your business.',caption:'Your LifeNook and BusyGrove,<br>both in development.'};
 const cards={
  home:{...home,art:'day'},
  development:{first:'What we’re',second:'testing.',caption:'A closer look at our two products<br>in development.',art:'dev',size:96,ital:97},
  lifenook:{first:'Your LifeNook',second:'Time to unwind.',caption:'A planner for daily routines, study<br>and quiet time. In development.',art:'life',size:94},
- business:{first:'Business tools',second:'for makers.',caption:'Inventory, production and costing<br>in one platform. In development.',art:'shop',size:94,ital:98,amber:true},
+ business:{first:'BusyGrove',second:'for makers.',caption:'Inventory and product costing<br>for small businesses. In development.',art:'shop',size:94,ital:98,amber:true},
  blog:{first:'From the',second:'studio.',caption:'Notes on building software for<br>daily life and small businesses.',art:'mark',ital:104},
  privacy:{first:'Privacy',second:'policy.',caption:'How Brightwell Studio handles<br>your information.',art:'mark',size:96},
  terms:{first:'Terms',second:'of use.',caption:'Terms for using the Brightwell Studio<br>website and waitlists.',art:'mark',size:97,amber:true},

@@ -2,11 +2,11 @@
 <html lang="en" data-product="life" data-theme="light" data-lighting="prism">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-iUvHa4YKi7VkW/Y471KXFdj0Yf2kUK5KLjN7OOpnHko=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-783MaJ4DsgQndiI9WBUt/AYcXXfxngKb6HAde7qUPoU=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/dm-sans-latin.woff2">
-<link rel="preload" as="style" href="/assets/space.3933904f1c97.css">
+<link rel="preload" as="style" href="/assets/space.62733d9ba46e.css">
 <script id="theme">
 // Runs in the head so the saved colors apply before the first paint.
 (() => {
@@ -84,7 +84,7 @@
    hero.rel = 'preload';
    hero.as = 'image';
    hero.fetchPriority = 'high';
-   hero.href = shop ? '/assets/business/dec30/inventory.webp' : '/assets/forest-mist/home.webp';
+   hero.href = shop ? '/assets/busygrove/inventory.webp' : '/assets/forest-mist/home.webp';
    document.head.append(hero);
  }
 document.addEventListener('DOMContentLoaded', () => {
@@ -1009,12 +1009,12 @@ configureMetaChoices(true);</script>
 <title>Building Practical Software for Small Businesses and Everyday Life | Brightwell Studio</title>
 <meta name="description" content="Brightwell Studio founder Justin shares the thinking behind two products in development.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-<link rel="stylesheet" href="../../assets/space.3933904f1c97.css">
+<link rel="stylesheet" href="../../assets/space.62733d9ba46e.css">
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Brightwell Studio">
 <meta property="og:title" content="Building practical software | Brightwell Studio">
-<meta property="og:description" content="Why we started work on Your LifeNook and a small business platform, and the everyday problems behind both products.">
+<meta property="og:description" content="Why we started work on Your LifeNook and BusyGrove, and the everyday problems behind both products.">
 <meta property="og:url" content="https://brightwell.studio/blog/building-practical-software-for-small-businesses-and-everyday-life/">
 <meta property="og:image" content="https://brightwell.studio/assets/social/building.a4a7c7f46c06.png">
 <meta property="og:image:type" content="image/png">
@@ -1024,7 +1024,7 @@ configureMetaChoices(true);</script>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@BrightwellDev">
 <meta name="twitter:title" content="Building practical software | Brightwell Studio">
-<meta name="twitter:description" content="Why we started work on Your LifeNook and a small business platform, and the everyday problems behind both products.">
+<meta name="twitter:description" content="Why we started work on Your LifeNook and BusyGrove, and the everyday problems behind both products.">
 <meta name="twitter:image" content="https://brightwell.studio/assets/social/building.a4a7c7f46c06.png">
 <meta name="twitter:image:alt" content="Building practical software. The Reading Nook companion and sample candle inventory from two products in development.">
   <link rel="canonical" href="https://brightwell.studio/blog/building-practical-software-for-small-businesses-and-everyday-life/">
@@ -1059,7 +1059,7 @@ configureMetaChoices(true);</script>
       </div>
   </div>
       <nav id="menu" aria-label="Main">
-        <a href="/#products">Products</a>
+        <a href="/#products">Products</a><a class="grove-site" href="https://busygrove.com/" rel="noreferrer" aria-label="BusyGrove.com">BusyGrove.com <span aria-hidden="true">↗</span></a>
         <a href="/development/">Updates</a>
         <a href="/blog/" aria-current="page">Blog</a>
         <a href="/#about">About</a>
@@ -1086,7 +1086,7 @@ configureMetaChoices(true);</script>
       <summary>In this article</summary>
       <nav aria-label="Page sections">
         <a href="#why-small-business-management-can-feel">Why Small-Business Management Can Feel Fragmented</a>
-        <a href="#a-small-business-platform-designed-around">A Small-Business Platform Designed Around Essential Workflows</a>
+        <a href="#a-small-business-platform-designed-around">BusyGrove and the daily work of running a shop</a>
         <a href="#starting-with-customer-research-and-pilot">Starting With Customer Research and Pilot Feedback</a>
         <a href="#introducing-your-lifenook-a-personal-productivity">Introducing Your LifeNook: A Personal Productivity Application in Development</a>
         <a href="#using-ai-assisted-development-responsibly">Using AI-Assisted Development Responsibly</a>
@@ -1095,14 +1095,14 @@ configureMetaChoices(true);</script>
     </details>
 <p class="small"><em>Product name updated to Your LifeNook.</em></p>
     <p>Running a small business often means keeping track of a remarkable number of details. Inventory, orders, costs, customer needs and daily tasks can all compete for attention. When that information is scattered across spreadsheets, messages and separate applications, finding a clear picture of the business can take time that owners would rather spend serving customers.</p>
-<p>That challenge is at the center of the work underway at <strong>Brightwell Studio, LLC</strong>, a Mississippi-based software company I founded to create practical digital tools. My primary focus is a small-business management platform designed for independent sellers, retailers and service businesses. I am also developing Your LifeNook, a personal productivity application intended to help people organize everyday responsibilities.</p>
+<p>That challenge is at the center of the work underway at <strong>Brightwell Studio, LLC</strong>, a Mississippi-based software company I founded to create practical digital tools. I’m building BusyGrove, a platform designed for independent sellers, retailers and service businesses. I am also developing Your LifeNook, a personal productivity application intended to help people organize everyday responsibilities.</p>
 <p>Both products are in development. Their final features, pricing and availability have not been finalized. For now, the priority is listening, learning and testing ideas that respond to real needs.</p>
 <h2 id="why-small-business-management-can-feel" tabindex="-1">Why Small-Business Management Can Feel Fragmented</h2>
 <p>Independent business owners are often responsible for far more than the service or product they provide. They may need to track what is available, follow up on orders, account for costs and decide what deserves attention next—all while keeping up with customers.</p>
 <p>Spreadsheets and individual applications can be useful. The difficulty comes when important information is spread across too many places. A business owner might need to review several records to answer a seemingly simple question, such as what an order costs to fulfill or which tasks need attention today.</p>
 <p>That fragmentation can make routine decisions harder than they need to be. It can also make it difficult to see how different parts of the business connect. An order, for example, may relate to inventory, expenses, customer communication and a deadline. When each piece is tracked separately, owners have to do the work of bringing the picture together.</p>
-<h2 id="a-small-business-platform-designed-around" tabindex="-1">A Small-Business Platform Designed Around Essential Workflows</h2>
-<p>Brightwell Studio’s primary product is a small-business management platform in development. The goal is to bring essential workflows into one place so owners can organize operations, understand costs and spend more time serving customers.</p>
+<h2 id="a-small-business-platform-designed-around" tabindex="-1">BusyGrove and the daily work of running a shop</h2>
+<p>BusyGrove is our small-business management software in development. The goal is to bring essential workflows into one place so owners can organize operations, understand costs and spend more time serving customers.</p>
 <p>The platform is being designed with independent sellers, retailers and service businesses in mind. Those groups do not all work in the same way, and a useful tool should begin with an understanding of the problems people actually face rather than assumptions about how every business operates.</p>
 <p>The areas guiding this work include:</p>
 <ul><li><strong>Organizing operational information:</strong> Making it easier to keep important business details in a more coherent place.</li><li><strong>Understanding costs:</strong> Helping owners make sense of the expenses connected to their work and decisions.</li><li><strong>Managing daily responsibilities:</strong> Exploring workflows that support the practical tasks owners handle as part of running a business.</li><li><strong>Connecting related work:</strong> Considering how information about inventory, orders and other responsibilities fits together.</li></ul>
@@ -1115,7 +1115,7 @@ configureMetaChoices(true);</script>
 <h2 id="introducing-your-lifenook-a-personal-productivity" tabindex="-1">Introducing Your LifeNook: A Personal Productivity Application in Development</h2>
 <p>Brightwell Studio’s second product, <strong>Your LifeNook</strong>, is a personal productivity application in development. It is being designed to help people organize tasks, plans and everyday responsibilities in a welcoming digital space.</p>
 <p>Personal organization can involve more than a list of things to do. People often balance appointments, plans, reminders and small responsibilities that do not fit neatly into one category. Your LifeNook’s direction starts with the idea that a digital space for those details should feel approachable as well as useful.</p>
-<p>Like the small-business platform, Your LifeNook is still being developed. Its final features, pricing and availability have not been finalized. The focus is on exploring a product direction that can help people bring more structure to everyday life without losing sight of what makes a tool comfortable to use.</p>
+<p>Like BusyGrove, Your LifeNook is still being developed. Its final features, pricing and availability have not been finalized. The focus is on exploring a product direction that can help people bring more structure to everyday life without losing sight of what makes a tool comfortable to use.</p>
 <h2 id="using-ai-assisted-development-responsibly" tabindex="-1">Using AI-Assisted Development Responsibly</h2>
 <p>I use AI-assisted development while continuing to build my skills in software development, customer research and entrepreneurship. AI can be part of the development process, but it does not replace the responsibility to evaluate the work.</p>
 <p>That responsibility includes questioning output, testing software and making decisions based on what users actually need. A suggestion is not automatically a solution, and a working piece of software is not necessarily a useful one. Development still requires judgment about whether an idea is understandable, appropriate and aligned with the problem it is meant to address.</p>

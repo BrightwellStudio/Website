@@ -88,7 +88,7 @@ test('all four routes carry numeric Meta labels, including Instagram, with separ
   for (const [key,id] of Object.entries({lifenook:'9NOGxX',business:'WJP9QR','lifenook-beta':'BEZ461','business-pilot':'kb5agZ'})){
     const paid = 'utm_source=ig&utm_medium=paid_social&utm_campaign=123&utm_id=123&utm_term=456&utm_content=789&placement=Instagram_Stories';
     const s=simulate('form='+key+'&'+paid,true);
-    assert.equal(s.frame.src,'https://tally.so/embed/'+id+'?alignLeft=1&'+paid);
+    assert.equal(s.frame.src,'https://tally.so/embed/'+id+'?alignLeft=1&'+(id==='WJP9QR'?'hideTitle=1&':'')+paid);
     s.send(undefined,id);
     assert.equal(s.window.dataLayer[3][2].signup_form,key);
   }

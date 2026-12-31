@@ -2,7 +2,7 @@
 // variable fonts and development captures used on the public-facing pages.
 const fs = require('node:fs');
 const logo = fs.readFileSync('index.html','utf8').match(/<svg [^>]*class="studio-logo"[\s\S]*?<\/svg>/)[0].replace(/<rect [^>]*\/>/,'');
-const css = fs.readFileSync(fs.readFileSync('index.html','utf8').match(/href="(assets\/prism\.[0-9a-f]+\.css)"/)[1],'utf8').split('*{box-sizing')[0].replaceAll('url("fonts/','url("assets/fonts/');
+const css = fs.readFileSync('assets/prism.css','utf8').split('*{box-sizing')[0].replaceAll('url("fonts/','url("assets/fonts/');
 const shots = {
   planner:['2026-12-27/android-planner',1080],
   reading:['2026-12-27-preview/reading-nook',1080],

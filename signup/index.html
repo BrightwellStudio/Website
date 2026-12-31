@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-H1uPIZOkNTFaZngQgx5DizGmAB8Maavy4OIRv05JuBg=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-51nHruhzTMce8M3PyRzx26k91w2ljOjwBYrskROQ2qY=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
 <title>Sign up | Brightwell Studio</title>
 <link rel="icon" href="/assets/favicon.svg">
 <style>
@@ -194,8 +194,8 @@ function canMeasureLead() {
     // Discard any unexpected parameters before loading third-party resources.
     history.replaceState(null,'',clean.href);
     const title = {
-      lifenook:'Your LifeNook waitlist', business:'Small business software waitlist',
-      'lifenook-beta':'Your LifeNook beta application', 'business-pilot':'Business pilot application'
+      lifenook:'Your LifeNook waitlist', business:'BusyGrove waitlist',
+      'lifenook-beta':'Your LifeNook beta application', 'business-pilot':'BusyGrove pilot application'
     }[key];
     document.title = title + ' | Brightwell Studio';
     frame.title = title + ' form hosted by Tally';
@@ -268,7 +268,7 @@ function canMeasureLead() {
       script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurement;
       document.head.append(script);
     });
-    frame.src = 'https://tally.so/embed/' + id + '?alignLeft=1' + (tags.size ? '&' + tags : '');
+    frame.src = 'https://tally.so/embed/' + id + '?alignLeft=1' + (id === 'WJP9QR' ? '&hideTitle=1' : '') + (tags.size ? '&' + tags : '');
   });
 })();
 </script>
@@ -286,7 +286,7 @@ function canMeasureLead() {
 <section id="alternatives">
 <h1>Join a waitlist</h1>
 <a data-form="lifenook" href="https://tally.so/r/9NOGxX" rel="noreferrer">Your LifeNook →</a>
-<a data-form="business" href="https://tally.so/r/WJP9QR" rel="noreferrer">Small Business Software →</a>
+<a data-form="business" href="https://tally.so/r/WJP9QR" rel="noreferrer">BusyGrove →</a>
 </section>
 <section id="signup" hidden>
 <h1 id="signup-title"></h1>

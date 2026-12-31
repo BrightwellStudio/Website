@@ -60,7 +60,7 @@ async function run(engine,width) {
     await page.locator('.card-join:visible').click();
     await page.frameLocator('#signup-frame').locator('title').waitFor({state:'attached'});
     assert.equal(page.url(),site+'/signup/?form='+form);
-    assert.deepEqual(embeds.at(-1),['https://tally.so/embed/'+id+'?alignLeft=1',undefined]);
+    assert.deepEqual(embeds.at(-1),['https://tally.so/embed/'+id+'?alignLeft=1' + (id === 'WJP9QR' ? '&hideTitle=1' : ''),undefined]);
     assert.equal(await page.locator('#direct').getAttribute('href'),'https://tally.so/r/'+id);
     assert.equal(await page.locator('#choice:visible,#lead-choice:visible').count(),0);
     await off();await geometry();
@@ -126,7 +126,7 @@ async function run(engine,width) {
    await page.frameLocator('#signup-frame').locator('title').waitFor({state:'attached'});
    assert.equal(page.url(),site+'/signup/?form='+form);
    assert.equal(await page.locator('#direct').getAttribute('href'),'https://tally.so/r/'+id);
-   assert.deepEqual(embeds.at(-1),['https://tally.so/embed/'+id+'?alignLeft=1',undefined]);
+   assert.deepEqual(embeds.at(-1),['https://tally.so/embed/'+id+'?alignLeft=1' + (id === 'WJP9QR' ? '&hideTitle=1' : ''),undefined]);
    assert.equal(await page.locator('#share-lead').isChecked(),false);await off();await geometry();
   }
   async function send(id,repeat=false){

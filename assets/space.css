@@ -572,7 +572,8 @@ dialog::backdrop { background: #030619d9; backdrop-filter: blur(8px) }
     margin: 0;
     border: 0;
     position: absolute;
-    top: calc(100% + 308px);
+    /* Menu offset, top padding and seven 48px menu items. */
+    top: calc(100% + 20px + 7 * 48px);
     width: min(390px,100%);
     right: 0;
     justify-content: center;
@@ -1204,4 +1205,31 @@ html:not(.js) .nook-stars{display:none}
  .contact .primary,#copy-email{font-size:14px}
  .nav-inner:has(#menu.open) .studio-social a{width:40px}
  footer nav{flex-direction:column}
+}
+
+/* The BusyGrove wordmarks include the shop and leaf. */
+.grove-id{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin-block:18px 12px}.grove-id .status{margin:0}.grove-logo{display:block;max-width:100%;width:clamp(156px,14vw,204px)}.grove-logo img{display:block;width:100%;height:auto}.grove-logo img+img,[data-theme=midnight] .grove-logo img:first-child{display:none}[data-theme=midnight] .grove-logo img+img{display:block}.shop-heading .grove-logo{width:min(310px,100%)}.grove-link{display:inline-flex;align-items:center;gap:.35em;max-width:100%}.business-links,.shop-top .product-actions{flex-wrap:wrap}.choice.business .actions .primary,.shop-top .product-actions .primary{background:#103f32;color:#fff6e3;border-color:#103f32}[data-theme=midnight] :is(.choice.business .actions,.shop-top .product-actions) .primary{color:#0e1c37;background:#f1b83c;border-color:#f1b83c}.shot:is([data-shot=inventory],[data-shot=insights]) img,.shop-top .preview-device img{box-shadow:0 10px 46px #12785c22}
+
+/* Founder’s update */
+.grove-news{display:grid;grid-template-columns: .85fr 1.55fr;gap:clamp(24px,5vw,74px);border-top:1px solid var(--line);padding-block:clamp(38px,6vw,84px);scroll-margin-top:24px}
+.grove-news img{margin-bottom:24px}
+.grove-news h2{font-size:clamp(36px,4.3vw,64px);margin:0 0 18px}
+.grove-letter{font-size:clamp(17px,1.38vw,20px);line-height:1.65;max-width:66ch}
+.grove-letter p+p{margin-top:1em}
+.grove-letter h3{font-size:clamp(24px,2vw,32px);margin:1.4em 0 .6em;line-height:1.2}
+.grove-letter .primary{color:#fff6e3;background:#103f32}
+[data-theme=midnight] .grove-letter .primary{color:#0e1c37;background:#f1b83c}
+@media(max-width:940px){.grove-news{grid-template-columns:minmax(0,1fr)}.grove-news h2{font-size:clamp(32px,7.4vw,54px)}}
+
+#menu a.grove-site{font-weight:700;gap:.24em;white-space:nowrap;color:var(--accent)}
+@media(min-width:1061px) and (max-width:1300px){
+ #menu{gap:12px}
+ .nav-inner .contact-link{padding-inline:10px}
+ .nav-inner{padding-inline:12px}
+ .nav-inner .studio-social{padding-left:5px;margin-left:5px}
+}
+@media(min-width:1061px) and (max-width:1130px){
+ .nav-inner{width:calc(100vw - 48px);margin-inline:calc(24px - var(--gutter))}
+ .nav-inner .utilities{gap:0}
+ .nav-inner .studio-social{gap:0}
 }

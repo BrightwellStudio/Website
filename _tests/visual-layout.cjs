@@ -228,6 +228,7 @@ async function assertPage(page, route) {
   assert(metrics.scroll<=metrics.width,route+' no horizontal overflow');
   assert.deepEqual(metrics.overflow,[],route+' links stay on screen');
   assert(metrics.top>=metrics.bottom-1,route+' heading clears header');
+  assert.equal(await page.locator('header nav a.grove-site[rel~=noreferrer]').getAttribute('href'),'https://busygrove.com/',route+' direct BusyGrove link');
   for(const dest of ['#products','development/','blog/','#about','#faq'])assert(metrics.nav.some(([url])=>url===origin+dest),route+' navigation '+dest);
   for(const dest of ['development/','blog/','privacy/','terms/',route+'#top'])assert(metrics.footer.some(([url])=>url===origin+dest),route+' footer '+dest);
   if(metrics.width<=720)assert([...metrics.nav,...metrics.footer].every(([,h])=>h>=44),route+' touch target height');
@@ -294,7 +295,7 @@ async function verifyNavigation(browser) {
   try {
     await serveLocal(basic);
     await basic.goto(origin);
-    assert.equal(await basic.locator('#menu a:visible').count(),6);
+    assert.equal(await basic.locator('#menu a:visible').count(),7);
     assert.equal(await basic.locator('.studio-social a:visible').count(),5);
     assert.equal(await basic.locator('.card-join:visible').count(),2);
     assert.equal(await basic.locator('.switch:visible,.screen-bar:visible,.record-options:visible,.quantity:visible').count(),0);
@@ -426,7 +427,7 @@ async function check(browser, width) {
     for(const route of ['development/',...sharePages,...pages.slice(2)]){
       await assertPage(page,route);
       const links=await page.locator('a[href^="/signup/?form="]').evaluateAll(ls=>ls.map(a=>a.getAttribute('href')));
-      if(route==='development/')assert.deepEqual(links,targets);
+      if(route==='development/')assert.deepEqual(links,[...targets,targets[1]]);
       if(sharePages.includes(route)){
         assert.deepEqual(links,[targets[sharePages.indexOf(route)]]);
         assert(await page.locator('.open-image').count()>=3);

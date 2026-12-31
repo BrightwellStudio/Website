@@ -54,7 +54,7 @@ async function run(engine, width) {
       await go('/signup/?form='+key+'&via=tiktok');
       assert.equal(page.url(),site+'/signup/?form='+key);
       assert.equal(await page.locator('#direct').getAttribute('href'),'https://tally.so/r/'+id);
-      assert.deepEqual(embeds.at(-1),['https://tally.so/embed/'+id+'?alignLeft=1',undefined]);
+      assert.deepEqual(embeds.at(-1),['https://tally.so/embed/'+id+'?alignLeft=1' + (id === 'WJP9QR' ? '&hideTitle=1' : ''),undefined]);
       assert.equal(await page.locator('#choice').isVisible(),false);
       assert.equal(await wait.isChecked(),false);
       await off();

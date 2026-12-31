@@ -22,8 +22,8 @@
     // Discard any unexpected parameters before loading third-party resources.
     history.replaceState(null,'',clean.href);
     const title = {
-      lifenook:'Your LifeNook waitlist', business:'Small business software waitlist',
-      'lifenook-beta':'Your LifeNook beta application', 'business-pilot':'Business pilot application'
+      lifenook:'Your LifeNook waitlist', business:'BusyGrove waitlist',
+      'lifenook-beta':'Your LifeNook beta application', 'business-pilot':'BusyGrove pilot application'
     }[key];
     document.title = title + ' | Brightwell Studio';
     frame.title = title + ' form hosted by Tally';
@@ -96,4 +96,4 @@
       script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurement;
       document.head.append(script);
     });
-    frame.src = 'https://tally.so/embed/' + id + '?alignLeft=1' + (tags.size ? '&' + tags : '');
+    frame.src = 'https://tally.so/embed/' + id + '?alignLeft=1' + (id === 'WJP9QR' ? '&hideTitle=1' : '') + (tags.size ? '&' + tags : '');
