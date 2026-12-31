@@ -976,6 +976,10 @@ p.post-meta,.shot-date,.eyebrow,.update-heading time,.dated time{font-size:15px;
   :root:is([data-theme=midnight],[data-lighting=original]) .hero .light-field canvas{
     mask-image:linear-gradient(to bottom,#0004 0,#0003 560px,#000 825px)
   }
+  /* Business captions sit below the preview, where the phone view restores the stars. */
+  :root[data-product=shop]:is([data-theme=midnight],[data-lighting=original]) .hero .light-field canvas{
+    mask-image:linear-gradient(to bottom,#0004 0,#0003 560px,#0001 825px)
+  }
 }
 @media(max-width:850px){.price-story{gap:26px}.price-story .table-shots{margin:0}}
 @media(max-width:760px){
