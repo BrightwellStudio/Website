@@ -104,7 +104,7 @@ async function checkSite(browser, width) {
   assert.deepEqual(await page.locator('.business-prices dd').allTextContents(),['$119.94','$179.94','$359.94']);
   assert.match(await page.locator('.life-prices').textContent(),/40% off Premium/);
   assert.equal(await page.locator('#faq details:last-of-type a[href^="mailto:"]').getAttribute('href'),'mailto:hello@brightwell.studio');
-  const socials=['https://www.facebook.com/Brightwellstudio/','https://www.instagram.com/brightwellstudiollc/','https://www.tiktok.com/@brightwellstudiollc?lang=en','https://x.com/BrightwellDev'];
+  const socials=['https://www.facebook.com/Brightwellstudio/','https://www.instagram.com/brightwellstudiollc/','https://www.tiktok.com/@brightwellstudiollc?lang=en','https://www.linkedin.com/company/brightwell-studio-llc/','https://x.com/BrightwellDev'];
   for(const dest of socials)assert.equal(await page.locator('header a[href="'+dest+'"]').count(),1);
   assert.equal(await page.locator('a[href^="mailto:hello@brightwell.studio?subject="]').count(),1);
   assert.equal(await page.locator('a[href="https://lifenook.userjot.com"]').count(),1);

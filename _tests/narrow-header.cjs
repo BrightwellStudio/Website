@@ -25,7 +25,7 @@ async function checkHeader(page, compact, open, zoom) {
   if (compact) expected.push('Website lighting', 'Reduced motion is on', 'Menu');
   if (!compact || open) {
     expected.push('Products', 'Updates', 'Blog', 'About', 'FAQ', 'Get in touch');
-    for (const network of ['Facebook', 'Instagram', 'TikTok', 'X']) expected.push('Brightwell Studio on ' + network);
+    for (const network of ['Facebook', 'Instagram', 'TikTok', 'LinkedIn', 'X']) expected.push('Brightwell Studio on ' + network);
   }
   assert.deepEqual(geometry.rects.map(r => r.label).sort(), expected.sort(), 'Visible header actions');
   const invalid = geometry.rects.filter(r => r.left < -1 || r.right > geometry.viewport + 1 || r.height < 44 || r.clipped);

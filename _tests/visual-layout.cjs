@@ -153,7 +153,10 @@ async function assertPage(page, route) {
   const compact=await menu.isVisible();
   if(compact)await menu.click();
   const socials=page.locator('header .studio-heading .studio-social a');
-  assert.equal(await socials.count(),4,route+' four social links next to the brand');
+  assert.equal(await socials.count(),5,route+' five social links next to the brand');
+  const linkedIn=socials.and(page.getByRole('link',{name:'Brightwell Studio on LinkedIn',exact:true}));
+  assert.equal(await linkedIn.getAttribute('href'),'https://www.linkedin.com/company/brightwell-studio-llc/',route+' LinkedIn company page');
+  assert.equal(await linkedIn.getAttribute('target'),'_blank');
   assert.equal(await page.locator('footer .studio-social').count(),0,route+' no duplicate footer socials');
   assert.ok(await socials.evaluateAll(links=>links.every(link=>{
     const b=link.getBoundingClientRect();
@@ -292,7 +295,7 @@ async function verifyNavigation(browser) {
     await serveLocal(basic);
     await basic.goto(origin);
     assert.equal(await basic.locator('#menu a:visible').count(),6);
-    assert.equal(await basic.locator('.studio-social a:visible').count(),4);
+    assert.equal(await basic.locator('.studio-social a:visible').count(),5);
     assert.equal(await basic.locator('.card-join:visible').count(),2);
     assert.equal(await basic.locator('.switch:visible,.screen-bar:visible,.record-options:visible,.quantity:visible').count(),0);
   } finally { await basic.close(); }

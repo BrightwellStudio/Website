@@ -581,7 +581,9 @@ footer a:focus-visible { outline-color:var(--gold); }
 .nav{display:grid;grid-template-columns:max-content 1fr max-content;column-gap:20px;align-items:center}
 .nav-links{justify-content:end;column-gap:20px}
 .studio-heading{gap:16px}
-.studio-social{gap:13px;padding-left:16px}
+.studio-social{gap:0;padding-left:10px}
+.studio-social span{display:none}
+.studio-social a{justify-content:center;width:44px;min-height:44px}
 :root:not([data-theme]) .palette{display:none}
 .palette{--size:32px;--track:#23354d;--edge:#475a76;--thumb:#0d1a30;--shadow:#01091877;
 display:inline-flex;min-height:44px;align-items:center;justify-content:center;border-radius:30px;flex-shrink:0;text-decoration:none}
@@ -595,9 +597,6 @@ display:inline-flex;min-height:44px;align-items:center;justify-content:center;bo
 .palette:hover span,.palette:focus-visible span{border-color:var(--cyan)}
 .palette:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 @media(max-width:1180px){
- .studio-social span{display:none}
- .studio-social{gap:0;padding-left:10px}
- .studio-social a{justify-content:center;width:44px;min-height:44px}
  .studio-heading{gap:12px}
  .nav-links{column-gap:15px}
  .nav{column-gap:12px}
@@ -692,15 +691,18 @@ display:inline-flex;min-height:44px;align-items:center;justify-content:center;bo
 /* Very narrow or enlarged header: reflow links instead of overlapping the theme switch.
    Container width also tracks enlarged CSS layout, unlike viewport-only breakpoints. */
 .site-header .nav { container-type:inline-size; }
-@container (max-width:291px) {
+@container (max-width:480px) {
   .studio-heading { display:contents; }
   .studio-heading .brand { grid-column:1;grid-row:1;align-self:start;width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere; }
   .studio-heading .studio-logo { flex-shrink:0; }
   .studio-social { grid-column:1/-1;grid-row:2;width:100%;min-width:0;flex-wrap:wrap;justify-content:space-between;padding-left:0; }
   .studio-social::before { display:none; }
-  .studio-social a { flex:0 0 auto;width:32px;min-height:44px; }
+  .studio-social a { flex:0 0 auto;width:clamp(32px,20%,44px);min-height:44px; }
   .palette { align-self:start; }
-  .nav-links { grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0; }
+  .nav-links { grid-row:3; }
+}
+@container (max-width:291px) {
+  .nav-links { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0; }
   .nav-links a { min-width:0;justify-content:center;text-align:center;overflow-wrap:anywhere; }
   .nav-links .btn { width:100%; }
 }
