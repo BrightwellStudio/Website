@@ -1491,3 +1491,25 @@ html:not(.js) .arrival :is(.sample,[data-tour]){display:none}
  .arrival h1,[data-theme=light] .arrival h1{margin-top:15px;font-size:clamp(36px,5vw,46px)}
 }
 @media(max-width:305px){.look>div{right:auto;left:0}.arrival h1{overflow-wrap:anywhere}}
+/* CSS text zoom can halve the available inline size without changing media queries. */
+#tour>summary{width:min(1216px,89%);overflow-wrap:anywhere}
+.arrival .example>*{min-width:0}
+.arrival .qty{flex-wrap:wrap;gap:6px}
+@container (max-width:305px){
+ .arrival .top{padding-top:110px}
+ .arrival h1,[data-theme=light] .arrival h1{font-size:clamp(23px,10cqi,30px)}
+ .arrival h2,.arrival #about h2{font-size:25px}
+ .arrival .choices{grid-template-columns:minmax(0,1fr)}
+ .arrival .choices article{padding:15px 10px 8px}
+ .arrival .choices .peek{display:none}
+ .arrival article p{max-width:100%}
+ .arrival .pill{max-width:100%;padding-inline:8px;gap:4px}
+ .arrival .sample{padding:11px 8px}
+ .arrival .sample .flex{flex-wrap:wrap}
+ .arrival .sample label{flex-wrap:wrap;padding-block:8px;gap:4px}
+ .arrival .sample label span{max-width:calc(100% - 30px)}
+ .arrival .qty div{gap:5px}
+ .arrival #about{padding:18px 13px 80px}
+ .arrival{overflow-wrap:anywhere}
+ .arrival .sample small{font-size:14px}
+}
