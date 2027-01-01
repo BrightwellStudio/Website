@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const origin = 'https://brightwell.studio/';
-const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/', 'privacy/', 'terms/'];
+const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/','blog/goals-for-2027/','blog/wrapping-up-2026/', 'privacy/', 'terms/'];
 const sharePages = ['development/lifenook/', 'development/business/'];
 const mime = {'.webp':'image/webp','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
 const theme = require('./theme.cjs');
@@ -29,7 +29,7 @@ for (const page of [...pages, ...sharePages]) {
   assert.equal(new URL(matches[0][1],origin+page).href,origin+sheetFor(page).slice(1),page+' Prism cache fingerprint');
   assert.ok(html.includes('<meta name="color-scheme" content="light">') && html.includes('<meta name="theme-color" content="#FFFFFF">'),page+' Prism browser colors');
 }
-console.log('PASS: seven site pages and two product pages reference a matching fingerprinted stylesheet');
+console.log('PASS: nine site pages and two product pages reference a matching fingerprinted stylesheet');
 const homeSource=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const homeFiles=new Set([...homeSource.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map(m=>m[1]).concat([...sourceCss.toString().matchAll(/url\("([^"]+\.woff2)"\)/g)].map(m=>'assets/'+m[1]), [stylesheet.slice(1),'index.html']));
 assert.ok([...homeFiles].every(f=>!f.includes('://')&&!f.startsWith('/')),'Homepage assets are same-origin relative paths');
@@ -152,18 +152,24 @@ async function assertPage(page, route) {
   const menu=page.locator('#menu-button');
   const compact=await menu.isVisible();
   if(compact)await menu.click();
-  const socials=page.locator('header .studio-heading .studio-social a');
-  assert.equal(await socials.count(),5,route+' five social links next to the brand');
+  const follow=page.locator('header details.follow>summary');
+  if(!compact)await follow.click();
+  const socials=page.locator(compact?'#menu .mobile-social a':'header details.follow a');
+  assert.equal(await socials.count(),5,route+' five social links in accessible navigation');
   const linkedIn=socials.and(page.getByRole('link',{name:'Brightwell Studio on LinkedIn',exact:true}));
   assert.equal(await linkedIn.getAttribute('href'),'https://www.linkedin.com/company/brightwell-studio-llc/',route+' LinkedIn company page');
   assert.equal(await linkedIn.getAttribute('target'),'_blank');
-  assert.equal(await page.locator('footer .studio-social').count(),0,route+' no duplicate footer socials');
-  assert.ok(await socials.evaluateAll(links=>links.every(link=>{
+  const footerSocial=page.locator('footer .social-end a');
+  assert.equal(await footerSocial.count(),5);
+  const urls=nodes=>nodes.map(n=>n.href).sort();
+  assert.deepEqual(await footerSocial.evaluateAll(urls),await socials.evaluateAll(urls));
+  for(const group of [socials,footerSocial])
+  assert.ok(await group.evaluateAll(links=>links.every(link=>{
     const b=link.getBoundingClientRect();
     return b.height>=44 && b.width>=32 && b.left>=0 && b.right<=innerWidth+1 &&
       link.getAttribute('aria-label') && link.relList.contains('noopener') && link.relList.contains('noreferrer');
   })),route+' usable social links');
-  if(compact)await menu.click();
+  if(compact)await menu.click();else await follow.click();
   const source=fs.readFileSync(path.join(root,route,'index.html'),'utf8');
   const dom=await page.evaluate(({source,base})=>{
     const expected=new DOMParser().parseFromString(source,'text/html');
@@ -260,17 +266,20 @@ async function verifyNavigation(browser) {
       ['?product=business#lifenook-interest','life','#lifenook','lifenook']
     ]) {
       await page.goto(origin+entry);
-      const join=page.locator('.card-join:visible');
+      const join=page.locator('#'+form+'-interest');
       const expected='/signup/?form='+form;
       assert.equal(await join.getAttribute('href'),expected);
+      if(!await page.locator('#tour').evaluate(e=>e.open))await page.locator('#tour>summary').click();
       await page.locator('.actions:visible a[href="'+anchor+'"]').click();
       assert.equal(await page.locator('html').getAttribute('data-product'),product);
       assert.equal(await join.getAttribute('href'),expected,'Following Explore must keep the selected waitlist');
     }
     const campaign=origin+'?utm_source=profile';
     await page.goto(campaign);
+    await page.locator('#tour>summary').click();
     await page.locator('[data-product-choice=shop]').click();
     await page.reload();
+    if(!await page.locator('#tour').evaluate(e=>e.open))await page.locator('#tour>summary').click();
     assert.equal(page.url(),campaign);
     assert.equal(await page.locator('.shot:visible').getAttribute('data-shot'),'inventory');
     const preload=page.locator('link[rel=preload][as=image]');
@@ -294,9 +303,9 @@ async function verifyNavigation(browser) {
   try {
     await serveLocal(basic);
     await basic.goto(origin);
-    assert.equal(await basic.locator('#menu a:visible').count(),6);
-    assert.equal(await basic.locator('.studio-social a:visible').count(),5);
-    assert.equal(await basic.locator('.card-join:visible').count(),2);
+    assert.equal(await basic.locator('#menu > a:visible').count(),6);
+    assert.equal(await basic.locator('#menu .mobile-social a:visible').count(),5);
+    assert.equal(await basic.locator('#lifenook-interest:visible,#business-interest:visible').count(),2);
     assert.equal(await basic.locator('.switch:visible,.screen-bar:visible,.record-options:visible,.quantity:visible').count(),0);
   } finally { await basic.close(); }
   console.log('PASS',browser.browserType().name(),'old waitlist links, campaign reload, close without consent and script-free navigation');
@@ -311,6 +320,8 @@ async function verifyMotion(browser,width) {
       await page.locator(selector).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
       await page.waitForFunction(s=>document.querySelector(s).classList.contains('in-frame'),selector,{timeout:6500});
     };
+    await page.locator('#tour>summary').click();
+    await page.locator('.hero').evaluate(e=>e.scrollIntoView({behavior:'instant'}));
     await page.waitForFunction(()=>document.getElementById('rays').hasAttribute('width'));
     if (!live) {
       await page.evaluate(()=>{
@@ -345,7 +356,7 @@ async function verifyMotion(browser,width) {
     for(const [count,state] of first)assert.deepEqual([count,state],['infinite','running']);
     await page.waitForFunction(previous=>[...document.querySelectorAll('.diagram .pulse')].every((e,i)=>
       getComputedStyle(e).strokeDashoffset!==previous[i][2]),first,{timeout:3500});
-    await show('.fan');
+    await page.locator('#order').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await page.waitForFunction(()=>!document.querySelector('.diagram').classList.contains('in-frame'),null,{timeout:4000});
     assert((await values()).every(v=>v[1]==='paused'));
     await show('.diagram');
@@ -402,13 +413,22 @@ async function check(browser, width) {
     assert.equal(await page.locator('#contact a.primary').getAttribute('href'),'mailto:hello@brightwell.studio');
     assert.equal(await page.locator('#partnership').count(),1);
     const targets=['/signup/?form=lifenook','/signup/?form=business'];
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    for(const [i,form] of ['lifenook','business'].entries()){
+      const primary=page.locator('#products #'+form+'-interest');
+      assert.equal(await primary.getAttribute('href'),targets[i]);
+      assert.equal(await primary.getAttribute('rel'),'noreferrer');
+      const b=await primary.boundingBox();
+      assert(b && b.height>=44 && b.y>=0 && b.y+b.height<=844,form+' waitlist within first screen '+JSON.stringify(b));
+    }
+    await page.locator('#tour>summary').click();
     for(const [i,product] of ['life','shop'].entries()){
       await page.locator('[data-product-choice='+product+']').click();
-      const link=page.locator('.card-join:visible');
+      const link=page.locator('#tour .card-join:visible');
       assert.equal(await link.getAttribute('href'),targets[i]);
       assert.equal(await link.getAttribute('rel'),'noreferrer');
       const box=await link.boundingBox();
-      assert(box.height>=44 && box.y+box.height<=844,product+' waitlist within first screen');
+      assert(box.height>=44,product+' accessible tour waitlist');
       const shot=page.locator('.shot:visible img');
       await shot.evaluate(img=>img.decode());
       await page.locator('#enlarge').press('Enter');
@@ -419,7 +439,7 @@ async function check(browser, width) {
     }
     await page.locator('[data-product-choice=life]').click();
     await page.locator('#more').click();
-    assert.equal(await page.locator('#cost-value').textContent(),'$55');
+    assert.equal(await page.locator('#result strong').textContent(),'11 candles · $55 in materials');
     await page.locator('[data-example=higher-costs]').click();
     assert.equal(await page.locator('[data-price-total]').innerText(),'$11.86');
     for(const href of ['#lifenook','#business','#faq','#about','#contact','#products'])await checkAnchor(page,href);

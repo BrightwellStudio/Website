@@ -4,7 +4,7 @@ const {sample}=require('./paint-contrast.cjs');
 const {execFileSync}=require('node:child_process');
 const pages=['','development/','development/lifenook/','development/business/','blog/',
  'blog/building-practical-software-for-small-businesses-and-everyday-life/',
- 'blog/features-implementation-and-the-learning-curve/','privacy/','terms/','signup/','confirmed/'];
+ 'blog/features-implementation-and-the-learning-curve/','blog/goals-for-2027/','blog/wrapping-up-2026/','privacy/','terms/','signup/','confirmed/'];
 const inventory=execFileSync('git',['ls-files','*.html'],{encoding:'utf8',cwd:root}).trim().split(/\r?\n/);
 assert.deepEqual(pages.map(r=>r+'index.html').sort(),inventory.sort(),'Every HTML page needs audit coverage');
 const findings=new Set(), links=[], summary=[], measurements=[];
@@ -141,6 +141,12 @@ async function routes(browser,width,reader){
       const id=name+'-'+routeId;
       await go(route);
       if(name==='chromium-390')await inventoryLinks(p,route);
+      if (!route) {
+        assert.equal(await p.locator('#products #lifenook-interest:visible,#products #business-interest:visible').count(),2);
+        assert.equal(await p.locator('#tour').evaluate(el=>el.open),false);
+        for (const issue of await p.evaluate(geometry))check(false,id+' closed '+issue);
+        await click('#tour > summary');
+      }
       await p.evaluate(async()=>{
         // The closed image viewer has no source until a preview is chosen.
         const all=Array.from(document.images).filter(i=>!i.closest('#viewer') || i.hasAttribute('src'));

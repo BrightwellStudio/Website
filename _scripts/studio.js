@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shop=key==='shop';
     const business=one('#business');
     business.setAttribute('aria-labelledby',shop?'shop-today':'business-heading');
-    if (shop && business.previousElementSibling !== one('#products')) one('#lifenook').before(business);
+    if (shop && business.previousElementSibling !== one('.hero')) one('#lifenook').before(business);
     if (!shop && business.previousElementSibling !== one('.tools-section')) one('.tools-section').after(business);
   }
   // Keep campaign URLs intact. Ad eligibility and permission stay with the consent modules.
@@ -240,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const url = productURL(key);
-    if (url.hash && !['#top','#products'].includes(url.hash))url.hash='products';
+    if (url.hash && !['#top','#products'].includes(url.hash))url.hash='tour';
     history.pushState(null,'',url);
     setProduct(key);
   }
@@ -351,26 +351,52 @@ document.addEventListener('DOMContentLoaded', () => {
     clearMessage = setTimeout(() => { status.textContent = ''; },3500);
   });
 
+  // No account information: the demos exist only for this page view.
+  const tasks = all('#day input[type="checkbox"]');
+  function showChecklist() {
+    one('#done').value = Array.from(tasks).filter(task=>task.checked).length + ' of ' + tasks.length + ' done';
+  }
+  for (const task of tasks) task.addEventListener('change', showChecklist);
+  window.addEventListener('pageshow', showChecklist);
+  showChecklist();
   let jars = 10;
   function updateBatch(change) {
     jars = Math.min(20,Math.max(1,jars + change));
     const capacity = Math.floor(2400 / 200);
-    const count = Math.min(jars, capacity, 14);
+    const count = Math.min(jars,capacity,14);
     one('#less').disabled = jars === 1;
     one('#more').disabled = jars === 20;
-    one('#quantity').textContent = jars + (jars === 1 ? ' jar' : ' jars');
-    one('#jar-value').textContent = jars;
-    one('#batch-value').textContent = count;
-    one('#batch-value + small').textContent = count === 1 ? 'candle' : 'candles';
-    one('#cost-value').textContent = '$' + (count * 5);
-    let limit = 'Jars run out first.';
-    if (jars === capacity) limit = 'You use all the wax and all the jars.';
-    if (jars > capacity) limit = 'Wax runs out first.';
-    one('#result').textContent = 'You can make ' + count + (count === 1 ? ' candle. ' : ' candles. ') + limit;
+    one('#number').value = jars;
+    one('#result strong').textContent = count + (count === 1 ? ' candle' : ' candles') + ' · $' + count * 5 + ' in materials';
+    one('#result span').textContent = jars < 12 ?
+      (12 - jars) + (jars === 11 ? ' more jar' : ' more jars') + ' needed.' :
+      jars === 12 ? 'Order covered. All jars and wax used.' : 'Order covered. Wax limits this batch to 12.';
   }
   one('#less').addEventListener('click', () => updateBatch(-1));
   one('#more').addEventListener('click', () => updateBatch(1));
   updateBatch(0);
+  const tour = one('#tour');
+  for (const button of all('[data-tour]')) button.addEventListener('click', () => {
+    tour.open = true;
+    chooseProduct(button.dataset.tour);
+    const selectedButton = one('[data-product-choice][aria-pressed=true]');
+    selectedButton.focus({preventScroll:true});
+    tour.scrollIntoView({block:'start'});
+  });
+  tour.addEventListener('toggle', () => {
+    if (tour.open) { alignSwitch(); refreshScenes(); }
+  });
+  function revealDeepLink() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && target !== tour && tour.contains(target)) {
+      tour.open = true;
+      if (target.closest('#business')) setProduct('shop');
+      if (target.closest('#lifenook,.tools-section')) setProduct('life');
+      target.scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }
+  window.addEventListener('hashchange',revealDeepLink);
+  window.addEventListener('pageshow',revealDeepLink);
 
   }
   function revealOnce(selector, threshold) {
