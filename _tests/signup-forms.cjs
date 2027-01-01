@@ -151,7 +151,7 @@ async function checkSite(browser, width) {
   const privacy = await page.locator('main').innerText();
   assert.match(privacy, /Both waitlists require your first name and email address[.] A personal email is fine for either product[.]/);
   assert.match(privacy, /optional checkbox for early testing/);
-  assert.match(privacy, /The business waitlist also requires a Business intro [(]up to 160 characters[)] for manual verification/);
+  assert.match(privacy, /The business waitlist also requires a short introduction [(]up to 160 characters[)] about what you sell or what type of business you run/);
   assert.match(privacy, /Earlier waitlist responses may still include/);
   assert.match(privacy, /Joining a waitlist asks Brightwell Studio to email you about that product/);
   assert.match(privacy, /YouTube waitlist links[.]/);

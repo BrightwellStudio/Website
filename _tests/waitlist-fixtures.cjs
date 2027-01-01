@@ -14,9 +14,9 @@ async function check(browser,width,product){
       await r.fulfill({contentType:'text/html',body:'<!doctype html><title>Empty fixture</title>'});
       return true;
     }
-    await r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><title>Local test</title>'+
+    await r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><title>Local test</title><style>label{display:block;padding:8px}input{max-width:100%}</style>'+
       '<form><label>First name<input required name="first"></label><label>Email address<input required type=email name="email"></label>'+
-      (product==='shop'?'<label>Business intro<input required maxlength="160" name="intro"></label>':'')+
+      (product==='shop'?'<label>What do you sell or do?<input placeholder="I sell loaded teas." required maxlength="160" name="intro"></label>':'')+
       '<label><input type=checkbox name="testing">Early testing</label></form></html>'});
     return true;
   };
@@ -42,7 +42,7 @@ async function check(browser,width,product){
     await first.fill('QA');
     if(product==='shop'){
       assert.equal(await intro.getAttribute('maxlength'),'160');
-      await intro.fill('@fixture');
+      await intro.fill('I sell handmade mugs.');
     }
     await email.fill('invalid');
     assert.equal(await valid(),false);
@@ -54,15 +54,16 @@ async function check(browser,width,product){
     if(product==='shop'){
       await intro.fill('');
       assert.equal(await valid(),false);
-      await intro.fill('@fixture');
+      await intro.fill('I sell handmade mugs.');
     }
-    await testing.check();
+    await testing.press('Space');
+    assert.equal(await testing.isChecked(),true);
     assert.equal(await valid(),true);
     await click('.palette');
     assert.equal(await email.inputValue(),'fixture@example.invalid');
     assert.equal(await testing.isChecked(),true);
     assert.equal(await first.inputValue(),'QA');
-    if(product==='shop')assert.equal(await intro.inputValue(),'@fixture');
+    if(product==='shop')assert.equal(await intro.inputValue(),'I sell handmade mugs.');
     assert.equal(await valid(),true);
     assert.equal(loads,1);
     await go('signup/?form='+key,true);
