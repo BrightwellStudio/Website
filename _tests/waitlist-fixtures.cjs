@@ -15,9 +15,9 @@ async function check(browser,width,product){
       return true;
     }
     await r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><title>Local test</title>'+
-      '<form><label>Name<input required name="person"></label>'+
-      (product==='shop'?'<label>Business name<input name="business" required></label>':'')+
-      '<label>Email<input required type=email name="email"></label></form></html>'});
+      '<form><label>First name<input required name="first"></label><label>Email address<input required type=email name="email"></label>'+
+      (product==='shop'?'<label>Business intro<input required maxlength="160" name="intro"></label>':'')+
+      '<label><input type=checkbox name="testing">Early testing</label></form></html>'});
     return true;
   };
   const {page:p,go,click,errors}=await session(browser,width,{reducedMotion:'reduce'},mock);
@@ -28,29 +28,41 @@ async function check(browser,width,product){
     assert.equal(loads,0);
     await click('.choice:not([hidden]) .card-join');
     await p.waitForURL(base+'signup/?form='+key);
-    const frame=p.frameLocator('#signup-frame'), person=frame.locator('[name=person]');
-    await person.waitFor();
+    const frame=p.frameLocator('#signup-frame'), email=frame.locator('[name=email]');
+    const testing=frame.locator('[name=testing]'), intro=frame.locator('[name=intro]'), first=frame.locator('[name=first]');
+    await email.waitFor();
     assert.equal(await p.locator('#direct').getAttribute('href'),direct);
     assert.equal(await p.locator('#signup-frame').getAttribute('referrerpolicy'),'no-referrer');
-    assert.equal(await person.evaluate(e=>e.ownerDocument.referrer),'');
+    assert.equal(await email.evaluate(e=>e.ownerDocument.referrer),'');
+    assert.equal(await frame.locator('input:required').count(),product==='shop'?3:2);
+    assert.equal(await intro.count(),product==='shop'?1:0);
+    assert.equal(await testing.isChecked(),false);
     const valid=()=>frame.locator('form').evaluate(f=>f.checkValidity());
     assert.equal(await valid(),false);
-    await person.fill('QA');
-    await frame.locator('[name=email]').fill('invalid');
-    if(product==='shop')await frame.locator('[name=business]').fill('Fictional shop');
-    assert.equal(await valid(),false);
-    await frame.locator('[name=email]').fill('fixture@example.invalid');
+    await first.fill('QA');
     if(product==='shop'){
-      await frame.locator('[name=business]').fill('');
-      assert.equal(await valid(),false);
-      await frame.locator('[name=business]').fill('Fictional shop');
+      assert.equal(await intro.getAttribute('maxlength'),'160');
+      await intro.fill('@fixture');
     }
-    assert.equal(await valid(),true);
-    await person.fill('');
+    await email.fill('invalid');
     assert.equal(await valid(),false);
-    await person.fill('QA');
+    await email.fill('fixture@example.invalid');
+    assert.equal(await valid(),true);
+    await first.fill('');
+    assert.equal(await valid(),false);
+    await first.fill('QA');
+    if(product==='shop'){
+      await intro.fill('');
+      assert.equal(await valid(),false);
+      await intro.fill('@fixture');
+    }
+    await testing.check();
+    assert.equal(await valid(),true);
     await click('.palette');
-    assert.equal(await person.inputValue(),'QA');
+    assert.equal(await email.inputValue(),'fixture@example.invalid');
+    assert.equal(await testing.isChecked(),true);
+    assert.equal(await first.inputValue(),'QA');
+    if(product==='shop')assert.equal(await intro.inputValue(),'@fixture');
     assert.equal(await valid(),true);
     assert.equal(loads,1);
     await go('signup/?form='+key,true);

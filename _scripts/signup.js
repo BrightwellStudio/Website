@@ -10,11 +10,18 @@
       return;
     }
     const id = forms.get(key);
+    // Exact waitlist-specific YouTube links only. Keep these labels out of GA4 and ad measurement.
+    const campaign = key === 'business' ? 'shop_shorts' : key === 'lifenook' ? 'channel' : null;
+    const referral = 'utm_source=youtube&utm_medium=organic_social&utm_campaign=' + campaign;
+    const viaYouTube = campaign && location.pathname === '/signup/' && !location.hash &&
+      location.search === '?form=' + key + '&' + referral;
+    const tallyTags = viaYouTube ? referral : tags.toString();
+    if (viaYouTube) document.querySelector('#youtube-note').hidden = false;
     // Only these two forms use the dark Tally palette. Never reload a form to switch colors.
     if (key === 'lifenook' || key === 'business') frame.className = 'waitlist';
     const clean = new URL('/signup/',location.origin);
     clean.searchParams.set('form',key);
-    tags.forEach((value,name) => clean.searchParams.set(name,value));
+    new URLSearchParams(tallyTags).forEach((value,name) => clean.searchParams.set(name,value));
     const viaMeta = ['lifenook','business'].includes(key) && location.pathname === '/signup/' && !location.hash && location.search === '?form=' + key + '&via=meta';
     const viaTikTok = (key === 'lifenook' || key === 'business') &&
       location.pathname === '/signup/' && !location.hash &&
@@ -30,7 +37,7 @@
     document.querySelector('#signup-title').textContent = title;
     document.querySelector('#alternatives').hidden = true;
     document.querySelector('#signup').hidden = false;
-    document.querySelector('#direct').href = 'https://tally.so/r/' + id + (tags.size ? '?' + tags : '');
+    document.querySelector('#direct').href = 'https://tally.so/r/' + id + (tallyTags ? '?' + tallyTags : '');
     const consent = document.querySelector('#analytics');
     const analyticsAllowed = () => navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
     const eligible = enabled && location.origin === 'https://brightwell.studio' &&
@@ -96,4 +103,4 @@
       script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurement;
       document.head.append(script);
     });
-    frame.src = 'https://tally.so/embed/' + id + '?alignLeft=1' + (tags.size ? '&' + tags : '');
+    frame.src = 'https://tally.so/embed/' + id + '?alignLeft=1' + (tallyTags ? '&' + tallyTags : '');
