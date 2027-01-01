@@ -71,7 +71,7 @@ async function guardLive(page) {
 function verifySitemapContents(xml) {
   assert.match(xml,/http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9/);
   const found = [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m=>m[1]).sort();
-  assert.deepEqual(found,pages.map(route=>origin+route).sort(),'Sitemap contains exactly the expected public URLs');
+  assert.deepEqual(found,pages.filter(route=>route!=='development/').map(route=>origin+route).sort(),'Sitemap contains exactly the expected public URLs');
 }
 async function waitForDeployment() {
   // Check that the live routes point at the new immutable stylesheet. HTML delivery

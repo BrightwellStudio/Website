@@ -15,7 +15,7 @@ function publishCss(family) {
 const studioCss=publishCss('space'), legalCss=publishCss('prism');
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const routes = [...sitemap.matchAll(/<loc>https:\/\/brightwell\.studio\/([^<]*)<\/loc>/g)].map(m => m[1]);
-routes.push('development/lifenook/', 'development/business/');
+routes.push('development/', 'development/lifenook/', 'development/business/');
 if (!routes.includes('')) throw new Error('Expected homepage in sitemap');
 // Pin exact scripts for the main site and the isolated signup page.
 const {head,legalHead,notice,signup,confirmation} = require('./campaign-source.cjs');

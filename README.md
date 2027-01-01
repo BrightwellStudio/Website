@@ -12,7 +12,7 @@ The two embedded waitlists follow the shared Brightwell theme control. Tally ser
 
 ### Signup attribution
 
-Ordinary visits open the embedded form without attribution or tracking prompts. Recognized paid Meta visits and consented paid TikTok visits use the same page with the appropriate campaign settings. The optional Google tag loads only on a confirmed submission from the expected Tally frame after consent. Form answers never enter the event. Use the Tally responses for total submissions and the GA4 generate_lead key event for the consenting subset. Direct Tally visits skip GA4. Ad labels describe a link and do not prove a unique ad impression.
+Ordinary visits open the embedded form without attribution or tracking prompts. The exact YouTube waitlist links (`form=business` with `shop_shorts` and `form=lifenook` with `channel`, in the order `form`, `utm_source=youtube`, `utm_medium=organic_social`, `utm_campaign`) send fixed labels to the Tally embed and fallback only. They do not activate analytics or pixels. Recognized paid Meta visits and consented paid TikTok visits use the same page with the appropriate campaign settings. The optional Google tag loads only on a confirmed submission from the expected Tally frame after consent. Form answers never enter the event. Use the Tally responses for total submissions and the GA4 generate_lead key event for the consenting subset. Direct Tally visits skip GA4. Ad labels describe a link and do not prove a unique ad impression.
 
 Run `node _scripts/fingerprint-css.cjs` after changing the scripts, then `node --test _tests/campaign.cjs`. Use only numeric campaign and ad IDs for standard paid links. The LifeNook Messenger campaign also accepts lifenook_beta and work or study. Keep personal details out of URLs.
 
@@ -38,7 +38,7 @@ Run `node _tests/tiktok.cjs` with the same Playwright setup as browser QA. All n
 
 ### Social previews
 
-The initial HTML contains X and Open Graph tags. Use the homepage to share the mobile planner and sample inventory together. For individual links, use `/development/lifenook/` and `/development/business/`. These pages reuse the corresponding development sections and are kept outside the sitemap to avoid duplicate listings.
+The initial HTML contains X and Open Graph tags. Use the homepage to share the mobile planner and sample inventory together. For individual links, use `/development/lifenook/` and `/development/business/`. These pages reuse the corresponding development sections. All three development routes, including `/development/`, retain `noindex,nofollow` and stay out of the eight-page sitemap. They remain reachable via links. This is not access control.
 
 To render new images using the browser QA installation from the repository root, run `node _scripts/social-cards.cjs ../Card-exports`. Check the results before applying them with `node _scripts/link-previews.cjs ../Card-exports`.
 
