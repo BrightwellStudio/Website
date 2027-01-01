@@ -2,11 +2,11 @@
 <html lang="en" data-product="life" data-theme="light" data-lighting="prism">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-iUvHa4YKi7VkW/Y471KXFdj0Yf2kUK5KLjN7OOpnHko=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-dYh38DcVv9etuJ7aOsiMlN30VykMn905JADb5mvF5tU=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/dm-sans-latin.woff2">
-<link rel="preload" as="style" href="/assets/space.3933904f1c97.css">
+<link rel="preload" as="style" href="/assets/space.8d9072fa3795.css">
 <script id="theme">
 // Runs in the head so the saved colors apply before the first paint.
 (() => {
@@ -56,6 +56,32 @@
     if (event.persisted) restore();
   });
 })();
+// Keep the native details controls functional without JS, too.
+document.addEventListener('DOMContentLoaded', () => {
+  const menus = document.querySelectorAll('header details.follow, header details.look');
+  const closeExcept = target => {
+    for (const menu of menus) if (!menu.contains(target)) menu.open = false;
+  };
+  document.addEventListener('click', e => {
+    closeExcept(e.target);
+    const details = e.target.closest('details.follow, details.look');
+    if (details && e.target.closest('a, #lighting')) {
+      details.open = false;
+      if (e.target.closest('#lighting')) {
+        document.querySelector('#light-panel')?.addEventListener('close',
+          () => details.querySelector('summary').focus(), {once:true});
+      }
+    }
+  });
+  document.addEventListener('focusin', e => closeExcept(e.target));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    for (const menu of menus) if (menu.open) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
+});
 // Theme, ads and consent are handled by the existing site modules.
 (() => {
  const root=document.documentElement;
@@ -280,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shop=key==='shop';
     const business=one('#business');
     business.setAttribute('aria-labelledby',shop?'shop-today':'business-heading');
-    if (shop && business.previousElementSibling !== one('#products')) one('#lifenook').before(business);
+    if (shop && business.previousElementSibling !== one('.hero')) one('#lifenook').before(business);
     if (!shop && business.previousElementSibling !== one('.tools-section')) one('.tools-section').after(business);
   }
   // Keep campaign URLs intact. Ad eligibility and permission stay with the consent modules.
@@ -298,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const url = productURL(key);
-    if (url.hash && !['#top','#products'].includes(url.hash))url.hash='products';
+    if (url.hash && !['#top','#products'].includes(url.hash))url.hash='tour';
     history.pushState(null,'',url);
     setProduct(key);
   }
@@ -409,26 +435,52 @@ document.addEventListener('DOMContentLoaded', () => {
     clearMessage = setTimeout(() => { status.textContent = ''; },3500);
   });
 
+  // No account information: the demos exist only for this page view.
+  const tasks = all('#day input[type="checkbox"]');
+  function showChecklist() {
+    one('#done').value = Array.from(tasks).filter(task=>task.checked).length + ' of ' + tasks.length + ' done';
+  }
+  for (const task of tasks) task.addEventListener('change', showChecklist);
+  window.addEventListener('pageshow', showChecklist);
+  showChecklist();
   let jars = 10;
   function updateBatch(change) {
     jars = Math.min(20,Math.max(1,jars + change));
     const capacity = Math.floor(2400 / 200);
-    const count = Math.min(jars, capacity, 14);
+    const count = Math.min(jars,capacity,14);
     one('#less').disabled = jars === 1;
     one('#more').disabled = jars === 20;
-    one('#quantity').textContent = jars + (jars === 1 ? ' jar' : ' jars');
-    one('#jar-value').textContent = jars;
-    one('#batch-value').textContent = count;
-    one('#batch-value + small').textContent = count === 1 ? 'candle' : 'candles';
-    one('#cost-value').textContent = '$' + (count * 5);
-    let limit = 'Jars run out first.';
-    if (jars === capacity) limit = 'You use all the wax and all the jars.';
-    if (jars > capacity) limit = 'Wax runs out first.';
-    one('#result').textContent = 'You can make ' + count + (count === 1 ? ' candle. ' : ' candles. ') + limit;
+    one('#number').value = jars;
+    one('#result strong').textContent = count + (count === 1 ? ' candle' : ' candles') + ' · $' + count * 5 + ' in materials';
+    one('#result span').textContent = jars < 12 ?
+      (12 - jars) + (jars === 11 ? ' more jar' : ' more jars') + ' needed.' :
+      jars === 12 ? 'Order covered. All jars and wax used.' : 'Order covered. Wax limits this batch to 12.';
   }
   one('#less').addEventListener('click', () => updateBatch(-1));
   one('#more').addEventListener('click', () => updateBatch(1));
   updateBatch(0);
+  const tour = one('#tour');
+  for (const button of all('[data-tour]')) button.addEventListener('click', () => {
+    tour.open = true;
+    chooseProduct(button.dataset.tour);
+    const selectedButton = one('[data-product-choice][aria-pressed=true]');
+    selectedButton.focus({preventScroll:true});
+    tour.scrollIntoView({block:'start'});
+  });
+  tour.addEventListener('toggle', () => {
+    if (tour.open) { alignSwitch(); refreshScenes(); }
+  });
+  function revealDeepLink() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && target !== tour && tour.contains(target)) {
+      tour.open = true;
+      if (target.closest('#business')) setProduct('shop');
+      if (target.closest('#lifenook,.tools-section')) setProduct('life');
+      target.scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }
+  window.addEventListener('hashchange',revealDeepLink);
+  window.addEventListener('pageshow',revealDeepLink);
 
   }
   function revealOnce(selector, threshold) {
@@ -1009,7 +1061,7 @@ configureMetaChoices(true);</script>
 <title>Building Practical Software for Small Businesses and Everyday Life | Brightwell Studio</title>
 <meta name="description" content="Brightwell Studio founder Justin shares the thinking behind two products in development.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
-<link rel="stylesheet" href="../../assets/space.3933904f1c97.css">
+<link rel="stylesheet" href="../../assets/space.8d9072fa3795.css">
 
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Brightwell Studio">
@@ -1050,13 +1102,7 @@ configureMetaChoices(true);</script>
 <header class="nav-shell">
     <div class="nav-inner">
       <div class="studio-heading"><a href="/" class="brand"><svg xmlns="http://www.w3.org/2000/svg" class="studio-logo" role="img" aria-label="Brightwell Studio logo" viewBox="170 170 740 740"><title>Brightwell Studio | Clarity Prism</title><g transform="translate(228.0 189.0) scale(1.95)"><polygon points="160,0 309,86 281,102 160,32" fill="#089DBB"/><polygon points="160,0 11,86 39,102 160,32" fill="#1477B1"/><polygon points="0,96 30,113 30,253 155,325 155,360 0,270" fill="#243E91"/><polygon points="320,96 290,113 290,253 165,325 165,360 320,270" fill="#D98A0E"/><polygon points="160,44 43,112 120,157 160,134" fill="#2379B7"/><polygon points="160,44 277,112 200,157 160,134" fill="#0DB0C9"/><polygon points="43,112 43,248 120,203 120,157" fill="#157FAF"/><polygon points="277,112 277,248 200,203 200,157" fill="#E7A126"/><polygon points="43,248 160,316 160,226 120,203" fill="#11AFCC"/><polygon points="277,248 160,316 160,226 200,203" fill="#F1B83C"/><polygon points="160,134 200,157 160,181 120,157" fill="#F8FCFC"/><polygon points="120,157 160,181 160,226 120,203" fill="#BCEAF1"/><polygon points="160,181 200,157 200,203 160,226" fill="#FFE7A8"/></g></svg> Brightwell Studio</a>
-    <div class="studio-social" role="group" aria-label="Social links">
-        <a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg><span>Facebook</span></a>
-        <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg><span>Instagram</span></a>
-        <a href="https://www.tiktok.com/@brightwellstudiollc?lang=en" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="Brightwell Studio on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h2.2c.3 2.4 1.8 4.2 4.3 4.6v2.3c-1.5 0-2.9-.5-4.1-1.3v6.7A5.7 5.7 0 1 1 9.2 9.7v2.4a3.3 3.3 0 1 0 2.6 3.2V3z"/></svg><span>TikTok</span></a>
-        <a href="https://www.linkedin.com/company/brightwell-studio-llc/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Brightwell Studio on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2.6 2.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5 9.6V19h3.1V9.6zm5.1 0V19h3.1v-4.7c0-1.3.3-2.3 1.8-2.3 1.4 0 1.5 1.2 1.5 2.4V19h3.1v-5.2c0-2.6-.6-4.5-3.5-4.5-1.4 0-2.5.8-3 1.6V9.6z"/></svg><span>LinkedIn</span></a>
-        <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
-      </div>
+
   </div>
       <nav id="menu" aria-label="Main">
         <a href="/#products">Products</a>
@@ -1065,12 +1111,21 @@ configureMetaChoices(true);</script>
         <a href="/#about">About</a>
         <a href="/#faq">FAQ</a>
         <a href="/#contact" class="mobile-contact">Get in touch</a>
-      </nav>
+      <span class="mobile-label">Follow us</span><div class="mobile-social" role="group" aria-label="Follow Brightwell Studio"><a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg></a>
+        <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg></a>
+        <a href="https://www.tiktok.com/@brightwellstudiollc?lang=en" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="Brightwell Studio on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h2.2c.3 2.4 1.8 4.2 4.3 4.6v2.3c-1.5 0-2.9-.5-4.1-1.3v6.7A5.7 5.7 0 1 1 9.2 9.7v2.4a3.3 3.3 0 1 0 2.6 3.2V3z"/></svg></a>
+        <a href="https://www.linkedin.com/company/brightwell-studio-llc/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Brightwell Studio on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2.6 2.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5 9.6V19h3.1V9.6zm5.1 0V19h3.1v-4.7c0-1.3.3-2.3 1.8-2.3 1.4 0 1.5 1.2 1.5 2.4V19h3.1v-5.2c0-2.6-.6-4.5-3.5-4.5-1.4 0-2.5.8-3 1.6V9.6z"/></svg></a>
+        <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></div></nav>
       <div class="utilities">
-        <button class="icon-button" id="lighting" aria-label="Website lighting" title="Website lighting" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5ZM20 2v5m-2.5-2.5h5"/></svg></button>
-        <button class="icon-button" id="motion" aria-label="Pause motion" title="Pause motion"><svg class="icon pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v18l14-9Z"/></svg></button>
-        <button class="icon-button palette" id="appearance" aria-label="Dark mode" role="switch" aria-checked="false" title="Switch to dark mode"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9.1 9.1 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
-        <a class="contact-link" href="/#contact">Get in touch <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <details class="look"><summary aria-label="Appearance" title="Appearance"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></summary><div><button class="icon-button" id="lighting" aria-label="Website lighting" title="Website lighting" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5ZM20 2v5m-2.5-2.5h5"/></svg><span>Lighting</span></button>
+        <button class="icon-button" id="motion" aria-label="Pause motion" title="Pause motion"><svg class="icon pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v18l14-9Z"/></svg><span>Motion</span></button></div></details>
+<button class="icon-button palette" id="appearance" aria-label="Dark mode" role="switch" aria-checked="false" title="Switch to dark mode"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9.1 9.1 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+        <details class="follow"><summary>Follow us</summary><div><a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg><span>Facebook</span></a>
+        <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg><span>Instagram</span></a>
+        <a href="https://www.tiktok.com/@brightwellstudiollc?lang=en" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="Brightwell Studio on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h2.2c.3 2.4 1.8 4.2 4.3 4.6v2.3c-1.5 0-2.9-.5-4.1-1.3v6.7A5.7 5.7 0 1 1 9.2 9.7v2.4a3.3 3.3 0 1 0 2.6 3.2V3z"/></svg><span>TikTok</span></a>
+        <a href="https://www.linkedin.com/company/brightwell-studio-llc/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Brightwell Studio on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2.6 2.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5 9.6V19h3.1V9.6zm5.1 0V19h3.1v-4.7c0-1.3.3-2.3 1.8-2.3 1.4 0 1.5 1.2 1.5 2.4V19h3.1v-5.2c0-2.6-.6-4.5-3.5-4.5-1.4 0-2.5.8-3 1.6V9.6z"/></svg><span>LinkedIn</span></a>
+        <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>X</span></a></div></details>
+<a class="contact-link" href="/#contact">Get in touch <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
         <button type="button" class="icon-button" id="menu-button" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18M3 16h18"/></svg><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
       </div>
     </div>
@@ -1133,7 +1188,11 @@ configureMetaChoices(true);</script>
         <a href="/privacy/">Privacy</a>
         <a href="/terms/">Terms</a>
         <button type="button" id="ad-settings" aria-haspopup="dialog" aria-controls="ad-choices">Ad choices</button>
-      </nav>
+      </nav><div class="social-end" role="group" aria-label="Follow Brightwell Studio"><a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg></a>
+        <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg></a>
+        <a href="https://www.tiktok.com/@brightwellstudiollc?lang=en" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="Brightwell Studio on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h2.2c.3 2.4 1.8 4.2 4.3 4.6v2.3c-1.5 0-2.9-.5-4.1-1.3v6.7A5.7 5.7 0 1 1 9.2 9.7v2.4a3.3 3.3 0 1 0 2.6 3.2V3z"/></svg></a>
+        <a href="https://www.linkedin.com/company/brightwell-studio-llc/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Brightwell Studio on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2.6 2.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5 9.6V19h3.1V9.6zm5.1 0V19h3.1v-4.7c0-1.3.3-2.3 1.8-2.3 1.4 0 1.5 1.2 1.5 2.4V19h3.1v-5.2c0-2.6-.6-4.5-3.5-4.5-1.4 0-2.5.8-3 1.6V9.6z"/></svg></a>
+        <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></div>
       <a href="#top">Back to top <svg class="icon up" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
     </div>
   </footer>

@@ -720,3 +720,85 @@ display:inline-flex;min-height:44px;align-items:center;justify-content:center;bo
   .switch label { min-width:0;flex-basis:100%; }
   .stage { min-width:0; }
 }
+
+/* Shared social routes: compact menu on phones, labelled chooser at desktop widths. */
+.follow, .look { position:relative; color:inherit; font:600 15px/1.3 "DM Sans",system-ui,sans-serif }
+.follow>summary,.look>summary { color:inherit; cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;padding-inline:10px;list-style:none;border:0;font:inherit }
+.follow>summary::-webkit-details-marker,.look>summary::-webkit-details-marker { display:none }
+.follow>summary:after {content:"";width:6px;height:6px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg)}
+.follow[open]>summary:after {transform:translateY(1px) rotate(225deg)}
+.look>summary {min-width:44px;justify-content:center;padding:0}
+.look>summary:after{content:none}
+.follow>div,.look>div{display:grid;position:absolute;z-index:10;top:calc(100% + 12px);right:0;padding:8px;background:#fff;color:#152740;border:1px solid #becee2;border-radius:15px;box-shadow:0 13px 36px #0e214426;width:191px;max-height:65vh;overflow:auto}
+[data-theme=midnight] :is(.follow,.look)>div{background:#132243;color:#f6f9ff;border-color:#3a5481}
+.follow a,.look>div>button.icon-button{display:flex;justify-content:flex-start;align-items:center;gap:12px;padding-inline:12px;min-height:44px;min-width:100%;width:auto;border-radius:8px;color:inherit;font-size:15px;white-space:nowrap}
+.follow a:hover,.look>div>button.icon-button:hover{background:#849eca33}
+.follow svg,.mobile-social svg,.social-end svg{width:19px;height:19px;fill:currentColor;flex:none}
+.social-end,.mobile-social{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px}
+.social-end a,#menu .mobile-social a{display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;color:inherit}
+.social-end a:hover,#menu .mobile-social a:hover{background:#829dca30;border-radius:50%}
+.mobile-social,.mobile-label{display:none}
+#menu .mobile-social{display:none}
+.social-end a:focus-visible,.follow a:focus-visible, .follow summary:focus-visible,.look summary:focus-visible{outline:3px solid #2878ed;outline-offset:0}
+.site-header .follow{margin-inline:6px}
+.site-header .follow>div{right:auto;left:0}
+footer .social-end{margin:auto}
+footer .foot .social-end{margin:0 auto}
+@media(max-width:1060px){
+ .utilities .follow{display:none}
+ #menu .mobile-label{display:block;border-top:1px solid #889bb95c;margin-top:7px;padding-top:12px;font-weight:650;font-size:14px}
+ #menu.open .mobile-social,html:not(.js) #menu .mobile-social{display:flex;justify-content:flex-start}
+ #menu.open{max-height:calc(100svh - 106px);overflow:auto;padding:10px 16px}
+ .nav-shell .nav-inner{background:#101f3b}
+ .look>div{right:-40px}
+}
+@media(max-width:500px){
+ .site-header .follow>div{left:-30px}
+ .nav-shell .nav-inner{padding-inline:10px}
+ .nav-shell .nav-inner .brand{font-size:clamp(14px,4.3vw,18px)}
+}
+@media(max-width:350px){
+ .nav-shell .nav-inner{padding-inline:4px}
+ .nav-shell .nav-inner .brand{font-size:13px}
+}
+@media(max-width:305px){.nav-inner{flex-wrap:wrap;justify-content:center}}
+html:not(.js) .look{display:none}
+header details.follow,header details.look{border:none;padding:0;margin:0}
+header details.follow>summary:after{position:static;display:block;content:"";height:6px;width:6px;flex:none;padding:0;margin:0}
+header details.look>summary:after{display:none}
+.site-header .nav{display:flex;align-items:center;gap:18px;justify-content:space-between;flex-wrap:wrap}
+.site-header .nav .follow{order:3;flex:none;width:fit-content}
+.site-header .nav .nav-links{order:1;margin-left:auto}
+.site-header .nav .palette{order:2}
+.site-header .nav .follow>div{left:auto;right:0}
+@media(max-width:1060px){.site-header .nav .nav-links{order:5;width:100%;justify-content:center;gap:8px 20px;flex-wrap:wrap}.site-header .nav .follow{order:1;margin-left:auto}.site-header .nav{gap:3px}}
+@media(max-width:570px){.site-header .nav .follow{order:4;margin:0 auto}.site-header .nav .follow>div{right:auto;left:50%;transform:translateX(-50%)}.site-header .nav{display:grid;grid-template-columns:1fr auto}.site-header .nav .follow,.site-header .nav .nav-links{grid-column:1/-1;grid-row:auto}.site-header .nav .nav-links{gap:4px 12px}}
+header details:not([open]).follow>div,header details:not([open]).look>div{display:none}
+.site-header .nav .follow>summary{min-height:44px}
+/* The policy pages have a separate navigation grid. Keep the theme switch at the right edge. */
+.site-header .nav .brand{min-height:44px}
+.site-header .nav .palette{order:4;align-self:center}
+.site-header .nav .follow{order:3}
+header .follow>summary,header .look>summary{line-height:1.3;height:44px;min-height:44px;padding-block:0}
+@media(min-width:571px) and (max-width:1060px){
+ .site-header .wrap.nav{display:grid;grid-template-columns:minmax(0,1fr) auto auto;width:calc(100% - 52px);max-width:100%;gap:6px 12px}
+ .site-header .nav .studio-heading{grid-row:1;grid-column:1;width:auto}
+ .site-header .nav .palette{grid-row:1;grid-column:3}
+ .site-header .nav .follow{grid-row:1;grid-column:2;margin:0}
+ .site-header .nav .nav-links{grid-row:2;grid-column:1/-1;justify-self:center}
+}
+@media(max-width:570px){
+ .site-header .nav .follow{grid-row:2;grid-column:1/-1}
+ .site-header .nav .nav-links{grid-row:3;grid-column:1/-1}
+ .site-header .nav .palette{grid-column:2;grid-row:1}
+ .site-header .nav .brand{height:auto}
+}
+@media(max-width:305px){.nav-inner .look>div{left:-17px}.nav-inner #menu.open{max-height:calc(100svh - 138px)}}
+@media(max-width:570px){
+ .site-header .nav .follow[open]>div{position:static;transform:none;width:154px;max-width:100%;box-shadow:none;margin-bottom:8px}
+ .site-header .nav .follow[open]>summary{justify-content:center}
+ .site-header .nav .follow[open]>div a{padding-inline:6px}
+ .nav-shell .nav-inner .look{position:static}
+ .nav-shell .nav-inner .look>div{left:50%;right:auto;transform:translateX(-50%);width:min(180px,98%);top:calc(100% + 6px)}
+ .nav-shell .nav-inner .look>div button.icon-button{font-size:15px;padding-inline:6px}
+}

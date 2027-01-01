@@ -23,6 +23,7 @@ async function check(browser,width,product){
   const {page:p,go,click,errors}=await session(browser,width,{reducedMotion:'reduce'},mock);
   try{
     await go('');
+    await click('#tour > summary');
     await click('[data-product-choice='+product+']');
     assert.equal(loads,0);
     await click('.choice:not([hidden]) .card-join');

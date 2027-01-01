@@ -114,6 +114,7 @@ async function run(engine, width) {
     await setPref(null);
     await go(paid);
     // A visitor may choose a product before responding to the measurement prompt.
+    await click('#tour > summary');
     await click('[data-product-choice=shop]');
     assert.equal(page.url(),site+paid);
     assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'/signup/?form=business');

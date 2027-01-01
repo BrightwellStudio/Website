@@ -19,6 +19,8 @@ const pages=[
   ['development/business/','business','Business tools for makers | Brightwell Studio',
     'Explore a small business platform in development for inventory, production and costing. See the previews and join the business waitlist.',
     'Business tools for makers. Development previews of inventory for a sample lavender candle and a sample net sales report.'],
+  ["blog/goals-for-2027/", "blog", "My goals for 2027 at Brightwell Studio", "A new phone, a dozen candles and the tests I want both products to pass this year.", "From the studio. Brightwell Studio’s prism mark and notes on building software for everyday life and small businesses."],
+  ["blog/wrapping-up-2026/", "blog", "Wrapping up 2026: the first few weeks of Brightwell", "What starting a software company in Mississippi taught me about the little things people notice.", "From the studio. Brightwell Studio’s prism mark and notes on building software for everyday life and small businesses."],
   ['blog/','blog','From the studio | Brightwell Studio',
     'Notes from Justin on building Your LifeNook and software for small businesses.',
     'From the studio. Brightwell Studio’s prism mark and notes on building software for everyday life and small businesses.'],
@@ -48,7 +50,7 @@ function apply(input){
    if(fs.existsSync(filename)) assert.ok(fs.readFileSync(filename).equals(png));
    else fs.writeFileSync(filename,png);
    const image=origin+filename;
-   const og={type:route.startsWith('blog/')&&key!=='blog'?'article':'website',site_name:'Brightwell Studio',title,description:desc,url:origin+route,image,'image:type':'image/png','image:width':'1200','image:height':'600','image:alt':alt};
+   const og={type:route.startsWith('blog/')&&route!=='blog/'?'article':'website',site_name:'Brightwell Studio',title,description:desc,url:origin+route,image,'image:type':'image/png','image:width':'1200','image:height':'600','image:alt':alt};
    const x={card:'summary_large_image',site:'@BrightwellDev',title,description:desc,image,'image:alt':alt};
    const tags=(obj,attr,prefix)=>Object.entries(obj).map(([k,v])=>'<meta '+attr+'="'+prefix+':'+k+'" content="'+esc(v)+'">').join('\n');
    const markup=tags(og,'property','og')+'\n'+tags(x,'name','twitter');

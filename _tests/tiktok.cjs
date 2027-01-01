@@ -87,7 +87,7 @@ async function run(engine, width) {
     await allow.click();
     assert.deepEqual(external.splice(0),[sdk],'only one loader on repeat consent');
     for (const route of ['/development/','/development/lifenook/','/development/business/',
-        '/blog/','/blog/features-implementation-and-the-learning-curve/',
+        '/blog/','/blog/features-implementation-and-the-learning-curve/','/blog/goals-for-2027/','/blog/wrapping-up-2026/',
         '/blog/building-practical-software-for-small-businesses-and-everyday-life/']) {
       await go(route);
       assert.deepEqual(await page.evaluate(()=>window.ttq.slice()),[['page']], route);
@@ -183,7 +183,7 @@ async function run(engine, width) {
     }
     assert.deepEqual(external,[]);
     assert.deepEqual(errors,[]);
-    console.log('PASS',engine.name(),width,'TikTok ad arrivals, privacy, withdrawal, blocked storage and SDK, seven eligible pages, protected routes and offline preview');
+    console.log('PASS',engine.name(),width,'TikTok ad arrivals, privacy, withdrawal, blocked storage and SDK, nine eligible pages, protected routes and offline preview');
   } finally { await browser.close(); }
 }
 (async()=>{

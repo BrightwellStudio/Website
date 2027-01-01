@@ -42,17 +42,22 @@ async function checkMode(page, dark) {
 async function checkControl(page) {
   const button = control(page);
   assert.equal(await button.count(), 1);
-  assert.ok(await button.evaluate(el => {
+  const geometry=await button.evaluate(el => {
     const box = el.getBoundingClientRect();
     const nav = el.closest('.nav,.nav-inner').getBoundingClientRect();
+    const follow=el.closest('.site-header')?.querySelector('details.follow>summary')?.getBoundingClientRect();
+    const rightAligned=Math.abs(box.right-nav.right)<1 ||
+      (follow && follow.left>=box.right && Math.abs(follow.right-nav.right)<1 && Math.abs(follow.top-box.top)<12);
     const instant = !matchMedia('(prefers-reduced-motion: reduce)').matches ||
       getComputedStyle(document.body).transitionProperty === 'none';
-    return instant && box.height >= 44 && box.width >= 44 && (el.closest('.nav-inner') ? box.right<=nav.right && box.left>=nav.left : Math.abs(box.right - nav.right) < 1) &&
-      box.top < 50 && [...document.querySelectorAll('header a')].every(link => {
+    const ok=instant && box.height >= 44 && box.width >= 44 && (el.closest('.nav-inner') ? box.right<=nav.right && box.left>=nav.left : rightAligned) &&
+      box.top < 50 && [...document.querySelectorAll('header a,header summary')].every(link => {
         const r = link.getBoundingClientRect();
         return r.right <= box.left || r.left >= box.right || r.top >= box.bottom || r.bottom <= box.top;
       });
-  }), page.url()+' top-right switch, no overlap or reduced-motion delay');
+    return {ok,instant,box:box.toJSON(),nav:nav.toJSON(),follow:follow?.toJSON(),rightAligned};
+  });
+  assert.ok(geometry.ok,page.url()+' top-right switch, no overlap or reduced-motion delay: '+JSON.stringify(geometry));
   await checkMode(page, false);
   if (page.viewportSize().width <= 720) await button.tap();
   else await button.click();
@@ -116,7 +121,9 @@ async function checkVisits(browser, origin, configure, local) {
         await plain.goto(origin);
         assert.ok(await plain.locator('.palette').isHidden());
         assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(239, 246, 255)');
-        assert.ok(await plain.locator('.card-join').first().isVisible());
+        assert.equal(await plain.locator('#products .quick-link:visible').count(),2);
+        await plain.locator('#tour>summary').click();
+        assert.equal(await plain.locator('.card-join:visible').count(),2);
       } finally { await plain.close(); }
     }
     assert.deepEqual(errors, []);

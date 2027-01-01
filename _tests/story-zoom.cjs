@@ -53,7 +53,10 @@ async function checkProduct(page, product, screen, form, zoom) {
   }), product + ' hero should not inherit a lower section’s padding or background');
   assert.equal(await join.getAttribute('href'), '/signup/?form=' + form);
   await page.evaluate(() => window.scrollTo(0, 0));
-  const bounds = await join.boundingBox();
+  const primary=page.locator('#'+form+'-interest');
+  assert.equal(await primary.getAttribute('href'),'/signup/?form='+form);
+  assert.ok((await join.boundingBox()).height>=44);
+  const bounds = await primary.boundingBox();
   assert.ok(bounds.height >= 44, product + ' waitlist target height');
   if (zoom === 1) {
     const viewport = page.viewportSize();
@@ -116,6 +119,7 @@ async function check(browser, width, zoom, theme) {
     if (theme === 'midnight') await page.getByRole('switch', {name: 'Dark mode', exact: true}).click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
     const initial = await layout(page, 'Initial');
+    await page.locator('#tour > summary').click();
     await checkProduct(page, 'life', 'home', 'lifenook', zoom);
     await page.locator('[data-view=planner]').click();
     await checkProduct(page, 'life', 'planner', 'lifenook', zoom);
@@ -127,9 +131,21 @@ async function check(browser, width, zoom, theme) {
     await checkProduct(page, 'shop', 'inventory', 'business', zoom);
     await layout(page, 'Business');
     await page.locator('#more').click();
-    assert.equal(await page.locator('#quantity').innerText(), '11 jars');
-    assert.equal(await page.locator('#batch-value').innerText(), '11');
-    assert.equal(await page.locator('#cost-value').innerText(), '$55');
+    assert.equal(await page.locator('#number').evaluate(e=>e.value), '11');
+    assert.equal(await page.locator('#result strong').innerText(), '11 candles · $55 in materials');
+    assert.equal(await page.locator('#result span').innerText(), '1 more jar needed.');
+    await page.locator('#more').click();
+    assert.equal(await page.locator('#result strong').innerText(),'12 candles · $60 in materials');
+    await page.locator('#more').click();
+    assert.equal(await page.locator('#result strong').innerText(),'12 candles · $60 in materials');
+    await page.locator('#less').click();
+    assert.equal(await page.locator('#number').evaluate(e=>e.value),'12');
+    const task=page.locator('#day input[type=checkbox]').first();
+    const before=await page.locator('#done').evaluate(e=>e.value);
+    await task.evaluate(e=>e.click());
+    assert.notEqual(await page.locator('#done').evaluate(e=>e.value),before);
+    await task.evaluate(e=>e.click());
+    assert.equal(await page.locator('#done').evaluate(e=>e.value),before);
     await page.locator('[data-example=higher-costs]').click();
     assert.equal(await page.locator('[data-price-cost]').innerText(), '$8.30');
     assert.equal(await page.locator('[data-price-total]').innerText(), '$11.86');

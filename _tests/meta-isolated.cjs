@@ -9,7 +9,7 @@ async function run(engine,width) {
  const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
  context.setDefaultTimeout(6000);
  const events=[],errors=[],blocked=[],loaderRequests=[],embeds=[];
- context.on('weberror',e=>errors.push(e.error().message));
+ context.on('weberror',e=>errors.push({path:e.page()?new URL(e.page().url()).pathname:null,message:e.error().message,location:e.error().stack?.split("\n")[1]?.replace(/\?[^: )]+/g,"")}));
  try {
   await context.route('**/*',async route=>{
    const r=route.request(),u=new URL(r.url());
@@ -26,8 +26,8 @@ async function run(engine,width) {
   const off=async()=>assert.deepEqual(await page.evaluate(()=>[typeof window.fbq,typeof window.ttq]),['undefined','undefined']);
   const metaOff=async()=>assert.equal(await page.evaluate(()=>typeof window.fbq),'undefined');
   const tikOff=async()=>assert.equal(await page.evaluate(()=>typeof window.ttq),'undefined');
-  const organicLinks=async()=>assert.deepEqual(await page.locator('.card-join').evaluateAll(ls=>ls.map(a=>a.href)),Object.keys(waitlists).map(form=>site+'/signup/?form='+form));
-  const paidMetaLinks=async()=>assert.deepEqual(await page.locator('.card-join').evaluateAll(ls=>ls.map(a=>a.href)),Object.keys(waitlists).map(form=>site+'/signup/?form='+form+'&utm_source=facebook&utm_medium=paid_social'));
+  const organicLinks=async()=>assert.deepEqual(await page.locator('.quick-link,.pill.cta,.card-join').evaluateAll(ls=>ls.map(a=>a.href)),Array(3).fill(Object.keys(waitlists).map(form=>site+'/signup/?form='+form)).flat());
+  const paidMetaLinks=async()=>assert.deepEqual(await page.locator('.quick-link,.pill.cta,.card-join').evaluateAll(ls=>ls.map(a=>a.href)),Array(3).fill(Object.keys(waitlists).map(form=>site+'/signup/?form='+form+'&utm_source=facebook&utm_medium=paid_social')).flat());
   const leadCount=()=>events.filter(x=>x[1]==='Lead').length;
   const geometry=async()=>{const m=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(m.scroll<=m.width,JSON.stringify(m));};
   async function checkReceiptZoom(){
@@ -56,7 +56,7 @@ async function run(engine,width) {
   assert.equal(embeds.length,0,'No Tally contact on the homepage');
   for (const [form,id] of Object.entries(waitlists)) {
     await go('/');
-    await page.locator('[data-product-choice='+(form==='business'?'shop':'life')+']').click();
+    await page.locator('#tour>summary').click();await page.locator('[data-product-choice='+(form==='business'?'shop':'life')+']').click();
     await page.locator('.card-join:visible').click();
     await page.frameLocator('#signup-frame').locator('title').waitFor({state:'attached'});
     assert.equal(page.url(),site+'/signup/?form='+form);
@@ -122,7 +122,7 @@ async function run(engine,width) {
   assert.deepEqual(await page.locator('.card-join').evaluateAll(ls=>ls.map(a=>a.getAttribute('href'))),['/signup/?form=lifenook&via=meta','/signup/?form=business&via=meta']);
   assert.equal(await page.locator('#partnership').getAttribute('href'),'mailto:hello@brightwell.studio?subject=Brightwell%20Studio%20partnership');
   async function open(form,id){
-   await go(metaPaid);await page.locator('[data-product-choice='+(form==='business'?'shop':'life')+']').click();await page.locator('a[href="/signup/?form='+form+'&via=meta"]').first().click();
+   await go(metaPaid);await page.locator('#tour>summary').click();await page.locator('[data-product-choice='+(form==='business'?'shop':'life')+']').click();await page.locator('a[href="/signup/?form='+form+'&via=meta"]').first().click();
    await page.frameLocator('#signup-frame').locator('title').waitFor({state:'attached'});
    assert.equal(page.url(),site+'/signup/?form='+form);
    assert.equal(await page.locator('#direct').getAttribute('href'),'https://tally.so/r/'+id);
@@ -136,6 +136,7 @@ async function run(engine,width) {
   for(const [form,id] of Object.entries(waitlists)){
    await go(metaPaid);
    const productURL=site+'/development/'+form+metaPaid;
+   await page.locator('#tour>summary').click();
    const product=page.locator('a[href="'+productURL+'"]').first();
    assert.ok(await product.evaluate(a=>a.relList.contains('noreferrer')));
    await Promise.all([page.waitForURL(productURL),product.click()]);
