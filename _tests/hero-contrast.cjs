@@ -16,19 +16,22 @@ async function positionTour(p){
   // A dialog closing can return focus to the header after Playwright's click
   // resolves. Never compare pixels using geometry from a different scroll offset.
   await p.locator('#light-panel').waitFor({state:'hidden'});
-  await p.locator('.hero').evaluate(async e=>{
-    let stable=0;
-    for(let frame=0;frame<24;frame++){
-      const y=e.getBoundingClientRect().top;
-      if(Math.abs(y)>1){
-        window.scrollTo({top:scrollY+y,behavior:'instant'});
-        stable=0;
-      }
-      await new Promise(requestAnimationFrame);
-      if(Math.abs(e.getBoundingClientRect().top)<=1 && ++stable>=2)return;
-    }
-    throw Error('Gallery did not settle before contrast capture');
-  });
+  // The no-JS case cannot depend on in-page animation callbacks. Sample
+  // geometry from the runner instead. Require two consecutive stable reads
+  // and fail explicitly rather than hanging the rest of the release suite.
+  const gallery=p.locator('.hero');
+  let stable=0;
+  for(let attempt=0;attempt<24;attempt++){
+    const y=await gallery.evaluate(e=>{
+      const top=e.getBoundingClientRect().top;
+      if(Math.abs(top)>1)window.scrollTo({top:scrollY+top,behavior:'instant'});
+      return top;
+    });
+    stable=Math.abs(y)<=1 ? stable+1 : 0;
+    if(stable>=2)return;
+    await new Promise(resolve=>setTimeout(resolve,32));
+  }
+  throw Error('Gallery did not settle before contrast capture');
 }
 async function headerSamples(p,reader,id){
   const offset=await p.evaluate(()=>scrollY);
