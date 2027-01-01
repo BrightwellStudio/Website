@@ -93,13 +93,24 @@ async function check(browser,width,reader){
   },position);
   const rest=async()=>{await seek('end');await p.waitForTimeout(210)};
   const scroll=async (tab,theme,name)=>{
-    await p.evaluate(shop=>{
+    const startY=await p.evaluate(shop=>{
       const item=document.querySelector(shop?'.hero .shot:not([hidden]) .sample-note':'.hero .benefit');
       const r=item.getBoundingClientRect();
-      window.scrollBy({top:Math.max(108,r.bottom-innerHeight+60),behavior:'instant'});
+      // In the desktop two-column layout, 108px scrolls the demo toolbar
+      // offscreen. Keep it in frame while exposing the bottom of the copy.
+      const toolbar=document.querySelector('.hero [data-group]:not([hidden]) [data-view]').getBoundingClientRect();
+      const delta=Math.min(Math.max(108,r.bottom-innerHeight+60),Math.floor(toolbar.top)-16);
+      const start=scrollY;
+      window.scrollBy({top:delta,behavior:'instant'});
+      return start;
     },tab==='shop');
     await p.waitForTimeout(110);
-    assert.ok(await p.evaluate(()=>scrollY>0));
+    assert.ok(startY>=0 && await p.evaluate(()=>scrollY)>startY,'Demo must scroll forward');
+    assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.hero [data-group]:not([hidden]) [data-view],#enlarge')].every(el=>{
+      const b=el.getBoundingClientRect();
+      return b.width>0 && b.height>0 && b.top>=0 && b.bottom<=innerHeight &&
+        el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    })),'Demo controls must be visible and unobstructed after scrolling');
     await snap(name,tab,theme,['helper','screens','enlarge',...(tab==='shop'?['caption','detail']:[])]);
     await positionTour(p);
   };
