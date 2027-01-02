@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#DFE5EC">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-H/p80I3WNohNQRIzLHQcAazwAClPewVuDOcPbftRlrM=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-GzVXRVQ7BEJ9ql9ajEmbpomHFx04SsXeU1HJXAGqFVE=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
 <title>Waitlists | Brightwell Studio</title>
 <link rel="icon" href="/assets/favicon.svg">
 <style>
 @font-face{font-family:Source;src:url('/assets/fonts/source-sans-3-normal-400.woff2') format('woff2');font-weight:400 700;font-display:swap}
 @font-face{font-family:News;src:url('/assets/fonts/newsreader-normal-400.woff2') format('woff2');font-display:swap}
-body{background:#f1f5f9;color:#0f172a;font:1.125rem/1.5 Source,system-ui;margin:0}
+body{background:#dfe5ec;color:#0f172a;font:1.125rem/1.5 Source,system-ui;margin:0}
 main{max-width:31rem;margin:10vh auto;padding:1.5rem clamp(.5rem,5%,1.5rem);overflow-wrap:anywhere}
-a{color:#0e7490;text-underline-offset:.2em;display:inline-block;padding:.7rem 0}
-a:focus-visible{outline:3px solid #0e7490;outline-offset:4px}
+a{color:#105d75;text-underline-offset:.2em;display:inline-block;padding:.7rem 0}
+a:focus-visible{outline:3px solid #105d75;outline-offset:4px}
 header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:bold}
 h1{font:normal clamp(2.2rem,6vw,3.6rem)/1.04 News,Georgia,serif;letter-spacing:-.035em;margin:1.5rem 0 .8rem}
 nav{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
@@ -55,7 +55,7 @@ nav a:first-child{color:white;background:#1e3a8a;padding:.7rem 1rem;border-radiu
     const dark = value === 'midnight';
     root.dataset.theme = dark ? 'midnight' : 'light';
     scheme.content = dark ? 'dark' : 'light';
-    tint.content = dark ? '#0F172A' : '#FFFFFF';
+    tint.content = dark ? '#0F172A' : '#DFE5EC';
     window.dispatchEvent(new Event('brightwell-theme'));
     if (button) {
       button.setAttribute('aria-checked', String(dark));

@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#DFE5EC">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-igQXresDffGr4EMiqzpJ5K8eWrUaYCN9FBNQv9iZovk=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-IpQPsSm4iqIPym2L10jeUGn6geOdQvGx4hEFHxtkHOs=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
 <title>Sign up | Brightwell Studio</title>
 <link rel="icon" href="/assets/favicon.svg">
 <style>
 @font-face{font-family:"DM Sans";src:url('/assets/fonts/dm-sans-latin.woff2') format('woff2');font-display:swap;font-weight:400 800}
 [hidden]{display:none}*{box-sizing:border-box}
-:root{color-scheme:light;--bg:#f6f9ff;--halo:#dbe7ff;--ink:#101c34;--link:#244bc2;--panel:#fff;--edge:#c9d6ec}
+:root{color-scheme:light;--bg:#dfe5ec;--halo:#d6e0ea;--ink:#101c34;--link:#244bc2;--panel:#eaf0f5;--edge:#adbece}
 :root[data-theme=midnight]{color-scheme:dark;--bg:#030715;--halo:#122458;--ink:#f0f7ff;--link:#96d4ff;--panel:#111e3b;--edge:#4965a0}
 body{margin:0;font:1rem/1.45 "DM Sans",system-ui,sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 0,var(--halo),transparent 75%),var(--bg)}
 main{max-width:820px;margin:auto;padding:0 clamp(10px,3vw,24px);display:flex;flex-direction:column;height:100vh;height:100dvh}
@@ -59,7 +59,7 @@ iframe{display:block;width:100%;padding:0 clamp(6px,2vw,20px);background:#0f172a
     const dark = value === 'midnight';
     root.dataset.theme = dark ? 'midnight' : 'light';
     scheme.content = dark ? 'dark' : 'light';
-    tint.content = dark ? '#0F172A' : '#FFFFFF';
+    tint.content = dark ? '#0F172A' : '#DFE5EC';
     window.dispatchEvent(new Event('brightwell-theme'));
     if (button) {
       button.setAttribute('aria-checked', String(dark));

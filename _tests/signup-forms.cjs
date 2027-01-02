@@ -110,7 +110,7 @@ async function checkSite(browser, width) {
   for(const dest of socials)for(const section of ['header .follow','#menu .mobile-social','footer .social-end'])assert.equal(await page.locator(section+' a[href="'+dest+'"]').count(),1);
   assert.equal(await page.locator('a[href^="mailto:hello@brightwell.studio?subject="]').count(),1);
   assert.equal(await page.locator('a[href="https://lifenook.userjot.com"]').count(),1);
-  for(const key of ['','development/','development/lifenook/','development/business/','blog/','blog/building-practical-software-for-small-businesses-and-everyday-life/','blog/features-implementation-and-the-learning-curve/','blog/goals-for-2027/','blog/wrapping-up-2026/']){
+  for(const key of ['','development/','development/lifenook/','development/business/','blog/','blog/building-practical-software-for-small-businesses-and-everyday-life/','blog/features-implementation-and-the-learning-curve/','blog/market-day-costs/','blog/candle-pricing/','blog/when-stock-sells-out/','blog/goals-for-2027/','blog/wrapping-up-2026/']){
     await page.goto(home+key);
     assert.equal(await page.locator('a[href^="https://tally.so/r/"]').count(),0);
     const links=page.locator('a[href^="/signup/?form="]');
@@ -119,7 +119,10 @@ async function checkSite(browser, width) {
       '':[...urls,...urls,urls[1],...urls],
       'development/':[urls[1],urls[0]],
       'development/lifenook/':[urls[0]],
-      'development/business/':[urls[1]]
+      'development/business/':[urls[1]],
+      'blog/market-day-costs/':[urls[1]],
+      'blog/candle-pricing/':[urls[1]],
+      'blog/when-stock-sells-out/':[urls[1]]
     };
     assert.deepEqual(actual,expected[key]||[],key+' embedded waitlist links');
     assert(await links.evaluateAll(ls=>ls.every(a=>a.relList.contains('noreferrer'))));
@@ -128,8 +131,11 @@ async function checkSite(browser, width) {
     assert.equal(await page.locator('h1').count(),1);
     assert.equal(await page.locator('a[href^="mailto:justin@"]').count(),0);
     assert.equal(await page.locator('footer a[href="/privacy/"],footer a[href="/terms/"]').count(),2);
-    if(key==='blog/')assert.equal(await page.locator('main .field-notes a').count(),4);
-    if(['blog/goals-for-2027/','blog/wrapping-up-2026/'].includes(key)){
+    if(key==='blog/')assert.equal(await page.locator('main .field-notes a').count(),7);
+    if(['blog/market-day-costs/','blog/candle-pricing/','blog/when-stock-sells-out/'].includes(key)){
+      assert.equal(await page.locator('article a[href="/signup/?form=business"]').count(),1);
+      assert.equal(await page.locator('article table').count(),key.includes('stock')?0:1);
+    } else if(['blog/goals-for-2027/','blog/wrapping-up-2026/'].includes(key)){
       const other=key.includes('goals')?'blog/wrapping-up-2026/':'blog/goals-for-2027/';
       assert.equal(await page.locator('article.article-body h2:visible').count(),4);
       assert.deepEqual(await page.locator('.read-next a').evaluateAll(ls=>ls.map(a=>a.href)),[home+'blog/',home+other]);

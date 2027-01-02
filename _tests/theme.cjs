@@ -32,9 +32,9 @@ async function checkMode(page, dark) {
   const studio=await page.locator('.nav-shell').count();
   assert.equal(studio,1,'Shared navigation');
   assert.equal(await page.locator('.look,#lighting,#light-panel,[data-preset]').count(),0,'Prism only');
-  const color=dark?'rgb(9, 21, 42)':'rgb(250, 249, 245)';
+  const color=dark?'rgb(9, 21, 42)':'rgb(223, 229, 236)';
   assert.deepEqual(state, {
-    theme: dark ? 'midnight' : 'light', tint: dark ? '#0F172A' : '#FFFFFF',
+    theme: dark ? 'midnight' : 'light', tint: dark ? '#0F172A' : '#DFE5EC',
     scheme: dark ? 'dark' : 'light', checked: String(dark),
     paper: studio ? color : dark ? 'rgb(15, 23, 42)' : 'rgb(247, 249, 250)',
     footer: studio ? color : dark ? 'rgb(10, 17, 32)' : 'rgb(235, 243, 246)'
@@ -64,6 +64,9 @@ async function checkControl(page) {
   if (page.viewportSize().width <= 720) await button.tap();
   else await button.click();
   await checkMode(page, true);
+  // A touch click can arrive before the browser releases its pressed state.
+  // Separate the gestures without retrying Space or synthesizing a click.
+  await page.waitForFunction(() => !document.querySelector('.palette').matches(':active'), null, {timeout:1500});
   // Verify a new keyboard interaction in its own focused state after the
   // touch/mouse activation. Use page.keyboard rather than combining focus
   // and key dispatch inside locator.press (suspected timing issue on Linux mobile CI).
@@ -153,7 +156,7 @@ async function checkVisits(browser, origin, configure, local) {
         await configure(plain);
         await plain.goto(origin);
         assert.ok(await plain.locator('.palette').isHidden());
-        assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(250, 249, 245)');
+        assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(223, 229, 236)');
         assert.equal(await plain.locator('#products .quick-link:visible').count(),2);
         await plain.locator('#tour>summary').click();
         assert.equal(await plain.locator('.card-join:visible').count(),2);

@@ -8,7 +8,7 @@ const routes = [
   '', 'development/', 'blog/',
   'blog/building-practical-software-for-small-businesses-and-everyday-life/',
   'blog/features-implementation-and-the-learning-curve/',
-  'blog/goals-for-2027/',
+  'blog/market-day-costs/','blog/candle-pricing/','blog/when-stock-sells-out/','blog/goals-for-2027/',
   'blog/wrapping-up-2026/',
   'privacy/', 'terms/'
 ];
@@ -48,4 +48,4 @@ assert.match(robots, /^Sitemap: https:\/\/brightwell\.studio\/sitemap\.xml$/m);
 assert.ok(!fs.existsSync(path.join(root, 'lifenook-preview', 'index.html')), 'Retired preview must stay unpublished');
 assert.match(fs.readFileSync(path.join(root,'signup/index.html'),'utf8'), /<meta name="robots" content="noindex">/);
 assert.ok(!sitemap.includes('lifenook-preview'), 'Private invitation excluded from sitemap');
-console.log('PASS: nine exact public canonical and social URLs, eight indexable sitemap URLs, robots, private preview exclusion.');
+console.log('PASS: ' + routes.length + ' exact public canonical and social URLs, ' + expected.length + ' indexable sitemap URLs, robots, private preview exclusion.');

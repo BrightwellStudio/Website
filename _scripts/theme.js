@@ -10,7 +10,7 @@
     const dark = value === 'midnight';
     root.dataset.theme = dark ? 'midnight' : 'light';
     scheme.content = dark ? 'dark' : 'light';
-    tint.content = dark ? '#0F172A' : '#FFFFFF';
+    tint.content = dark ? '#0F172A' : '#DFE5EC';
     window.dispatchEvent(new Event('brightwell-theme'));
     if (button) {
       button.setAttribute('aria-checked', String(dark));

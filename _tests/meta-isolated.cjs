@@ -151,7 +151,7 @@ async function run(engine,width) {
    assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
    await page.locator('#share-lead').check();await Promise.all([page.waitForURL(site+'/confirmed/'),send(id,true)]);await page.waitForFunction(()=>window.metaStubLoaded);await tikOff();await geometry();
    assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
-   assert.equal(await page.locator('body').evaluate(b=>getComputedStyle(b).backgroundColor),theme==='midnight'?'rgb(15, 23, 42)':'rgb(241, 245, 249)');
+   assert.equal(await page.locator('body').evaluate(b=>getComputedStyle(b).backgroundColor),theme==='midnight'?'rgb(15, 23, 42)':'rgb(223, 229, 236)');
    await checkReceiptZoom();
    assert.deepEqual(events.filter(x=>x[1]==='Lead').slice(count),[['track','Lead',{content_name:form+'_waitlist'}]]);
    assert.equal(await page.locator('a[href="/privacy/#meta"]').count(),1);
