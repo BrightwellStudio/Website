@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en" data-product="life" data-theme="light" data-lighting="prism">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-y5psxVef+csu5NYZr2LBxxBqCwFVmHplyOO+0kkKPpc=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<meta name="theme-color" content="#DFE5EC">
+<meta name="color-scheme" content="light">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/dm-sans-latin.woff2">
+<link rel="preload" as="style" href="/assets/space.b89f5e13f45b.css">
+<script id="theme">
+// Runs in the head so the saved colors apply before the first paint.
+(() => {
+  const key = 'brightwell.theme';
+  const root = document.documentElement;
+  const scheme = document.querySelector('meta[name="color-scheme"]');
+  const tint = document.querySelector('meta[name="theme-color"]');
+  let button;
+
+  function apply(value) {
+    const dark = value === 'midnight';
+    root.dataset.theme = dark ? 'midnight' : 'light';
+    scheme.content = dark ? 'dark' : 'light';
+    tint.content = dark ? '#0F172A' : '#DFE5EC';
+    window.dispatchEvent(new Event('brightwell-theme'));
+    if (button) {
+      button.setAttribute('aria-checked', String(dark));
+      button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+  }
+
+  function restore() {
+    try {
+      apply(localStorage.getItem(key));
+    } catch {
+      apply(root.dataset.theme);
+    }
+  }
+
+  restore();
+  document.addEventListener('DOMContentLoaded', () => {
+    button = document.querySelector('.palette');
+    apply(root.dataset.theme);
+    button.addEventListener('click', () => {
+      apply(root.dataset.theme === 'midnight' ? 'light' : 'midnight');
+      try {
+        localStorage.setItem(key, root.dataset.theme);
+      } catch {
+        // The switch still works on this page when storage is blocked or full.
+      }
+    });
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) restore();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) restore();
+  });
+})();
+// Keep the native details controls functional without JS, too.
+document.addEventListener('DOMContentLoaded', () => {
+  const menus = document.querySelectorAll('header details.follow');
+  const closeExcept = target => {
+    for (const menu of menus) if (!menu.contains(target)) menu.open = false;
+  };
+  document.addEventListener('click', e => {
+    closeExcept(e.target);
+    const details = e.target.closest('details.follow');
+    if (details && e.target.closest('a')) details.open = false;
+  });
+  document.addEventListener('focusin', e => closeExcept(e.target));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    for (const menu of menus) if (menu.open) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
+});
+
+// Identical, tracking-independent navigation on marketing and policy pages.
+document.documentElement.classList.add('js');
+document.addEventListener('DOMContentLoaded', () => {
+  const one = selector => document.querySelector(selector);
+  const menuButton = one('#menu-button');
+  function setMenu(open) {
+    menuButton.setAttribute('aria-expanded', String(open));
+    one('#menu').classList.toggle('open', open);
+  }
+  menuButton.addEventListener('click', () => {
+    const open = !one('#menu').classList.contains('open');
+    setMenu(open);
+    if (open) one('#menu a').focus({preventScroll: true});
+  });
+  document.addEventListener('focusin', event => {
+    if (!event.target.closest('.nav-inner')) setMenu(false);
+  });
+  document.addEventListener('click', event => {
+    if (!menuButton.contains(event.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && one('#menu').classList.contains('open')) {
+      setMenu(false);
+      menuButton.focus();
+    }
+  });
+  matchMedia('(max-width: 1060px)').addEventListener('change', () => setMenu(false));
+  if (!document.body.classList.contains('policy')) return;
+  const root = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)'), motion = one('#motion');
+  const update = () => {
+    motion.disabled = reduce.matches;
+    motion.dataset.off = String(reduce.matches || root.dataset.paused === 'true');
+    motion.title = reduce.matches ? 'Reduced motion is on' : motion.dataset.off === 'true' ? 'Play motion' : 'Pause motion';
+    motion.setAttribute('aria-label', motion.title);
+  };
+  try { root.dataset.paused = String(localStorage.getItem('brightwell.pauseMotion') === 'yes'); } catch {}
+  motion.addEventListener('click', () => {
+    root.dataset.paused = String(root.dataset.paused !== 'true');
+    try {localStorage.setItem('brightwell.pauseMotion',root.dataset.paused === 'true' ? 'yes' : 'no');} catch {}
+    update();
+  });
+  reduce.addEventListener('change',update);
+  update();
+});
+// Theme, ads and consent are handled by the existing site modules.
+(() => {
+ const root=document.documentElement;
+ try {
+   root.dataset.paused=String(localStorage.getItem('brightwell.pauseMotion')==='yes');
+ } catch {}
+ root.dataset.lighting='prism';
+ // The preload and the visible tab must agree, including on reload or Back.
+  const campaignVisit = [...new URLSearchParams(location.search).keys()].some(name =>
+    name.startsWith('utm_') || ['ttclid','tt_test_id','fbclid'].includes(name));
+  function productFromLink(previous) {
+    const saved = history.state?.studioProduct;
+    if (campaignVisit && (saved === 'life' || saved === 'shop')) return saved;
+    if (location.hash === '#business-interest') return 'shop';
+    if (location.hash === '#lifenook-interest') return 'life';
+    if (campaignVisit && previous) return previous;
+    return new URLSearchParams(location.search).get('product') === 'business' ? 'shop' : 'life';
+  }
+ // Start the chosen screen early without downloading both product screenshots.
+ if (location.pathname === '/' || location.pathname === '/index.html') {
+   const shop = productFromLink() === 'shop';
+   const hero = document.createElement('link');
+   hero.rel = 'preload';
+   hero.as = 'image';
+   hero.fetchPriority = 'high';
+   hero.href = shop ? '/assets/business/dec30/inventory.webp' : '/assets/forest-mist/home.webp';
+   document.head.append(hero);
+ }
+document.addEventListener('DOMContentLoaded', () => {
+  const one = selector => document.querySelector(selector);
+  const all = selector => document.querySelectorAll(selector);
+  // Preserve old homepage updates and the development gallery bookmarks.
+  function oldBookmark(){
+    const path = location.pathname.replace(/index\.html$/,'');
+    const key = location.hash.slice(1);
+    if(path !== '/development/' &&
+       !(path === '/' && ['business-updates','lifenook-updates'].includes(key)))return;
+    let page;
+    if (['business-updates','preview-inventory','preview-production','preview-margin','preview-reports'].includes(key)) page='business';
+    if (['lifenook-updates','preview-sound','preview-study','preview-books','preview-meals'].includes(key)) page='lifenook';
+    if(page)location.replace('/development/'+page+'/'+location.search+location.hash);
+  }
+  oldBookmark();
+  window.addEventListener('hashchange',oldBookmark);
+
+  function drawLighting(scene,t,isHero,plan){
+    const {ctx,width:w,height:h,particles} = scene;
+    const dark = root.dataset.theme==='midnight';
+    const x = isHero ? (w < 851 && document.body.classList.contains('landing') ? w*.53 : w*.775) : w*.50;
+    const y = isHero ? (w < 851 && document.body.classList.contains('landing') ? scene.y + 245 : h*.54) : h*.82;
+    const radius = Math.min(800,w*.58,h*.84);
+    const drift = Math.sin(t*.39);
+    ctx.save();
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+    {
+      halo(ctx,x,y,radius,'#4876ff56');
+      const ax=isHero?scene.x:x, ay=isHero?scene.y:y;
+      for(let i=0;i<9;i++){
+        beam(ctx,ax,ay,(-w*.31+18*drift)*(1-plan),-ay-40,10+i*i*3,'#ffffff53');
+      }
+      const flash=ctx.createRadialGradient(ax,ay,0,ax,ay,86);
+      flash.addColorStop(0,'#fffffff5');
+      flash.addColorStop(1,'#ffffff00');
+      ctx.fillStyle=flash;
+      ctx.fillRect(ax-86,ay-86,172,172);
+      for(let i=0;i<28;i++){
+        const p=i/28;
+        ctx.beginPath();
+        ctx.lineWidth=i%5===0?1.55:.75;
+        ctx.strokeStyle=i%5===0?'#ffffffc7':'#255bd139';
+        ctx.moveTo(-5,h+20-p*80);
+        ctx.bezierCurveTo(w*.53,h*(1.16-p*.14),w*.52,y+radius*(p*.45+.11)+drift*28,w+10,y+radius*(.53-p*.78+plan*.18));
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha=1;
+    for(const star of particles){
+      if(star.x<.46) continue;
+      ctx.fillStyle=dark?'#dff4ff':'#fff';
+      ctx.globalAlpha=.41+.36*Math.sin(t*.82+star.seed);
+      ctx.beginPath();
+      ctx.arc(w*star.x+drift*6,h*star.y,star.size,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  for(const stage of all('.price-story')) {
+    const values = {estimate: [720,1029], 'higher-costs':[830,1186]};
+    for (const button of stage.querySelectorAll('[data-example]')) {
+      button.addEventListener('click', () => {
+        const selection=button.dataset.example;
+        const [cost,price]=values[selection];
+        for(const other of stage.querySelectorAll('[data-example]')) other.setAttribute('aria-pressed',String(other===button));
+        for(const shot of stage.querySelectorAll('[data-record]')) shot.hidden=shot.dataset.record!==selection;
+        stage.querySelector('[data-price-cost]').textContent='$'+(cost/100).toFixed(2);
+        stage.querySelector('[data-price-total]').textContent='$'+(price/100).toFixed(2);
+      });
+    }
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const landing = document.body.classList.contains('landing');
+  const motion = one('#motion');
+
+  function save(key, value) {
+    try { localStorage.setItem(key, value); } catch {}
+  }
+
+
+  window.addEventListener('brightwell-theme',refreshScenes);
+
+  // Each product remembers its own last selected screenshot.
+  const selected = {life: 'home', shop: 'inventory'};
+  const productButtons = all('[data-product-choice]');
+  function alignSwitch() {
+    const active = one('[data-product-choice][aria-pressed=true]');
+    const bar = one('.switch');
+    bar.style.setProperty('--selection-offset', (active.offsetLeft - 4) + 'px');
+    bar.style.setProperty('--selection-width', active.offsetWidth + 'px');
+  }
+  function showShot(view) {
+    selected[root.dataset.product] = view;
+    for (const shot of all('[data-shot]')) shot.hidden = shot.dataset.shot !== view;
+    for (const button of all('[data-view]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.view === selected[button.parentElement.dataset.group]));
+    }
+    const name = one('.shot:not([hidden]) a').dataset.title;
+    one('#enlarge').setAttribute('aria-label', 'Enlarge ' + name + ' screen');
+  }
+  function syncProductPanels(key) {
+    const shop=key==='shop';
+    const business=one('#business');
+    business.setAttribute('aria-labelledby',shop?'shop-today':'business-heading');
+    if (shop && business.previousElementSibling !== one('.hero')) one('#lifenook').before(business);
+    if (!shop && business.previousElementSibling !== one('.tools-section')) one('.tools-section').after(business);
+  }
+  // Keep campaign URLs intact. Ad eligibility and permission stay with the consent modules.
+  function productURL(key) {
+    const url = new URL(location.href);
+    if(key==='shop') url.searchParams.set('product','business');
+    else url.searchParams.delete('product');
+    return url;
+  }
+  function chooseProduct(key) {
+    if(root.dataset.product === key)return;
+    if(campaignVisit){
+      history.pushState({studioProduct:key},'');
+      setProduct(key);
+      return;
+    }
+    const url = productURL(key);
+    if (url.hash && !['#top','#products'].includes(url.hash))url.hash='tour';
+    history.pushState(null,'',url);
+    setProduct(key);
+  }
+  function restoreProduct(event){
+    const key=productFromLink(event && root.dataset.product);
+    if(campaignVisit && history.state?.studioProduct !== key)
+      history.replaceState({...history.state, studioProduct:key},'');
+    if(key!==root.dataset.product)setProduct(key);
+    else syncProductPanels(key);
+    // Older profile links should land on the right waitlist even if that panel started hidden.
+    const target = document.getElementById(location.hash.slice(1));
+    if(target?.dataset.join === key) {
+      // A later in-page link replaces the old interest hash. Retain its product.
+      if (!campaignVisit) history.replaceState(history.state,'',productURL(key));
+      target.scrollIntoView({block:'center',behavior:'instant'});
+    }
+  }
+
+  function setProduct(key) {
+    root.dataset.product = key;
+    for (const button of productButtons) button.setAttribute('aria-pressed', String(button.dataset.productChoice === key));
+    for (const area of all('[data-copy], [data-group]')) area.hidden = (area.dataset.copy || area.dataset.group) !== key;
+    syncProductPanels(key);
+    showShot(selected[key]);
+    alignSwitch();
+    refreshScenes();
+  }
+  for (const button of productButtons) button.addEventListener('click', () => chooseProduct(button.dataset.productChoice));
+  for (const button of all('[data-view]')) button.addEventListener('click', () => showShot(button.dataset.view));
+  if (landing) {
+  new ResizeObserver(alignSwitch).observe(one('.switch'));
+  document.fonts.ready.then(alignSwitch);
+  alignSwitch();
+  }
+
+  const viewer = one('#viewer');
+  const scroller = one('.scroll-image');
+  const fullImage = scroller.querySelector('img');
+  const zoom = one('#zoom');
+  function setZoom(expanded) {
+    scroller.classList.toggle('full', expanded);
+    zoom.textContent = expanded ? 'Fit width' : 'Zoom in';
+    scroller.scrollTo(0,0);
+    // Point a narrow screen at the relevant column. Keep the full image pannable.
+    const focus = {
+      'estimate.webp':[835,192],
+      'higher-costs.webp':[1038,179],
+      'community.webp':[272,100],
+      'workflows.webp':[267,90]
+    }[viewer.dataset.focus];
+    if(expanded && focus && window.innerWidth < 760){
+      const source=fullImage.src;
+      fullImage.decode().then(()=>{
+        if(!viewer.open || fullImage.src!==source || !scroller.classList.contains('full'))return;
+        const ratio=fullImage.clientWidth/fullImage.naturalWidth;
+        scroller.scrollTo(focus[0]*ratio,focus[1]*ratio);
+      }).catch(()=>{});
+    }
+  }
+  function openImage(link) {
+    const source = link.querySelector('img');
+    viewer.classList.toggle('landscape', link.classList.contains('wide'));
+    one('#view-title').textContent = link.dataset.title;
+    fullImage.alt = source?.alt || link.dataset.title;
+    fullImage.src = source?.src || link.href;
+    scroller.querySelector('.plan-reading')?.remove();
+    const guide = link.closest('.plan-info')?.dataset.for;
+    viewer.classList.toggle('guide-view', Boolean(guide));
+    if(guide) scroller.append(one('#guide-'+guide).content.cloneNode(true));
+    viewer.showModal();
+    syncLoops();
+    refreshScenes();
+    viewer.classList.toggle('shop-view',link.classList.contains('shop-screen'));
+    viewer.dataset.focus = link.getAttribute('href').split('/').pop();
+    setZoom(viewer.classList.contains('shop-view') && window.innerWidth < 760);
+  }
+  one('#enlarge')?.addEventListener('click', () => openImage(one('.shot:not([hidden]) a')));
+  for (const link of all('.open-image')) {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || !viewer.showModal) return;
+      event.preventDefault();
+      openImage(link);
+    });
+  }
+  zoom.addEventListener('click', () => setZoom(!scroller.classList.contains('full')));
+  for (const button of all('[data-close]')) button.addEventListener('click', () => button.closest('dialog').close());
+  for (const panel of all('#viewer')) {
+    panel.addEventListener('click', event => {
+      if (event.target !== panel) return;
+      const rect = panel.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) panel.close();
+    });
+  }
+
+  if (landing) {
+  let clearMessage;
+  one('#copy-email').addEventListener('click', async () => {
+    const status = one('#copy-status');
+    try {
+      await navigator.clipboard.writeText('hello@brightwell.studio');
+      status.textContent = 'Address copied';
+    } catch {
+      const selection = window.getSelection();
+      selection.selectAllChildren(one('#copy-email'));
+      status.textContent = 'Address selected. Use Copy to save it.';
+    }
+    clearTimeout(clearMessage);
+    clearMessage = setTimeout(() => { status.textContent = ''; },3500);
+  });
+
+  // No account information: the demos exist only for this page view.
+  const tasks = all('#day input[type="checkbox"]');
+  function showChecklist() {
+    one('#done').value = Array.from(tasks).filter(task=>task.checked).length + ' of ' + tasks.length + ' done';
+  }
+  for (const task of tasks) task.addEventListener('change', showChecklist);
+  window.addEventListener('pageshow', showChecklist);
+  showChecklist();
+  let jars = 10;
+  function updateBatch(change) {
+    jars = Math.min(20,Math.max(1,jars + change));
+    const capacity = Math.floor(2400 / 200);
+    const count = Math.min(jars,capacity,14);
+    one('#less').disabled = jars === 1;
+    one('#more').disabled = jars === 20;
+    one('#number').value = jars;
+    one('#result strong').textContent = count + (count === 1 ? ' candle' : ' candles') + ' · $' + count * 5 + ' in materials';
+    one('#result span').textContent = jars < 12 ?
+      (12 - jars) + (jars === 11 ? ' more jar' : ' more jars') + ' needed.' :
+      jars === 12 ? 'Order covered. All jars and wax used.' : 'Order covered. Wax limits this batch to 12.';
+  }
+  one('#less').addEventListener('click', () => updateBatch(-1));
+  one('#more').addEventListener('click', () => updateBatch(1));
+  updateBatch(0);
+  const feeds=all(".seg button");
+  for (const button of feeds) button.addEventListener('click', () => {
+    const posts = button.getAttribute('aria-controls') === 'posts';
+    for (const other of feeds) other.setAttribute('aria-pressed',String(button === other));
+    one('.seg').classList.toggle('show-posts', posts);
+    one('#feed').textContent = posts ? 'Studio notes' : "What we're testing";
+    one('#posts').hidden = !posts;
+    one('#updates').hidden = posts;
+  });
+  const tour = one('#tour');
+  for (const button of all('[data-tour]')) button.addEventListener('click', () => {
+    tour.open = true;
+    chooseProduct(button.dataset.tour);
+    const selectedButton = one('[data-product-choice][aria-pressed=true]');
+    selectedButton.focus({preventScroll:true});
+    tour.scrollIntoView({block:'start'});
+  });
+  tour.addEventListener('toggle', () => {
+    if (tour.open) {
+      // Delay full-resolution pricing screens until the visitor requests the tour.
+      for (const caption of tour.querySelectorAll('[data-price-preview]')) {
+        const img = new Image(1600, 1000);
+        img.loading = 'lazy';
+        img.alt = caption.textContent;
+        img.src = caption.parentElement.href;
+        caption.replaceWith(img);
+      }
+      alignSwitch(); refreshScenes();
+    }
+  });
+  function revealDeepLink() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && target !== tour && tour.contains(target)) {
+      tour.open = true;
+      if (target.closest('#business')) setProduct('shop');
+      if (target.closest('#lifenook,.tools-section')) setProduct('life');
+      target.scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }
+  window.addEventListener('hashchange',revealDeepLink);
+  window.addEventListener('pageshow',revealDeepLink);
+
+  }
+  function revealOnce(selector, threshold) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio < threshold) continue;
+        entry.target.classList.add('seen');
+        observer.unobserve(entry.target);
+      }
+    }, {threshold});
+    for (const section of all(selector)) observer.observe(section);
+  }
+  revealOnce('.reveal', .1);
+  // Decorative loops can sleep offscreen. One-time reading cues still use revealOnce.
+  const sky = one('.nook-stars');
+  if (sky) {
+    const points = document.createDocumentFragment();
+    const count = Math.min(92, Math.max(36, Math.round(innerWidth / 16)));
+    for (let i=0; i<count; i++) {
+      const star = document.createElement('i');
+      star.style.left = Math.random()*100 + '%';
+      star.style.top = Math.random()*96 + '%';
+      star.style.animationDelay = -Math.random()*8 + 's';
+      star.style.animationDuration = (4 + Math.random()*6) + 's';
+      points.append(star);
+    }
+    sky.append(points);
+  }
+  const loopZones = all('.nook-stars, .notes, .fan, .diagram');
+  const inView = new Set();
+  function syncLoops() {
+    for (const zone of loopZones) {
+      zone.classList.toggle('in-frame', !document.hidden && !viewer.open && inView.has(zone));
+    }
+  }
+  viewer.addEventListener('close', () => {
+    syncLoops();
+    refreshScenes();
+  });
+  const loops = new IntersectionObserver(entries => {
+    for(const {target, isIntersecting} of entries) {
+      if(isIntersecting) {
+        target.classList.add('seen');
+        inView.add(target);
+      } else inView.delete(target);
+    }
+    syncLoops();
+  });
+  for(const zone of loopZones) loops.observe(zone);
+  document.addEventListener('visibilitychange',syncLoops);
+  function openPrice() {
+    const question = document.getElementById(location.hash.slice(1));
+    if (question?.matches('details.plan-faq')) question.open = true;
+  }
+  openPrice();
+  window.addEventListener('hashchange', openPrice);
+
+
+  // Paint only behind the product. The supplied screenshots stay in ordinary image elements.
+  const scenes = [one('#rays'), one('#spot')].filter(Boolean).map(canvas => ({
+    canvas, ctx: canvas.getContext('2d'), visible: false, particles: [], width:0, height:0
+  })).filter(scene => scene.ctx);
+  function stopped() {
+    return reduce.matches || root.dataset.paused === 'true';
+  }
+  function sizeScene(scene) {
+    const {canvas,ctx} = scene;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const ratio = Math.min(1.5,devicePixelRatio || 1);
+    if (width !== scene.width || height !== scene.height || ratio !== scene.ratio) {
+      scene.ratio = ratio;
+      scene.wave = null;
+      scene.ribbon = null;
+      scene.width = width;
+      scene.height = height;
+      canvas.width = Math.floor(width * ratio);
+      canvas.height = Math.floor(height * ratio);
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      const count = Math.round(Math.min(width, 1800) / 6);
+      scene.particles = Array.from({length:count}, () => ({
+        x:Math.random(), y:Math.random(), seed:Math.random() * 6.28, size:.4 + Math.random() ** 4 * 1.6
+      }));
+    }
+    if (canvas.id === 'rays') {
+      const target = one('.phone-stage, .mast-mark').getBoundingClientRect();
+      const origin = canvas.getBoundingClientRect();
+      scene.x = target.left - origin.left;
+      scene.y = target.top - origin.top;
+    } else {
+      const target = one('#contact .primary').getBoundingClientRect();
+      scene.x = width / 2;
+      scene.y = target.top + target.height / 2 - canvas.getBoundingClientRect().top;
+    }
+  }
+
+  function halo(ctx,x,y,radius,color) {
+    const gradient = ctx.createRadialGradient(x,y,0,x,y,radius);
+    gradient.addColorStop(0,color);
+    gradient.addColorStop(1,'rgba(36,68,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
+  }
+
+  function beam(ctx,x,y,dx,dy,spread,color) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(Math.atan2(dy,dx));
+    const length = Math.hypot(dx,dy);
+    const gradient = ctx.createLinearGradient(0,0,length,0);
+    gradient.addColorStop(0,color);
+    gradient.addColorStop(1,'rgba(94,110,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(0,-2);
+    ctx.lineTo(length,-spread);
+    ctx.lineTo(length,spread);
+    ctx.lineTo(0,2);
+    ctx.fill();
+    ctx.restore();
+  }
+  let blueprint = 0;
+  function paint(scene,t) {
+    const {ctx,width:w,height:h,x,y} = scene;
+    if (!w || !h) return;
+    const top = scene.canvas.id === 'rays';
+    const target = root.dataset.product === 'shop' ? 1 : 0;
+    if (top) {
+      blueprint = target;
+    }
+    const drift = Math.sin(t * .75);
+    ctx.clearRect(0,0,w,h);
+    if (root.dataset.theme === 'light') {
+      drawLighting(scene, t, top, blueprint);
+      return;
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    if (top) {
+      const mobile = w < 851;
+      const length = mobile ? w * .4 : w * .34;
+      const height = mobile ? 250 : y + 100;
+      const angle = (1 - blueprint) * (-length + 12 * drift);
+      for (let j=0; j<10; j++) {
+        beam(ctx,x,y,angle-j*3,-height,8+j*j*2,'rgba(85,117,255,.055)');
+      }
+      beam(ctx,x,y,angle,-height,5,'rgba(186,215,255,.25)');
+      halo(ctx,x,y,190,'rgba(80,116,251,.48)');
+      halo(ctx,x,y,41,'rgba(211,234,255,.85)');
+      beam(ctx,x,y,-94,0,2,'#adc8ffe0');
+      beam(ctx,x,y,4,136,3,'#7da6ffdc');
+      // A fan of fine light traces passes behind the screen and straightens for inventory.
+      const center = y + (mobile ? 420 : 410);
+      // All 34 traces use the same colors until the canvas changes size.
+      if (!scene.wave) {
+        const wave = ctx.createLinearGradient(0,0,w,0);
+        wave.addColorStop(0,'rgba(106,145,255,.18)');
+        wave.addColorStop(.38,'rgba(91,113,246,.035)');
+        wave.addColorStop(.85,'rgba(128,148,249,.46)');
+        wave.addColorStop(1,'rgba(136,195,255,.15)');
+        scene.wave = wave;
+      }
+      ctx.strokeStyle = scene.wave;
+      for (let j=0;j<34;j++) {
+        const phase = j/34;
+        const lift = 32 * Math.sin(t*.45 + phase*2);
+        const fall = h * .23;
+        const start = center + (mobile ? 0 : h*.33) + phase*86;
+        const end = center + (phase-.5)*150 - fall * (1 - blueprint);
+        ctx.lineWidth = j%8===0 ? 1.45 : .6;
+        ctx.beginPath();
+        ctx.moveTo(-2,start);
+        if (blueprint > 0) {
+          ctx.globalAlpha = blueprint;
+          ctx.lineTo(w*.46,start);
+          ctx.lineTo(w*.59,end);
+          ctx.lineTo(w,end);
+          ctx.stroke();
+        }
+        if (blueprint < 1) {
+          ctx.globalAlpha = 1 - blueprint;
+          ctx.beginPath();
+          ctx.moveTo(-2,start);
+          ctx.bezierCurveTo(w*.30,start-fall*1.45+phase*280+lift,w*.57,center+fall*1.9-phase*250,w+1,end+lift);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      const floor = h + 36;
+      for (let j=0;j<17;j++) {
+        const wobble = Math.sin(t*.67+j)*10;
+        beam(ctx,x+wobble,floor,Math.sin(j)*48,-(floor-y+95),j*13+15,'rgba(85,110,255,.05)');
+      }
+      halo(ctx,x,y,166+8*drift,'rgba(100,130,255,.45)');
+      halo(ctx,x,y+22,74,'rgba(178,204,255,.61)');
+    }
+    for (const p of scene.particles) {
+      const xx = p.x*w + 6*Math.sin(t*.3+p.seed);
+      const yy = ((p.y*h - t*p.size*4) % h + h) % h;
+      const inText = top && xx<x-55 && yy<y+530 && yy>90;
+      const alpha = (.4+.35*Math.sin(p.seed+t*.65)) * (inText ? .2 : .8);
+      ctx.fillStyle='rgba(172,209,255,' + alpha + ')';
+      ctx.beginPath();
+      ctx.arc(xx,yy,p.size,0,Math.PI*2);
+      ctx.fill();
+      if(p.size>1.75 && !inText) halo(ctx,xx,yy,10,'rgba(105,152,255,.2)');
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // Draw once per state or size change. All breathing motion is composited in CSS.
+  function refreshScenes() {
+    if (document.hidden || viewer.open) return;
+    for (const scene of scenes) {
+      scene.canvas.classList.toggle('in-frame', scene.visible);
+      if (!scene.visible) continue;
+      sizeScene(scene);
+      paint(scene,0);
+    }
+  }
+  function updateMotion() {
+    const resuming = motion.dataset.off === 'true' && !stopped();
+    motion.disabled = reduce.matches;
+    motion.dataset.off = String(stopped());
+    motion.title = reduce.matches ? 'Reduced motion is on' : stopped() ? 'Play motion' : 'Pause motion';
+    motion.setAttribute('aria-label',motion.title);
+    // The CSS rules restart when motion is re-enabled. Skip already seen
+    // introductions so text stays visible while the decorative loops resume.
+    if (resuming) {
+      for (const animation of document.getAnimations()) {
+        if (animation.animationName && animation.effect.getTiming().iterations === 1) animation.finish();
+      }
+    }
+    refreshScenes();
+  }
+  motion.addEventListener('click', () => {
+    root.dataset.paused = String(root.dataset.paused !== 'true');
+    save('brightwell.pauseMotion', root.dataset.paused === 'true' ? 'yes' : 'no');
+    updateMotion();
+  });
+  reduce.addEventListener('change',updateMotion);
+  document.addEventListener('visibilitychange',refreshScenes);
+  const resize = new ResizeObserver(refreshScenes);
+  const watch = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      scenes.find(scene=>scene.canvas===entry.target).visible=entry.isIntersecting;
+    }
+    refreshScenes();
+  });
+  for (const scene of scenes) {
+    resize.observe(scene.canvas);
+    watch.observe(scene.canvas);
+  }
+  document.fonts.ready.then(refreshScenes);
+  updateMotion();
+
+  if (landing) {
+    restoreProduct();
+    window.addEventListener('popstate',restoreProduct);
+  }
+});
+})();
+// Check tab storage first. A failed save must not erase a previous withdrawal.
+function saveAdGrant(key) {
+  const tabDeclined = sessionStorage.getItem(key) === 'deny';
+  localStorage.setItem(key, 'allow');
+  if (tabDeclined) {
+    try { sessionStorage.removeItem(key); }
+    catch (error) {
+      localStorage.setItem(key, 'deny');
+      throw error;
+    }
+  }
+}
+
+// Do not contact TikTok, even to initialize its queue, before permission.
+function configureAdChoices(loadPixel, testMarker) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const key = 'brightwell.tiktok.v1';
+    const panel = document.getElementById('ad-choices');
+    const settings = document.getElementById('ad-settings');
+    const status = document.getElementById('ad-status');
+    const allow = document.getElementById('ad-allow');
+    const decline = document.getElementById('ad-decline');
+    const live = location.origin === 'https://brightwell.studio' && window.self === window.top;
+    const optedOut = () => navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+    let started = false;
+    let storageBlocked = false;
+
+    // The SDK can read the URL. Skip unknown parameters instead of forwarding them.
+    const labels = new Map([
+      ['ttclid', /^[a-zA-Z0-9._~-]{1,1024}$/],
+      // Events Manager appends this pixel's public ID and a ten-digit test timestamp.
+      // A test marker never grants permission or qualifies a visit as paid by itself.
+      ['tt_test_id', testMarker],
+      ['utm_source', /^tiktok$/i],
+      ['utm_medium', /^(paid_social|paid|social|cpc|cpm)$/i],
+      ...['utm_campaign','utm_id','utm_term','utm_content'].map(name => [name, /^\d{1,24}$/])
+    ]);
+    function eligible() {
+      const query = new URLSearchParams(location.search);
+      for (const [name,value] of query) {
+        if (query.getAll(name).length !== 1 || !labels.get(name)?.test(value)) return false;
+      }
+      if (query.has('tt_test_id') && (query.get('utm_source') !== 'tiktok' ||
+          query.get('utm_medium') !== 'paid_social' || query.size !== 3)) return false;
+      if (location.pathname !== new URL(document.querySelector('link[rel="canonical"]').href).pathname) return false;
+      if (location.hash && !document.getElementById(location.hash.slice(1))) return false;
+      if (document.referrer) {
+        const from = new URL(document.referrer);
+        if (from.search || (from.origin !== location.origin && from.pathname !== '/')) return false;
+      }
+      return !!loadPixel;
+    }
+
+    function routeWaitlists() {
+      // Only recognized paid arrivals with permission get a measurement choice at signup.
+      // Propagate the channel on internal product links, never the original query or click ID.
+      for (const link of document.querySelectorAll('a[href]')) {
+        const url = new URL(link.href);
+        if (url.origin === location.origin && url.pathname === '/signup/' && !url.hash &&
+            (url.search === '?form=lifenook' || url.search === '?form=business')) {
+          link.href = url.pathname + url.search + '&via=tiktok';
+        } else if (url.origin === location.origin && !url.search && url.pathname !== location.pathname &&
+                   /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname)) {
+          url.search = 'utm_source=tiktok&utm_medium=paid_social';
+          link.relList.add('noreferrer');
+          link.href = url.href;
+        }
+      }
+    }
+
+    function read() {
+      try {
+        if (sessionStorage.getItem(key) === 'deny') return 'deny';
+        const value = localStorage.getItem(key);
+        return value === 'allow' || value === 'deny' ? value : null;
+      }
+      catch { storageBlocked = true; return null; }
+    }
+    function describe(choice) {
+      allow.disabled = storageBlocked || optedOut();
+      status.textContent = storageBlocked ? 'Measurement is off because this browser blocked saved preferences.'
+        : optedOut() ? 'Measurement is off because of your browser’s privacy signal.'
+        : !live ? 'Private preview. No data goes to TikTok. ' + (choice === 'allow' ? 'Allowed.' : choice === 'deny' ? 'Declined.' : '')
+        : choice === 'allow' ? 'Allowed in this browser.' : choice === 'deny' ? 'Declined in this browser.' : '';
+    }
+    function sync() {
+      const choice = read();
+      describe(choice);
+      if (choice === 'allow' || choice === 'deny' || allow.disabled) panel.close();
+      if (choice === 'allow' && !allow.disabled && live) {
+        if (!started && eligible()) {
+          started = true;
+          if (fromTikTok) routeWaitlists();
+          loadPixel();
+        }
+      } else if (started) {
+        // Unload the SDK and any event listeners it installed, including in other tabs.
+        try { window.ttq?.revokeConsent?.(); }
+        finally { location.reload(); }
+      }
+    }
+    function choose(choice) {
+      try {
+        if (choice === 'allow') saveAdGrant(key);
+        else localStorage.setItem(key, choice);
+      }
+      catch {
+        storageBlocked = true;
+        // A full store may still allow removal of an earlier permission.
+        try { localStorage.removeItem(key); }
+        catch {
+          // Do not reload with a stale grant if the store is read-only.
+          if (choice === 'deny') {
+            try { sessionStorage.setItem(key, 'deny'); } catch {}
+            try { window.ttq?.revokeConsent?.(); } catch {}
+            started = false;
+            allow.disabled = true;
+            status.textContent = 'TikTok is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
+      }
+      sync();
+      if (storageBlocked && choice === 'allow') panel.showModal();
+    }
+    settings.addEventListener('click', () => {
+      panel.close();
+      describe(read());
+      panel.showModal();
+    });
+    document.getElementById('ad-close').addEventListener('click', () => panel.close());
+    allow.addEventListener('click', () => choose('allow'));
+    decline.addEventListener('click', () => choose('deny'));
+    window.addEventListener('storage', event => {
+      if (event.key === key || event.key === null) sync();
+    });
+    window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
+    const query = new URLSearchParams(location.search);
+    const fromTikTok = query.has('ttclid') ||
+      (/^tiktok$/i.test(query.get('utm_source')) && /^(paid_social|paid|cpc|cpm)$/i.test(query.get('utm_medium')));
+    sync();
+    if (fromTikTok && eligible() && !allow.disabled && !read()) panel.open = true;
+  });
+}
+configureAdChoices(() => {
+// TikTok Pixel Code Start
+!function (w, d, t) {
+  w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(
+var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script")
+;n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
+  ttq.load('DCPTB63C77U8HS87UMQ0');
+  ttq.page();
+}(window, document, 'ttq');
+// TikTok Pixel Code End
+}, /^DCPTB63C77U8HS87UMQ0_[0-9]{10}$/);
+const metaPixelId = '1722507386248235';
+const metaPreference = 'brightwell.meta.v1';
+let metaDeclinedHere = false;
+function metaAvailable() {
+  return ['https://brightwell.studio', 'http://127.0.0.1:48731'].includes(location.origin) && window.self === window.top &&
+    navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
+}
+function metaAllowed() {
+  try {
+    return !metaDeclinedHere && metaAvailable() && localStorage.getItem(metaPreference) === 'allow' &&
+      sessionStorage.getItem(metaPreference) !== 'deny';
+  }
+  catch { return false; }
+}
+function sendMetaEvent(event, parameters) {
+  if (!metaAllowed() || window.fbq) return;
+  const fbq = function() {
+    if (fbq.callMethod) fbq.callMethod.apply(fbq, arguments);
+    else fbq.queue.push(arguments);
+  };
+  window.fbq = window._fbq = fbq;
+  fbq.push = fbq;
+  fbq.loaded = true;
+  fbq.version = '2.0';
+  fbq.queue = [];
+  fbq('set', 'autoConfig', false, metaPixelId);
+  fbq('init', metaPixelId);
+  fbq('track', event, parameters);
+  const script = document.createElement('script');
+  script.async = true;
+  script.referrerPolicy = 'no-referrer';
+  script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+  document.head.append(script);
+  window.addEventListener('storage', e => {
+    if (!metaDeclinedHere && (e.key === metaPreference || e.key === null) && !metaAllowed()) location.reload();
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted && !metaDeclinedHere) location.reload(); });
+}
+function configureMetaChoices(tracking) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const panel = document.querySelector('#ad-choices');
+    const status = document.querySelector('#meta-status');
+    const allow = document.querySelector('#meta-allow');
+    const params = new URLSearchParams(location.search);
+    const paid = params.size === 2 && ['facebook','instagram','fb','ig'].includes(params.get('utm_source')) &&
+      params.get('utm_medium') === 'paid_social';
+    const eligible = tracking && (paid || !location.search) && !location.hash &&
+      new URL(document.querySelector('link[rel=canonical]').href).pathname === location.pathname &&
+      (!document.referrer || ['https://eventsmanager.facebook.com/','https://www.facebook.com/','https://l.facebook.com/','https://www.instagram.com/','https://l.instagram.com/'].includes(document.referrer) || new URL(document.referrer).origin === location.origin && !new URL(document.referrer).search);
+    panel.dataset.channel = paid ? 'meta' : 'tiktok';
+    function sync() {
+      allow.disabled = !metaAvailable();
+      status.textContent = metaAllowed() ? 'Allowed in this browser.' : 'Off in this browser.';
+      if (!eligible || !metaAllowed()) return;
+      if (paid) {
+        for (const link of document.querySelectorAll('a[href]')) {
+          const url = new URL(link.href);
+          const form = url.searchParams.get('form');
+          if (url.origin === location.origin && url.pathname === '/signup/' && ['business','lifenook'].includes(form)) {
+            link.href = '/signup/?form=' + form + '&via=meta';
+          }
+        }
+      }
+      sendMetaEvent('PageView', {});
+    }
+    function choose(value) {
+      if (value === 'deny') {
+        // Revoke first, even if saving the preference fails.
+        try { window.fbq?.('consent','revoke'); } catch {}
+        try { localStorage.setItem(metaPreference, 'deny'); }
+        catch {
+          // A full store may still let us remove an earlier grant.
+          try { localStorage.removeItem(metaPreference); }
+          catch {
+            metaDeclinedHere = true;
+            try { sessionStorage.setItem(metaPreference, 'deny'); } catch {}
+            // Reloading with the old grant still in place could restart measurement.
+            status.textContent = 'Meta is off on this page. Your browser could not save the change. Clear this site’s data to remove earlier permission.';
+            return;
+          }
+        }
+      } else {
+        try {
+          saveAdGrant(metaPreference);
+          metaDeclinedHere = false;
+        } catch {
+          status.textContent = 'Your browser could not save this Meta preference.';
+          return;
+        }
+      }
+      panel.close();
+      if (value === 'deny' && window.fbq) { location.reload(); return; }
+      sync();
+    }
+    allow.addEventListener('click', () => choose('allow'));
+    document.querySelector('#meta-decline').addEventListener('click', () => choose('deny'));
+    document.querySelector('#ad-settings').addEventListener('click', sync);
+    sync();
+    try { if (eligible && paid && metaAvailable() && !localStorage.getItem(metaPreference)) panel.open = true; } catch {}
+  });
+}
+(() => {
+// Only propagate recognized paid Meta tags. No cookie, storage, click ID or raw query.
+  const params = new URLSearchParams(location.search);
+  const tags = new URLSearchParams();
+  const source = params.get('utm_source');
+  const unique = key => params.getAll(key).length === 1;
+  if (unique('utm_source') && unique('utm_medium') &&
+      ['fb','ig','an','msg','facebook','instagram'].includes(source) &&
+      params.get('utm_medium') === 'paid_social') {
+    tags.set('utm_source', source);
+    tags.set('utm_medium', 'paid_social');
+    for (const key of ['utm_campaign','utm_id','utm_term','utm_content']) {
+      if (unique(key) && /^\d{1,24}$/.test(params.get(key))) tags.set(key, params.get(key));
+    }
+    if (params.get('utm_campaign') === 'lifenook_beta' && unique('utm_campaign')) {
+      tags.set('utm_campaign','lifenook_beta');
+      if (unique('utm_term') && ['work','study'].includes(params.get('utm_term'))) tags.set('utm_term',params.get('utm_term'));
+    }
+    const placement = params.get('placement');
+    if (unique('placement') && /^(Facebook|Instagram|Messenger|Audience_Network|Threads)(_[a-z_]{1,48})?$/i.test(placement))
+      tags.set('placement', placement);
+  }
+  const forms = new Map([
+    ['lifenook', '9NOGxX'], ['business', 'WJP9QR'],
+  ]);
+  const measurement = 'G-PXJM3RB9FM'; // Brightwell Studio | Signups
+  const enabled = /^G-[A-Z0-9]{10,12}$/.test(measurement);
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!tags.size) return;
+    for (const link of document.querySelectorAll('a[href]')) {
+      const url = new URL(link.href);
+      if (url.origin === location.origin && url.pathname !== location.pathname &&
+          /^\/(development\/((lifenook|business)\/)?)?$/.test(url.pathname) && !url.search) {
+        url.search = tags.toString();
+        link.relList.add('noreferrer');
+        link.href = url.href;
+      }
+      for (const key of forms.keys()) {
+        const path = '/signup/?form=' + key;
+        if (url.href === location.origin + path) link.href = path + '&' + tags;
+      }
+    }
+  });
+})();
+
+configureMetaChoices(true);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wax went up 80 cents. Would you change the price of a candle?</title>
+<meta name="description" content="An extra 80 cents in wax changes what you keep from each candle. Compare three prices and see how each one affects your margin.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="stylesheet" href="../../assets/space.b89f5e13f45b.css">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brightwell Studio">
+<meta property="og:title" content="Wax went up 80 cents. Would you change the price of a candle?">
+<meta property="og:description" content="An extra 80 cents in wax changes what you keep from each candle. Compare three prices and see how each one affects your margin.">
+<meta property="og:url" content="https://brightwell.studio/blog/candle-pricing/">
+<meta property="og:image" content="https://brightwell.studio/assets/social/blog.f677ed0438ae.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<meta property="og:image:alt" content="From the studio. Brightwell Studio’s prism mark and notes on building software for everyday life and small businesses.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BrightwellDev">
+<meta name="twitter:title" content="Wax went up 80 cents. Would you change the price of a candle?">
+<meta name="twitter:description" content="An extra 80 cents in wax changes what you keep from each candle. Compare three prices and see how each one affects your margin.">
+<meta name="twitter:image" content="https://brightwell.studio/assets/social/blog.f677ed0438ae.png">
+<meta name="twitter:image:alt" content="From the studio. Brightwell Studio’s prism mark and notes on building software for everyday life and small businesses.">
+  <link rel="canonical" href="https://brightwell.studio/blog/candle-pricing/">
+</head>
+<body id="top" class="editorial">
+<a class="skip" tabindex="0" href="#main">Skip to content</a>
+<dialog id="ad-choices" aria-label="Ad choices">
+  <div class="wrap">
+    <div>
+      <span id="ad-title">Allow TikTok to use cookies to measure and personalize ads?</span>
+      <a id="ad-summary" href="/privacy/#tiktok">Privacy details</a>
+      <p id="ad-status" role="status"></p>
+    </div>
+    <div class="ad-actions">
+      <button type="button" id="ad-decline">Decline</button>
+      <button type="button" id="ad-allow">Allow</button>
+    </div>
+    <div data-meta-choice><strong>Meta ad measurement</strong><p>Allow Meta to use cookies to measure visits and personalize ads?</p><a href="/privacy/#meta">Privacy details</a><p id="meta-status" role="status"></p></div>
+    <div class="ad-actions" data-meta-choice><button type="button" id="meta-decline">Decline Meta</button><button type="button" id="meta-allow">Allow Meta</button></div>
+    <button type="button" id="ad-close">Close without changes</button>
+  </div>
+</dialog>
+<header class="nav-shell">
+    <div class="nav-inner">
+      <div class="studio-heading"><a href="/" class="brand"><svg xmlns="http://www.w3.org/2000/svg" class="studio-logo" role="img" aria-label="Brightwell Studio logo" viewBox="170 170 740 740"><title>Brightwell Studio | Clarity Prism</title><g transform="translate(228.0 189.0) scale(1.95)"><polygon points="160,0 309,86 281,102 160,32" fill="#089DBB"/><polygon points="160,0 11,86 39,102 160,32" fill="#1477B1"/><polygon points="0,96 30,113 30,253 155,325 155,360 0,270" fill="#243E91"/><polygon points="320,96 290,113 290,253 165,325 165,360 320,270" fill="#D98A0E"/><polygon points="160,44 43,112 120,157 160,134" fill="#2379B7"/><polygon points="160,44 277,112 200,157 160,134" fill="#0DB0C9"/><polygon points="43,112 43,248 120,203 120,157" fill="#157FAF"/><polygon points="277,112 277,248 200,203 200,157" fill="#E7A126"/><polygon points="43,248 160,316 160,226 120,203" fill="#11AFCC"/><polygon points="277,248 160,316 160,226 200,203" fill="#F1B83C"/><polygon points="160,134 200,157 160,181 120,157" fill="#F8FCFC"/><polygon points="120,157 160,181 160,226 120,203" fill="#BCEAF1"/><polygon points="160,181 200,157 200,203 160,226" fill="#FFE7A8"/></g></svg> Brightwell Studio</a>
+
+  </div>
+      <nav id="menu" aria-label="Main">
+        <a href="/#products">Products</a>
+        <a href="/development/">Updates</a>
+        <a href="/blog/" aria-current="page">Blog</a>
+        <a href="/#about">About</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/#contact" class="mobile-contact">Get in touch</a>
+      <span class="mobile-label">Follow us</span><div class="mobile-social" role="group" aria-label="Follow Brightwell Studio"><a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg></a>
+        <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg></a>
+        <a href="https://www.tiktok.com/@brightwellstudiollc?lang=en" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="Brightwell Studio on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h2.2c.3 2.4 1.8 4.2 4.3 4.6v2.3c-1.5 0-2.9-.5-4.1-1.3v6.7A5.7 5.7 0 1 1 9.2 9.7v2.4a3.3 3.3 0 1 0 2.6 3.2V3z"/></svg></a>
+        <a href="https://www.linkedin.com/company/brightwell-studio-llc/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Brightwell Studio on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2.6 2.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5 9.6V19h3.1V9.6zm5.1 0V19h3.1v-4.7c0-1.3.3-2.3 1.8-2.3 1.4 0 1.5 1.2 1.5 2.4V19h3.1v-5.2c0-2.6-.6-4.5-3.5-4.5-1.4 0-2.5.8-3 1.6V9.6z"/></svg></a>
+        <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></div></nav>
+      <div class="utilities">
+        <button class="icon-button" id="motion" aria-label="Pause motion" title="Pause motion"><svg class="icon pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v18l14-9Z"/></svg></button>
+<button class="icon-button palette" id="appearance" aria-label="Dark mode" role="switch" aria-checked="false" title="Switch to dark mode"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9.1 9.1 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+        <details class="follow"><summary>Follow us</summary><div><a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg><span>Facebook</span></a>
+        <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg><span>Instagram</span></a>
+        <a href="https://www.tiktok.com/@brightwellstudiollc?lang=en" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="Brightwell Studio on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h2.2c.3 2.4 1.8 4.2 4.3 4.6v2.3c-1.5 0-2.9-.5-4.1-1.3v6.7A5.7 5.7 0 1 1 9.2 9.7v2.4a3.3 3.3 0 1 0 2.6 3.2V3z"/></svg><span>TikTok</span></a>
+        <a href="https://www.linkedin.com/company/brightwell-studio-llc/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Brightwell Studio on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2.6 2.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5 9.6V19h3.1V9.6zm5.1 0V19h3.1v-4.7c0-1.3.3-2.3 1.8-2.3 1.4 0 1.5 1.2 1.5 2.4V19h3.1v-5.2c0-2.6-.6-4.5-3.5-4.5-1.4 0-2.5.8-3 1.6V9.6z"/></svg><span>LinkedIn</span></a>
+        <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>X</span></a></div></details>
+<a class="contact-link" href="/#contact">Get in touch <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <button type="button" class="icon-button" id="menu-button" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18M3 16h18"/></svg><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main class="paper" id="main"><section class="mast night reading"><div class="light-field" aria-hidden="true"><canvas id="rays"></canvas></div><span class="mast-mark" aria-hidden="true"></span><div class="bound"><a class="plain" href="/blog/">← Studio notes</a><h1>Wax went up 80 cents. Would you change the price of a candle?</h1><div class="byline">
+      <span>Justin</span>
+      <span>Brightwell Studio, LLC</span>
+      <time datetime="2027-01-01">January 1, 2027</time>
+      <span>2 min read</span>
+    </div></div></section>
+   <article class="article-wrap article-body">
+<p>A supplier sends a new price list. You change one number in your spreadsheet. Then you spend the next twenty minutes checking which candles use that wax, how much each one takes and whether the prices on your website still make sense.</p>
+<p>That’s a moment I keep coming back to while I work on our small business software.</p>
+<p>Imagine a candle you sell for $15. Its wax, wick, jar, label and packaging used to cost $6. If the wax in each candle now costs 80 cents more, you’re spending $6.80 to make the same candle.</p>
+<table class="market" aria-label="Candle prices and material costs"><thead><tr><th scope="col">Selling price</th><th scope="col">Amount left after $6.80 in materials</th><th scope="col">Share of price left</th></tr></thead><tbody><tr><th scope="row">$15.00</th><td>$8.20</td><td>54.7%</td></tr><tr><th scope="row">$15.80</th><td>$9.00</td><td>57.0%</td></tr><tr><th scope="row">$17.00</th><td>$10.20</td><td>60.0%</td></tr></tbody></table>
+<p>Take a look at the last two rows. They solve two different problems. Adding 80 cents to the price brings you back to $9 per candle. Getting back to the original 60% takes a $17 price.</p>
+<p>You can check any row yourself. Subtract materials from the selling price, then divide what’s left by that selling price. Labor, payment fees, overhead and taxes still have to come out of what’s left.</p>
+<p>Maybe you keep the price steady for a market you’ve already advertised. Maybe you try a different jar. Maybe the next batch gets a new price. You know your customers, and you get to make that call.</p>
+<p>The pricing tool I’m building is meant to let you change one cost, see which products are affected and compare your options before changing anything customers see. The math should be visible, and you’ll be able to use it without AI.</p>
+<p><a href="/signup/?form=business" rel="noreferrer">Join the business waitlist</a> if you’d like to help me test that idea.</p>
+</article>
+<div class="read-next"><a class="plain" href="/blog/">← All posts</a><a class="plain" href="/blog/when-stock-sells-out/">Restocking →</a></div><aside class="crosslink"><div class="bound"><div><h2>See what’s in testing</h2><p>See the app screens and follow the latest development work on both products.</p></div><a class="plain" href="/development/">Explore updates <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></aside></main><footer class="night">
+    <div class="bound">
+      <small>Brightwell Studio, LLC · Mississippi</small>
+      <nav aria-label="Footer">
+        <a href="/development/">Development</a>
+        <a href="/blog/">Blog</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <button type="button" id="ad-settings" aria-haspopup="dialog" aria-controls="ad-choices">Ad choices</button>
+      </nav><div class="social-end" role="group" aria-label="Follow Brightwell Studio"><a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg></a>
+        <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg></a>
+        <a href="https://www.tiktok.com/@brightwellstudiollc?lang=en" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="Brightwell Studio on TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h2.2c.3 2.4 1.8 4.2 4.3 4.6v2.3c-1.5 0-2.9-.5-4.1-1.3v6.7A5.7 5.7 0 1 1 9.2 9.7v2.4a3.3 3.3 0 1 0 2.6 3.2V3z"/></svg></a>
+        <a href="https://www.linkedin.com/company/brightwell-studio-llc/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Brightwell Studio on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2.6 2.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5 9.6V19h3.1V9.6zm5.1 0V19h3.1v-4.7c0-1.3.3-2.3 1.8-2.3 1.4 0 1.5 1.2 1.5 2.4V19h3.1v-5.2c0-2.6-.6-4.5-3.5-4.5-1.4 0-2.5.8-3 1.6V9.6z"/></svg></a>
+        <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></div>
+      <a href="#top">Back to top <svg class="icon up" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+    </div>
+  </footer>
+  <dialog id="viewer" aria-labelledby="view-title">
+    <div class="bar">
+      <strong id="view-title">Home</strong>
+      <button id="zoom">Zoom in</button>
+      <button class="icon-button" data-close aria-label="Close screenshot" autofocus><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+    <p class="pan-help">Swipe or scroll to explore the full image.</p><div class="scroll-image" tabindex="0" aria-label="Scrollable screenshot"><img alt=""></div>
+  </dialog>
+
+</body>
+</html>

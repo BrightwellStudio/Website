@@ -6,7 +6,7 @@ const {chromium, webkit} = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const origin = 'https://brightwell.studio';
 const pages = ['/', '/development/', '/blog/', '/blog/building-practical-software-for-small-businesses-and-everyday-life/',
-  '/blog/features-implementation-and-the-learning-curve/','/blog/goals-for-2027/','/blog/wrapping-up-2026/', '/privacy/', '/terms/', '/development/lifenook/', '/development/business/'];
+  '/blog/features-implementation-and-the-learning-curve/','/blog/market-day-costs/','/blog/candle-pricing/','/blog/when-stock-sells-out/','/blog/goals-for-2027/','/blog/wrapping-up-2026/', '/privacy/', '/terms/', '/development/lifenook/', '/development/business/'];
 
 async function checkHeader(page, compact, open, zoom) {
   const geometry = await page.evaluate(() => {

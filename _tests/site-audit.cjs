@@ -4,7 +4,7 @@ const {sample}=require('./paint-contrast.cjs');
 const {execFileSync}=require('node:child_process');
 const pages=['','development/','development/lifenook/','development/business/','blog/',
  'blog/building-practical-software-for-small-businesses-and-everyday-life/',
- 'blog/features-implementation-and-the-learning-curve/','blog/goals-for-2027/','blog/wrapping-up-2026/','privacy/','terms/','signup/','confirmed/'];
+ 'blog/features-implementation-and-the-learning-curve/','blog/market-day-costs/','blog/candle-pricing/','blog/when-stock-sells-out/','blog/goals-for-2027/','blog/wrapping-up-2026/','privacy/','terms/','signup/','confirmed/'];
 const inventory=execFileSync('git',['ls-files','*.html'],{encoding:'utf8',cwd:root}).trim().split(/\r?\n/);
 assert.deepEqual(pages.map(r=>r+'index.html').sort(),inventory.sort(),'Every HTML page needs audit coverage');
 const findings=new Set(), links=[], summary=[], measurements=[];
@@ -57,7 +57,7 @@ function geometry(){
   }
   if(location.pathname==='/blog/'){
     const posts=[...document.querySelectorAll('.field-notes a')];
-    if(posts.length!==4||posts.some(a=>!a.querySelector('time[datetime]')||a.querySelector('img')||!a.pathname.startsWith('/blog/')))bad.add('Review field notes pairing and dates');
+    if(posts.length!==7||posts.some(a=>!a.querySelector('time[datetime]')||a.querySelector('img')||!a.pathname.startsWith('/blog/')))bad.add('Review field notes pairing and dates');
     if(!getComputedStyle(document.querySelector('.field-mast'),'::before').backgroundImage.includes('desoto-fields.webp'))bad.add('Field notes artwork');
   }
   if(location.pathname==='/'){

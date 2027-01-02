@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const origin = 'https://brightwell.studio/';
-const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/','blog/goals-for-2027/','blog/wrapping-up-2026/', 'privacy/', 'terms/'];
+const pages = ['', 'development/', 'blog/', 'blog/building-practical-software-for-small-businesses-and-everyday-life/', 'blog/features-implementation-and-the-learning-curve/','blog/market-day-costs/','blog/candle-pricing/','blog/when-stock-sells-out/','blog/goals-for-2027/','blog/wrapping-up-2026/', 'privacy/', 'terms/'];
 const sharePages = ['development/lifenook/', 'development/business/'];
 const mime = {'.webp':'image/webp','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2'};
 const theme = require('./theme.cjs');
@@ -27,9 +27,9 @@ for (const page of [...pages, ...sharePages]) {
     assert.ok(html.includes(hint) && html.indexOf(hint)<html.indexOf('<script id="theme">'),page+' preloads its matching stylesheet before the script');
   }
   assert.equal(new URL(matches[0][1],origin+page).href,origin+sheetFor(page).slice(1),page+' Prism cache fingerprint');
-  assert.ok(html.includes('<meta name="color-scheme" content="light">') && html.includes('<meta name="theme-color" content="#FFFFFF">'),page+' Prism browser colors');
+  assert.ok(html.includes('<meta name="color-scheme" content="light">') && html.includes('<meta name="theme-color" content="#DFE5EC">'),page+' Prism browser colors');
 }
-console.log('PASS: nine site pages and two product pages reference a matching fingerprinted stylesheet');
+console.log('PASS: ' + pages.length + ' site pages and two product pages reference a matching fingerprinted stylesheet');
 const homeSource=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const homeFiles=new Set([...homeSource.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map(m=>m[1]).concat([...sourceCss.toString().matchAll(/url\("([^"]+\.woff2)"\)/g)].map(m=>'assets/'+m[1]), [stylesheet.slice(1),'assets/desoto-fields.webp','index.html']));
 assert.ok([...homeFiles].every(f=>!f.includes('://')&&!f.startsWith('/')),'Homepage assets are same-origin relative paths');
