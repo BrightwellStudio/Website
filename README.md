@@ -71,7 +71,14 @@ The homepage, product, development and blog pages use `assets/space.css` and `_s
 
 `_tests/hero-contrast.cjs` checks startup, settled, switched, scrolled, paused and reloaded views. It compares captures with and without text on the same frozen frame, accounting for text fill, ancestor opacity and gradients. Targets are 4.5 to 1 for regular text and 3 to 1 for large text and control icons. `_tests/site-audit.cjs` checks first-viewport contrast, full-document geometry, targets, text at 100% and 125%, local links and assets. The zoom suites cover additional compact and 200% CSS zoom paths. `_tests/waitlist-fixtures.cjs` checks both signups with local stand-ins. No form submissions or provider-side validation are part of the audit.
 
-Pull requests test the checkout. Pushes to main also require GitHub Pages to confirm the exact commit, publisher and destination within three minutes. The workflow downloads the archive associated with that deployment, checks its SHA-256 digest and compares the HTML, assets, images, robots.txt and sitemap with the browser-tested files. A missing, expired or changed archive fails the check. Re-run against a fresh deployment if the archive has expired.
+### Release checks
+
+Run `node _tests/release-audit.cjs --parallel` for the complete local suite or use the default serial mode on a resource-constrained machine. Run `node --test _tests/qa-evidence.test.cjs` for the reuse decision tests. CI runs static checks first, then runs the same browser suites in three isolated processes with separate evidence folders. The existing required job stays red on any missing or failed suite.
+
+Pull requests always test the GitHub merge checkout. A main push can reuse a successful first-attempt run from the past 24 hours only for a single merged PR from this repository against the same base. The tested merge must have the same Git tree as the PR head, and that tree must match main in full. The decision reads GitHub metadata only. No PR artifact or executable is imported. A workflow change, fork, rerun, manual dispatch, missing proof, API error or content mismatch requires full QA. The job summary links the original run when reused. Use a manual run to force fresh tests.
+
+Every main push still runs static checks and verifies the Pages archive. Keep the required job name stable for Cloudflare. Check the public release header independently after deployment.
+ Pushes to main also require GitHub Pages to confirm the exact commit, publisher and destination within three minutes. The workflow downloads the archive associated with that deployment, checks its SHA-256 digest and compares the HTML, assets, images, robots.txt and sitemap with the browser-tested files. A missing, expired or changed archive fails the check. Re-run against a fresh deployment if the archive has expired.
 
 Cloudflare has challenged requests from GitHub's hosted runners. A green automatic run verifies the published build only. It cannot confirm public availability or cache freshness. No firewall exception is needed.
 
