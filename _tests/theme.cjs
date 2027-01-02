@@ -64,9 +64,40 @@ async function checkControl(page) {
   if (page.viewportSize().width <= 720) await button.tap();
   else await button.click();
   await checkMode(page, true);
-  await button.press('Space');
-  // A mobile engine can finish the synthesized click after keyup returns.
-  await page.waitForFunction(() => document.documentElement.dataset.theme==='light',null,{timeout:1500});
+  // Verify a new keyboard interaction in its own focused state after the
+  // touch/mouse activation. Use page.keyboard rather than combining focus
+  // and key dispatch inside locator.press (suspected timing issue on Linux mobile CI).
+  await button.focus();
+  await page.waitForFunction(() => document.activeElement === document.querySelector('.palette'), null, {timeout:1500});
+  await page.evaluate(() => {
+    const switchButton = document.querySelector('.palette');
+    window.__themeAuditEvents = [];
+    window.__themeAuditController = new AbortController();
+    for (const type of ['keydown','keyup','click','blur']) {
+      switchButton.addEventListener(type, event => {
+        window.__themeAuditEvents.push({type,key:event.key,detail:event.detail,
+          focused:document.activeElement===switchButton,theme:document.documentElement.dataset.theme});
+      }, {signal:window.__themeAuditController.signal});
+    }
+  });
+  await page.keyboard.press('Space');
+  // Do not retry the activation or extend the deadline. The event trace
+  // identifies whether the key, focus, native click or application failed.
+  await page.waitForFunction(() => document.documentElement.dataset.theme==='light',null,{timeout:1500}).catch(async error => {
+    const state=await page.evaluate(() => ({
+      events:window.__themeAuditEvents,focus:document.activeElement?.id,
+      theme:document.documentElement.dataset.theme,visibility:document.visibilityState,
+      hasFocus:document.hasFocus()
+    }));
+    throw Error(page.url()+' '+page.viewportSize().width+' Space failed: '+JSON.stringify(state)+' '+error.message);
+  });
+  await checkMode(page, false);
+  const events=await page.evaluate(() => {
+    window.__themeAuditController.abort();
+    return window.__themeAuditEvents;
+  });
+  assert.deepEqual(events.filter(e=>e.type==='keydown'||e.type==='keyup').map(e=>[e.type,e.key,e.focused]), [['keydown',' ',true],['keyup',' ',true]], 'Actual keyboard activation');
+  assert.equal(events.filter(e=>e.type==='click'&&e.detail===0).length,1,'Exactly one native keyboard click');
   await checkMode(page, false);
 }
 
