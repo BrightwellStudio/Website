@@ -10,6 +10,7 @@ const legalPolicy = "default-src 'none'; style-src 'self' 'unsafe-inline'; scrip
 
 function checkSource(html, route) {
   const legal = ['privacy/','terms/'].includes(route);
+  if (legal) assert.match(html, /<html lang="en" data-theme="light">/, route+' requires a readable script-free theme');
   const expected = legal ? legalPolicy : policy;
   const script = legal ? legalHead : code;
   assert.equal(html.match(/<script\b/gi)?.length, 1, route+' only the authorized site script');
@@ -160,6 +161,13 @@ async function checkVisits(browser, origin, configure, local) {
         assert.equal(await plain.locator('#products .quick-link:visible').count(),2);
         await plain.locator('#tour>summary').click();
         assert.equal(await plain.locator('.card-join:visible').count(),2);
+        for (const route of ['privacy/', 'terms/']) {
+          await plain.goto(origin+route);
+          const colors=await plain.evaluate(()=>[document.body,document.querySelector('h1'),document.querySelector('main p')].map((e,i)=>getComputedStyle(e)[i?'color':'backgroundColor']));
+          assert.equal(colors[0], 'rgb(223, 229, 236)', route+' without JavaScript');
+          assert.equal(colors[1], 'rgb(16, 35, 70)');
+          assert.equal(colors[2], 'rgb(23, 71, 188)');
+        }
       } finally { await plain.close(); }
     }
     assert.deepEqual(errors, []);
