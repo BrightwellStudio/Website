@@ -1,13 +1,10 @@
 // Theme, ads and consent are handled by the existing site modules.
 (() => {
  const root=document.documentElement;
- let preset;
  try {
-   preset=sessionStorage.getItem('brightwell.lighting');
    root.dataset.paused=String(localStorage.getItem('brightwell.pauseMotion')==='yes');
  } catch {}
- root.dataset.lighting=['prism','aurora','dusk','original'].includes(preset)?preset:'prism';
- root.classList.add('js');
+ root.dataset.lighting='prism';
  // The preload and the visible tab must agree, including on reload or Back.
   const campaignVisit = [...new URLSearchParams(location.search).keys()].some(name =>
     name.startsWith('utm_') || ['ttclid','tt_test_id','fbclid'].includes(name));
@@ -32,27 +29,6 @@
 document.addEventListener('DOMContentLoaded', () => {
   const one = selector => document.querySelector(selector);
   const all = selector => document.querySelectorAll(selector);
-  const presetButtons = all('[data-preset]');
-  function highlightLook(){
-    for (const button of presetButtons) {
-      button.setAttribute('aria-pressed',String(button.dataset.preset === root.dataset.lighting));
-    }
-  }
-  function rememberLook() {
-    highlightLook();
-    try { sessionStorage.setItem('brightwell.lighting',root.dataset.lighting); } catch {}
-  }
-  highlightLook();
-  one('#lighting').addEventListener('click',()=>{
-    setMenu(false);
-    one('#light-panel').showModal();
-  });
-  for (const button of presetButtons) button.addEventListener('click',()=>{
-    root.dataset.lighting = button.dataset.preset;
-    rememberLook();
-    refreshScenes();
-    one('#light-panel').close();
-  });
   // Preserve old homepage updates and the development gallery bookmarks.
   function oldBookmark(){
     const path = location.pathname.replace(/index\.html$/,'');
@@ -70,57 +46,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function drawLighting(scene,t,isHero,plan){
     const {ctx,width:w,height:h,particles} = scene;
     const dark = root.dataset.theme==='midnight';
-    const look = root.dataset.lighting;
-    const ribbon = look === 'aurora', dusk = look === 'dusk';
     const x = isHero ? (w < 851 && document.body.classList.contains('landing') ? w*.53 : w*.775) : w*.50;
     const y = isHero ? (w < 851 && document.body.classList.contains('landing') ? scene.y + 245 : h*.54) : h*.82;
     const radius = Math.min(800,w*.58,h*.84);
     const drift = Math.sin(t*.39);
     ctx.save();
     ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-    if (ribbon) {
-      halo(ctx,x+radius*.28,y*.8,radius*.88,dark?'#04645d99':'#40e3bd66');
-      // Curving bands of colored light behind the real screens.
-      if (!scene.ribbon || scene.ribbon.dark !== dark) {
-        const curve=ctx.createLinearGradient(0,0,w,0);
-        curve.addColorStop(0,'#00d59a00');
-        curve.addColorStop(.39,'#00d59a00');
-        curve.addColorStop(.59,dark?'#6a8eff':'#6ea4eb');
-        curve.addColorStop(.86,dark?'#25ffc5':'#00b597');
-        curve.addColorStop(1,dark?'#ccdfff':'#5f8def');
-        scene.ribbon = {dark, curve};
-      }
-      ctx.strokeStyle=scene.ribbon.curve;
-      for(let i=0;i<39;i++){
-        const p=i/38;
-        const offset=Math.sin(t*.39+p*3.2)*radius*.057;
-        ctx.globalAlpha=(dark ? .054 : .088)*(1-p*.68);
-        ctx.lineWidth=i%7===0?1.5:Math.max(3,radius*.064);
-        ctx.beginPath();
-        ctx.moveTo(-10,y+radius*.73);
-        ctx.bezierCurveTo(w*.51,y+radius*(1.25-p*.71),x-radius*.43,y-radius*(1.09-p*.67)+offset,w+45,y-radius*(.19+p*.68)+offset);
-        ctx.stroke();
-      }
-    } else if(dusk) {
-      const a=x+radius*.13,b=y+radius*.03;
-      const grad=ctx.createLinearGradient(0,b-radius*.57,0,b+radius*.54);
-      grad.addColorStop(0,dark?'#38379b88':'#927bfc59');
-      grad.addColorStop(.65,dark?'#99375a6b':'#ff957e99');
-      grad.addColorStop(1,'#ffb58d00');
-      ctx.fillStyle=grad;
-      ctx.beginPath();
-      ctx.arc(a,b,radius*.56,0,2*Math.PI);
-      ctx.fill();
-      halo(ctx,a+radius*.41,b+radius*.07,radius*.48,dark?'#ff684455':'#ffc88eba');
-      for(let i=0;i<12;i++){
-        ctx.lineWidth=i%4===0?1.4:.8;
-        ctx.strokeStyle=dark?'#ffd7c839':'#6448ad42';
-        ctx.beginPath();
-        ctx.ellipse(a,b,radius*(.64+i*.032),radius*(.135+i*.035),-.47+.07*drift,0,2*Math.PI);
-        ctx.stroke();
-      }
-      halo(ctx,a+radius*.45,b-radius*(.51+.04*drift),radius*.068,'#fff6d9ef');
-    } else {
+    {
       halo(ctx,x,y,radius,'#4876ff56');
       const ax=isHero?scene.x:x, ay=isHero?scene.y:y;
       for(let i=0;i<9;i++){
@@ -170,33 +102,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const landing = document.body.classList.contains('landing');
   const motion = one('#motion');
-  const menuButton = one('#menu-button');
 
   function save(key, value) {
     try { localStorage.setItem(key, value); } catch {}
   }
-  function setMenu(open) {
-    menuButton.setAttribute('aria-expanded', String(open));
-    one('#menu').classList.toggle('open', open);
-  }
-  menuButton.addEventListener('click', () => {
-    const open = !one('#menu').classList.contains('open');
-    setMenu(open);
-    if (open) one('#menu a').focus({preventScroll: true});
-  });
-  document.addEventListener('focusin', event => {
-    if (!event.target.closest('.nav-inner')) setMenu(false);
-  });
-  document.addEventListener('click', event => {
-    if (!menuButton.contains(event.target)) setMenu(false);
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && one('#menu').classList.contains('open')) {
-      setMenu(false);
-      menuButton.focus();
-    }
-  });
-  matchMedia('(max-width: 1060px)').addEventListener('change', () => setMenu(false));
+
 
   window.addEventListener('brightwell-theme',refreshScenes);
 
@@ -327,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   zoom.addEventListener('click', () => setZoom(!scroller.classList.contains('full')));
   for (const button of all('[data-close]')) button.addEventListener('click', () => button.closest('dialog').close());
-  for (const panel of all('#viewer, #light-panel')) {
+  for (const panel of all('#viewer')) {
     panel.addEventListener('click', event => {
       if (event.target !== panel) return;
       const rect = panel.getBoundingClientRect();
@@ -375,6 +285,15 @@ document.addEventListener('DOMContentLoaded', () => {
   one('#less').addEventListener('click', () => updateBatch(-1));
   one('#more').addEventListener('click', () => updateBatch(1));
   updateBatch(0);
+  const feeds=all(".seg button");
+  for (const button of feeds) button.addEventListener('click', () => {
+    const posts = button.getAttribute('aria-controls') === 'posts';
+    for (const other of feeds) other.setAttribute('aria-pressed',String(button === other));
+    one('.seg').classList.toggle('show-posts', posts);
+    one('#feed').textContent = posts ? 'Studio notes' : "What we're testing";
+    one('#posts').hidden = !posts;
+    one('#updates').hidden = posts;
+  });
   const tour = one('#tour');
   for (const button of all('[data-tour]')) button.addEventListener('click', () => {
     tour.open = true;
@@ -384,7 +303,17 @@ document.addEventListener('DOMContentLoaded', () => {
     tour.scrollIntoView({block:'start'});
   });
   tour.addEventListener('toggle', () => {
-    if (tour.open) { alignSwitch(); refreshScenes(); }
+    if (tour.open) {
+      // Delay full-resolution pricing screens until the visitor requests the tour.
+      for (const caption of tour.querySelectorAll('[data-price-preview]')) {
+        const img = new Image(1600, 1000);
+        img.loading = 'lazy';
+        img.alt = caption.textContent;
+        img.src = caption.parentElement.href;
+        caption.replaceWith(img);
+      }
+      alignSwitch(); refreshScenes();
+    }
   });
   function revealDeepLink() {
     const target = document.getElementById(location.hash.slice(1));
@@ -525,12 +454,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const top = scene.canvas.id === 'rays';
     const target = root.dataset.product === 'shop' ? 1 : 0;
     if (top) {
-      const difference = target - blueprint;
-      blueprint = stopped() || Math.abs(difference) < .005 ? target : blueprint + difference * .24;
+      blueprint = target;
     }
     const drift = Math.sin(t * .75);
     ctx.clearRect(0,0,w,h);
-    if (root.dataset.lighting !== 'original' && (root.dataset.lighting !== 'prism' || root.dataset.theme === 'light')) {
+    if (root.dataset.theme === 'light') {
       drawLighting(scene, t, top, blueprint);
       return;
     }
@@ -608,26 +536,15 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  let elapsed = 0;
-  let frame = 0;
-  let lastTime = 0;
-  function drawLoop(time) {
-    if (time-lastTime>=32) {
-      elapsed += Math.min(time-lastTime,75)/1000;
-      lastTime=time;
-      for (const scene of scenes) if (scene.visible) paint(scene,elapsed);
-    }
-    frame=requestAnimationFrame(drawLoop);
-  }
+  // Draw once per state or size change. All breathing motion is composited in CSS.
   function refreshScenes() {
-    cancelAnimationFrame(frame);
     if (document.hidden || viewer.open) return;
     for (const scene of scenes) {
+      scene.canvas.classList.toggle('in-frame', scene.visible);
       if (!scene.visible) continue;
       sizeScene(scene);
-      paint(scene,elapsed);
+      paint(scene,0);
     }
-    if (!stopped() && scenes.some(scene=>scene.visible)) frame=requestAnimationFrame(drawLoop);
   }
   function updateMotion() {
     const resuming = motion.dataset.off === 'true' && !stopped();

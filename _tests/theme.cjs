@@ -30,7 +30,9 @@ async function checkMode(page, dark) {
     footer: getComputedStyle(document.querySelector('footer')).backgroundColor
   }));
   const studio=await page.locator('.nav-shell').count();
-  const color=dark?'rgb(3, 7, 21)':'rgb(239, 246, 255)';
+  assert.equal(studio,1,'Shared navigation');
+  assert.equal(await page.locator('.look,#lighting,#light-panel,[data-preset]').count(),0,'Prism only');
+  const color=dark?'rgb(9, 21, 42)':'rgb(250, 249, 245)';
   assert.deepEqual(state, {
     theme: dark ? 'midnight' : 'light', tint: dark ? '#0F172A' : '#FFFFFF',
     scheme: dark ? 'dark' : 'light', checked: String(dark),
@@ -120,7 +122,7 @@ async function checkVisits(browser, origin, configure, local) {
         await configure(plain);
         await plain.goto(origin);
         assert.ok(await plain.locator('.palette').isHidden());
-        assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(239, 246, 255)');
+        assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(250, 249, 245)');
         assert.equal(await plain.locator('#products .quick-link:visible').count(),2);
         await plain.locator('#tour>summary').click();
         assert.equal(await plain.locator('.card-join:visible').count(),2);

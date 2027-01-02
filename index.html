@@ -2,11 +2,11 @@
 <html lang="en" data-product="life" data-theme="light" data-lighting="prism">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-dYh38DcVv9etuJ7aOsiMlN30VykMn905JADb5mvF5tU=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-vYSepL+a5B1FgHPODXvjzQE/rQdw6CJ/+mPlhd4qCFw=' https://analytics.tiktok.com/i18n/pixel/ https://connect.facebook.net/en_US/ https://connect.facebook.net/signals/; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' https://analytics.tiktok.com https://www.facebook.com/tr/; connect-src https://www.facebook.com/tr/ https://connect.facebook.net https://analytics.tiktok.com; worker-src 'none'; font-src 'self'; base-uri 'none'">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/dm-sans-latin.woff2">
-<link rel="preload" as="style" href="/assets/space.8d9072fa3795.css">
+<link rel="preload" as="style" href="/assets/space.47b23efcab6b.css">
 <script id="theme">
 // Runs in the head so the saved colors apply before the first paint.
 (() => {
@@ -58,20 +58,14 @@
 })();
 // Keep the native details controls functional without JS, too.
 document.addEventListener('DOMContentLoaded', () => {
-  const menus = document.querySelectorAll('header details.follow, header details.look');
+  const menus = document.querySelectorAll('header details.follow');
   const closeExcept = target => {
     for (const menu of menus) if (!menu.contains(target)) menu.open = false;
   };
   document.addEventListener('click', e => {
     closeExcept(e.target);
-    const details = e.target.closest('details.follow, details.look');
-    if (details && e.target.closest('a, #lighting')) {
-      details.open = false;
-      if (e.target.closest('#lighting')) {
-        document.querySelector('#light-panel')?.addEventListener('close',
-          () => details.querySelector('summary').focus(), {once:true});
-      }
-    }
+    const details = e.target.closest('details.follow');
+    if (details && e.target.closest('a')) details.open = false;
   });
   document.addEventListener('focusin', e => closeExcept(e.target));
   document.addEventListener('keydown', e => {
@@ -82,16 +76,58 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+// Identical, tracking-independent navigation on marketing and policy pages.
+document.documentElement.classList.add('js');
+document.addEventListener('DOMContentLoaded', () => {
+  const one = selector => document.querySelector(selector);
+  const menuButton = one('#menu-button');
+  function setMenu(open) {
+    menuButton.setAttribute('aria-expanded', String(open));
+    one('#menu').classList.toggle('open', open);
+  }
+  menuButton.addEventListener('click', () => {
+    const open = !one('#menu').classList.contains('open');
+    setMenu(open);
+    if (open) one('#menu a').focus({preventScroll: true});
+  });
+  document.addEventListener('focusin', event => {
+    if (!event.target.closest('.nav-inner')) setMenu(false);
+  });
+  document.addEventListener('click', event => {
+    if (!menuButton.contains(event.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && one('#menu').classList.contains('open')) {
+      setMenu(false);
+      menuButton.focus();
+    }
+  });
+  matchMedia('(max-width: 1060px)').addEventListener('change', () => setMenu(false));
+  if (!document.body.classList.contains('policy')) return;
+  const root = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)'), motion = one('#motion');
+  const update = () => {
+    motion.disabled = reduce.matches;
+    motion.dataset.off = String(reduce.matches || root.dataset.paused === 'true');
+    motion.title = reduce.matches ? 'Reduced motion is on' : motion.dataset.off === 'true' ? 'Play motion' : 'Pause motion';
+    motion.setAttribute('aria-label', motion.title);
+  };
+  try { root.dataset.paused = String(localStorage.getItem('brightwell.pauseMotion') === 'yes'); } catch {}
+  motion.addEventListener('click', () => {
+    root.dataset.paused = String(root.dataset.paused !== 'true');
+    try {localStorage.setItem('brightwell.pauseMotion',root.dataset.paused === 'true' ? 'yes' : 'no');} catch {}
+    update();
+  });
+  reduce.addEventListener('change',update);
+  update();
+});
 // Theme, ads and consent are handled by the existing site modules.
 (() => {
  const root=document.documentElement;
- let preset;
  try {
-   preset=sessionStorage.getItem('brightwell.lighting');
    root.dataset.paused=String(localStorage.getItem('brightwell.pauseMotion')==='yes');
  } catch {}
- root.dataset.lighting=['prism','aurora','dusk','original'].includes(preset)?preset:'prism';
- root.classList.add('js');
+ root.dataset.lighting='prism';
  // The preload and the visible tab must agree, including on reload or Back.
   const campaignVisit = [...new URLSearchParams(location.search).keys()].some(name =>
     name.startsWith('utm_') || ['ttclid','tt_test_id','fbclid'].includes(name));
@@ -116,27 +152,6 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('DOMContentLoaded', () => {
   const one = selector => document.querySelector(selector);
   const all = selector => document.querySelectorAll(selector);
-  const presetButtons = all('[data-preset]');
-  function highlightLook(){
-    for (const button of presetButtons) {
-      button.setAttribute('aria-pressed',String(button.dataset.preset === root.dataset.lighting));
-    }
-  }
-  function rememberLook() {
-    highlightLook();
-    try { sessionStorage.setItem('brightwell.lighting',root.dataset.lighting); } catch {}
-  }
-  highlightLook();
-  one('#lighting').addEventListener('click',()=>{
-    setMenu(false);
-    one('#light-panel').showModal();
-  });
-  for (const button of presetButtons) button.addEventListener('click',()=>{
-    root.dataset.lighting = button.dataset.preset;
-    rememberLook();
-    refreshScenes();
-    one('#light-panel').close();
-  });
   // Preserve old homepage updates and the development gallery bookmarks.
   function oldBookmark(){
     const path = location.pathname.replace(/index\.html$/,'');
@@ -154,57 +169,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function drawLighting(scene,t,isHero,plan){
     const {ctx,width:w,height:h,particles} = scene;
     const dark = root.dataset.theme==='midnight';
-    const look = root.dataset.lighting;
-    const ribbon = look === 'aurora', dusk = look === 'dusk';
     const x = isHero ? (w < 851 && document.body.classList.contains('landing') ? w*.53 : w*.775) : w*.50;
     const y = isHero ? (w < 851 && document.body.classList.contains('landing') ? scene.y + 245 : h*.54) : h*.82;
     const radius = Math.min(800,w*.58,h*.84);
     const drift = Math.sin(t*.39);
     ctx.save();
     ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-    if (ribbon) {
-      halo(ctx,x+radius*.28,y*.8,radius*.88,dark?'#04645d99':'#40e3bd66');
-      // Curving bands of colored light behind the real screens.
-      if (!scene.ribbon || scene.ribbon.dark !== dark) {
-        const curve=ctx.createLinearGradient(0,0,w,0);
-        curve.addColorStop(0,'#00d59a00');
-        curve.addColorStop(.39,'#00d59a00');
-        curve.addColorStop(.59,dark?'#6a8eff':'#6ea4eb');
-        curve.addColorStop(.86,dark?'#25ffc5':'#00b597');
-        curve.addColorStop(1,dark?'#ccdfff':'#5f8def');
-        scene.ribbon = {dark, curve};
-      }
-      ctx.strokeStyle=scene.ribbon.curve;
-      for(let i=0;i<39;i++){
-        const p=i/38;
-        const offset=Math.sin(t*.39+p*3.2)*radius*.057;
-        ctx.globalAlpha=(dark ? .054 : .088)*(1-p*.68);
-        ctx.lineWidth=i%7===0?1.5:Math.max(3,radius*.064);
-        ctx.beginPath();
-        ctx.moveTo(-10,y+radius*.73);
-        ctx.bezierCurveTo(w*.51,y+radius*(1.25-p*.71),x-radius*.43,y-radius*(1.09-p*.67)+offset,w+45,y-radius*(.19+p*.68)+offset);
-        ctx.stroke();
-      }
-    } else if(dusk) {
-      const a=x+radius*.13,b=y+radius*.03;
-      const grad=ctx.createLinearGradient(0,b-radius*.57,0,b+radius*.54);
-      grad.addColorStop(0,dark?'#38379b88':'#927bfc59');
-      grad.addColorStop(.65,dark?'#99375a6b':'#ff957e99');
-      grad.addColorStop(1,'#ffb58d00');
-      ctx.fillStyle=grad;
-      ctx.beginPath();
-      ctx.arc(a,b,radius*.56,0,2*Math.PI);
-      ctx.fill();
-      halo(ctx,a+radius*.41,b+radius*.07,radius*.48,dark?'#ff684455':'#ffc88eba');
-      for(let i=0;i<12;i++){
-        ctx.lineWidth=i%4===0?1.4:.8;
-        ctx.strokeStyle=dark?'#ffd7c839':'#6448ad42';
-        ctx.beginPath();
-        ctx.ellipse(a,b,radius*(.64+i*.032),radius*(.135+i*.035),-.47+.07*drift,0,2*Math.PI);
-        ctx.stroke();
-      }
-      halo(ctx,a+radius*.45,b-radius*(.51+.04*drift),radius*.068,'#fff6d9ef');
-    } else {
+    {
       halo(ctx,x,y,radius,'#4876ff56');
       const ax=isHero?scene.x:x, ay=isHero?scene.y:y;
       for(let i=0;i<9;i++){
@@ -254,33 +225,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const landing = document.body.classList.contains('landing');
   const motion = one('#motion');
-  const menuButton = one('#menu-button');
 
   function save(key, value) {
     try { localStorage.setItem(key, value); } catch {}
   }
-  function setMenu(open) {
-    menuButton.setAttribute('aria-expanded', String(open));
-    one('#menu').classList.toggle('open', open);
-  }
-  menuButton.addEventListener('click', () => {
-    const open = !one('#menu').classList.contains('open');
-    setMenu(open);
-    if (open) one('#menu a').focus({preventScroll: true});
-  });
-  document.addEventListener('focusin', event => {
-    if (!event.target.closest('.nav-inner')) setMenu(false);
-  });
-  document.addEventListener('click', event => {
-    if (!menuButton.contains(event.target)) setMenu(false);
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && one('#menu').classList.contains('open')) {
-      setMenu(false);
-      menuButton.focus();
-    }
-  });
-  matchMedia('(max-width: 1060px)').addEventListener('change', () => setMenu(false));
+
 
   window.addEventListener('brightwell-theme',refreshScenes);
 
@@ -411,7 +360,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   zoom.addEventListener('click', () => setZoom(!scroller.classList.contains('full')));
   for (const button of all('[data-close]')) button.addEventListener('click', () => button.closest('dialog').close());
-  for (const panel of all('#viewer, #light-panel')) {
+  for (const panel of all('#viewer')) {
     panel.addEventListener('click', event => {
       if (event.target !== panel) return;
       const rect = panel.getBoundingClientRect();
@@ -459,6 +408,15 @@ document.addEventListener('DOMContentLoaded', () => {
   one('#less').addEventListener('click', () => updateBatch(-1));
   one('#more').addEventListener('click', () => updateBatch(1));
   updateBatch(0);
+  const feeds=all(".seg button");
+  for (const button of feeds) button.addEventListener('click', () => {
+    const posts = button.getAttribute('aria-controls') === 'posts';
+    for (const other of feeds) other.setAttribute('aria-pressed',String(button === other));
+    one('.seg').classList.toggle('show-posts', posts);
+    one('#feed').textContent = posts ? 'Studio notes' : "What we're testing";
+    one('#posts').hidden = !posts;
+    one('#updates').hidden = posts;
+  });
   const tour = one('#tour');
   for (const button of all('[data-tour]')) button.addEventListener('click', () => {
     tour.open = true;
@@ -468,7 +426,17 @@ document.addEventListener('DOMContentLoaded', () => {
     tour.scrollIntoView({block:'start'});
   });
   tour.addEventListener('toggle', () => {
-    if (tour.open) { alignSwitch(); refreshScenes(); }
+    if (tour.open) {
+      // Delay full-resolution pricing screens until the visitor requests the tour.
+      for (const caption of tour.querySelectorAll('[data-price-preview]')) {
+        const img = new Image(1600, 1000);
+        img.loading = 'lazy';
+        img.alt = caption.textContent;
+        img.src = caption.parentElement.href;
+        caption.replaceWith(img);
+      }
+      alignSwitch(); refreshScenes();
+    }
   });
   function revealDeepLink() {
     const target = document.getElementById(location.hash.slice(1));
@@ -609,12 +577,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const top = scene.canvas.id === 'rays';
     const target = root.dataset.product === 'shop' ? 1 : 0;
     if (top) {
-      const difference = target - blueprint;
-      blueprint = stopped() || Math.abs(difference) < .005 ? target : blueprint + difference * .24;
+      blueprint = target;
     }
     const drift = Math.sin(t * .75);
     ctx.clearRect(0,0,w,h);
-    if (root.dataset.lighting !== 'original' && (root.dataset.lighting !== 'prism' || root.dataset.theme === 'light')) {
+    if (root.dataset.theme === 'light') {
       drawLighting(scene, t, top, blueprint);
       return;
     }
@@ -692,26 +659,15 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  let elapsed = 0;
-  let frame = 0;
-  let lastTime = 0;
-  function drawLoop(time) {
-    if (time-lastTime>=32) {
-      elapsed += Math.min(time-lastTime,75)/1000;
-      lastTime=time;
-      for (const scene of scenes) if (scene.visible) paint(scene,elapsed);
-    }
-    frame=requestAnimationFrame(drawLoop);
-  }
+  // Draw once per state or size change. All breathing motion is composited in CSS.
   function refreshScenes() {
-    cancelAnimationFrame(frame);
     if (document.hidden || viewer.open) return;
     for (const scene of scenes) {
+      scene.canvas.classList.toggle('in-frame', scene.visible);
       if (!scene.visible) continue;
       sizeScene(scene);
-      paint(scene,elapsed);
+      paint(scene,0);
     }
-    if (!stopped() && scenes.some(scene=>scene.visible)) frame=requestAnimationFrame(drawLoop);
   }
   function updateMotion() {
     const resuming = motion.dataset.off === 'true' && !stopped();
@@ -1061,7 +1017,7 @@ configureMetaChoices(true);</script>
 <title>Brightwell Studio | Plan your day. Run your business.</title>
 <meta name="description" content="Brightwell Studio, LLC creates thoughtful digital experiences and supports independent businesses and people organizing everyday life. Your LifeNook and a small-business management platform are in development.">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<link rel="stylesheet" href="assets/space.8d9072fa3795.css">
+<link rel="stylesheet" href="assets/space.47b23efcab6b.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brightwell Studio">
 <meta property="og:title" content="Brightwell Studio | Product previews">
@@ -1079,6 +1035,12 @@ configureMetaChoices(true);</script>
 <meta name="twitter:image" content="https://brightwell.studio/assets/social/home.8c4079a8eb01.png">
 <meta name="twitter:image:alt" content="Brightwell Studio. Plan your day. Run your business. Your LifeNook’s mobile planner and a sample candle inventory, both in development.">
   <link rel="canonical" href="https://brightwell.studio/">
+<style>
+/* Full, illustrative previews. The demos below keep the real product screens. */
+.arrival .choices .story-art {position:absolute;right:4%;top:50%;transform:translateY(-50%);width:33%;height:auto;max-height:82%;pointer-events:none;filter:drop-shadow(0 12px 12px #1024581c)}
+@media(max-width:620px){.arrival .choices .story-art{right:3%;width:31%;top:55%}}
+@media(max-width:359px){.arrival .choices .story-art{display:none}}
+</style>
 </head>
 <body id="top" class="landing">
 <a class="skip" tabindex="0" href="#main">Skip to content</a>
@@ -1116,8 +1078,7 @@ configureMetaChoices(true);</script>
         <a href="https://www.linkedin.com/company/brightwell-studio-llc/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Brightwell Studio on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2.6 2.6a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM5 9.6V19h3.1V9.6zm5.1 0V19h3.1v-4.7c0-1.3.3-2.3 1.8-2.3 1.4 0 1.5 1.2 1.5 2.4V19h3.1v-5.2c0-2.6-.6-4.5-3.5-4.5-1.4 0-2.5.8-3 1.6V9.6z"/></svg></a>
         <a href="https://x.com/BrightwellDev" target="_blank" rel="noopener noreferrer" title="X" aria-label="Brightwell Studio on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></div></nav>
       <div class="utilities">
-        <details class="look"><summary aria-label="Appearance" title="Appearance"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></summary><div><button class="icon-button" id="lighting" aria-label="Website lighting" title="Website lighting" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5ZM20 2v5m-2.5-2.5h5"/></svg><span>Lighting</span></button>
-        <button class="icon-button" id="motion" aria-label="Pause motion" title="Pause motion"><svg class="icon pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v18l14-9Z"/></svg><span>Motion</span></button></div></details>
+        <button class="icon-button" id="motion" aria-label="Pause motion" title="Pause motion"><svg class="icon pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v18l14-9Z"/></svg></button>
 <button class="icon-button palette" id="appearance" aria-label="Dark mode" role="switch" aria-checked="false" title="Switch to dark mode"><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9.1 9.1 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
         <details class="follow"><summary>Follow us</summary><div><a href="https://www.facebook.com/Brightwellstudio/" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Brightwell Studio on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.6l.4-3H13v-2c0-.6.4-1 1-1z"/></svg><span>Facebook</span></a>
         <a href="https://www.instagram.com/brightwellstudiollc/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Brightwell Studio on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 4.5A4.5 4.5 0 1 0 16.5 12 4.5 4.5 0 0 0 12 7.5zm0 2A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5zM17.2 6.3a1 1 0 1 0 1 1 1 1 0 0 0-1-1z"/></svg><span>Instagram</span></a>
@@ -1130,29 +1091,17 @@ configureMetaChoices(true);</script>
     </div>
   </header>
   <main id="main">
-    <div class="arrival"><div class="top" id="products"><div class="wrap">
-
-<h1><span>Plan your day.</span> Run your business.</h1><p class="intro">Both products are in development. Try a sample below.</p>
-<div class="choices">
-<article><div class="product"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 5h18v16H3ZM8 3v4M16 3v4M3 10h18m-13 5 3 3 5-5"/></svg> Personal planner</div><h2>Your LifeNook</h2><p>See appointments, tasks and meals in one place on your phone.</p><a class="pill" href="#day">Try the planner <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3v18M5 14l7 7 7-7"/></svg></a><br><a href="/signup/?form=lifenook" rel="noreferrer" data-join="life" class="quick-link" aria-label="Join the LifeNook waitlist" id="lifenook-interest">Join the waitlist</a>
-<img class="peek" src="assets/forest-mist/home.webp" alt="Your LifeNook home screen"></article>
-<article class="shop"><div class="product"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 11v10h18V11M2 10l2-7h16l2 7a3.4 3.4 0 0 1-6.7 0 3.3 3.3 0 0 1-6.6 0A3.4 3.4 0 0 1 2 10ZM9 21v-6h6v6"/></svg> Small business software</div><h2>Stock &amp; sales</h2><p>Check inventory, price your next batch and track what you earn.</p><a class="pill" href="#order">Try the calculator <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3v18M5 14l7 7 7-7"/></svg></a><br><a href="/signup/?form=business" rel="noreferrer" data-join="shop" class="quick-link" aria-label="Join the business waitlist" id="business-interest">Join the waitlist</a>
-<img class="peek" src="assets/business/dec30/inventory.webp" alt="Sample inventory for a candle shop"></article>
-</div>
-<section id="about" aria-labelledby="about-heading"><h2 id="about-heading">Built in <em>Mississippi.</em></h2><p>I’m Justin. Working in tech support taught me to ask one question: what part of your day takes too many steps? <a href="/blog/wrapping-up-2026/">Read my story →</a></p></section>
-</div></div>
-<div class="wrap">
-<section id="day" class="example">
-<div><div class="product"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 5h18v16H3ZM8 3v4M16 3v4M3 10h18m-13 5 3 3 5-5"/></svg> Your LifeNook</div><h2>What fits before lunch?</h2><p>Try checking off an errand. Your appointments stay in view as you work through the list.</p>
-<div class="demo-actions"><a href="/signup/?form=lifenook" rel="noreferrer" data-join="life" class="pill cta">Join the waitlist <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button class="text" data-tour="life">See app screens <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></div>
-<div class="sample"><div class="flex"><b>Sample day</b><output id="done" aria-live="polite">1 of 3 done</output></div>
-<label><input type="checkbox" checked><span>Weekly planning</span><time>9:00 AM</time></label><label><input type="checkbox"><span>Pick up groceries</span><time>11:00 AM</time></label><label><input type="checkbox"><span>Lunch break</span><time>12:30 PM</time></label></div>
+    <div class="calm" id="products">
+<section class="welcome"><div class="kicker">Independent software · Mississippi</div><h1>Plan your day. <span>Run your business.</span></h1><p>Try a sample right here. No account needed. Both products are in development.</p></section>
+<div class="jump"><a class="sample-link" href="#order">Here for your business? ↓</a></div><section class="choices" aria-label="Product samples">
+<article class="card" id="day"><div class="kicker">Personal planner</div><h2>Your LifeNook</h2><p>Keep errands, meals and appointments in one place. Check off a task to see what’s left.</p><div class="sampler" id="tasks"><div class="sample-top">Sample day <output id="done" aria-live="polite">1 of 3 done</output></div>
+<label class="todo"><input type="checkbox" checked><span>Weekly planning</span><time datetime="09:00">9:00 AM</time></label><label class="todo"><input type="checkbox"><span>Pick up groceries</span><time datetime="11:00">11:00 AM</time></label><label class="todo"><input type="checkbox"><span>Lunch break</span><time datetime="12:30">12:30 PM</time></label></div>
+<div class="card-actions"><a class="pill quick-link" href="/signup/?form=lifenook" id="lifenook-interest" rel="noreferrer" data-join="life">Join the LifeNook waitlist <span aria-hidden="true">→</span></a><button type="button" class="sample-link" data-tour="life">See app screens ↗</button></div></article>
+<article class="card" id="order"><div class="kicker">Business management platform</div><h2>Stock &amp; sales</h2><p>Can you fill a 12-candle order? Add two jars to see how your costs change.</p><div class="sampler"><div class="sample-top">Sample order <span>12 candles</span></div><div class="qty"><span>Jars in stock</span><div class="jar-step" role="group" aria-label="Available candle jars"><button id="less" aria-label="Remove one jar">−</button><output id="number">10</output><button id="more" aria-label="Add one jar">+</button></div></div><div role="status" id="result" aria-live="polite"><strong id="numbers">10 candles · $50 in materials</strong><span id="delta">2 more jars needed.</span></div><small>$5 per candle, before labor and fees. Wax for 12.</small></div><div class="card-actions"><a class="pill quick-link" href="/signup/?form=business" id="business-interest" rel="noreferrer" data-join="shop">Join the business waitlist <span aria-hidden="true">→</span></a><button type="button" class="sample-link" data-tour="shop">See shop screens ↗</button></div></article>
 </section>
-<section id="order" class="example shop workbench"><div><div class="product"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 11v10h18V11M2 10l2-7h16l2 7a3.4 3.4 0 0 1-6.7 0 3.3 3.3 0 0 1-6.6 0A3.4 3.4 0 0 1 2 10ZM9 21v-6h6v6"/></svg> Small business software</div><h2>Can you fill a<br>12-candle order?</h2><p>Try adding two jars to the sample shop. See how many candles you can make and what the materials cost.</p><div class="demo-actions"><a href="/signup/?form=business" rel="noreferrer" data-join="shop" class="pill cta">Join the waitlist <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 19 19 5M6 5h13v13"/></svg></a><button class="text" data-tour="shop">See shop screens <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button></div></div>
-<div class="sample"><div class="flex"><b>Sample shop</b><span>2.4 kg wax · 14 wicks</span></div>
-<div class="qty" role="group" aria-label="Available candle jars">Jars in stock<div><button id="less" aria-label="Remove a jar">−</button><output id="number">10</output><button id="more" aria-label="Add a jar">+</button></div></div>
-<div id="result" role="status" aria-live="polite"><strong>10 candles · $50 in materials</strong><span>2 more jars needed.</span></div><small>Each candle uses 200 g of wax, one jar and one wick. Sample cost: $5 each, excluding labor and fees.</small></div></section>
-</div></div>
+<section class="about reveal" id="about" aria-labelledby="about-heading"><h2 id="about-heading">Built in <em>Mississippi.</em></h2><p>I’m Justin. Working in eCommerce, integrations, databases, and technical support taught me to ask one question: what part of your day takes too many steps?</p><a class="sample-link" href="/blog/wrapping-up-2026/">Read my story →</a></section>
+
+</div>
 <details id="tour"><summary>Explore product screens and features</summary><section class="hero night" id="gallery" aria-labelledby="promise">
       <div class="light-field" aria-hidden="true">
         <div class="grid-lines"></div>
@@ -1263,7 +1212,7 @@ configureMetaChoices(true);</script>
             <summary>More LifeNook features</summary>
             <p>Review study cards, keep a private journal, track food and water, and choose a companion for Your Nook.</p>
           </details>
-          <a id="feedback" class="plain" href="https://lifenook.userjot.com" target="_blank" rel="noreferrer">Share Your LifeNook feedback <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          <a id="feedback" class="plain" href="https://lifenook.userjot.com" target="_blank" rel="noopener noreferrer">Share Your LifeNook feedback <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
         </div>
         <div class="story-device"><a class="open-image portrait" data-title="Tools" href="assets/forest-mist/tools.webp" aria-label="Enlarge Tools screenshot"><img src="assets/forest-mist/tools.webp" width="1170" height="2532" alt="The Tools screen includes Calendar, Tasks, Pantry &amp; meals, Reading Nook and Sound Nook." loading="lazy"></a></div>
       </div>
@@ -1307,8 +1256,8 @@ configureMetaChoices(true);</script>
    <p class="sample-note">Illustrative figures before tax. Actual costs vary.</p>
  </div>
  <div class="table-shots">
-  <div data-record="estimate"><a class="open-image wide shop-screen" data-title="Original costs" aria-label="Enlarge Original costs preview" href="assets/business/dec30/estimate.webp"><img src="assets/business/dec30/estimate.webp" width="1600" height="1000" alt="Pricing concept for a sample cedar candle. With an estimated cost of $7.20 and a 30% target margin, the suggested price is $10.29." loading="lazy"></a></div>
-  <div data-record="higher-costs" hidden><a class="open-image wide shop-screen" data-title="Higher costs" aria-label="Enlarge Higher costs preview" href="assets/business/dec30/higher-costs.webp"><img src="assets/business/dec30/higher-costs.webp" width="1600" height="1000" alt="Pricing concept with $44 in batch costs divided among eight sellable candles. Adding shipping and fees brings each to $8.30. The suggested price is $11.86." loading="lazy"></a></div>
+  <div data-record="estimate"><a class="open-image wide shop-screen" data-title="Original costs" aria-label="Enlarge Original costs preview" href="assets/business/dec30/estimate.webp"><span data-price-preview>Pricing concept for a sample cedar candle. With an estimated cost of $7.20 and a 30% target margin, the suggested price is $10.29.</span></a></div>
+  <div data-record="higher-costs" hidden><a class="open-image wide shop-screen" data-title="Higher costs" aria-label="Enlarge Higher costs preview" href="assets/business/dec30/higher-costs.webp"><span data-price-preview>Pricing concept with $44 in batch costs divided among eight sellable candles. Adding shipping and fees brings each to $8.30. The suggested price is $11.86.</span></a></div>
   <p class="sample-note">Select the image to enlarge the design.</p>
  </div>
 </section>
@@ -1320,14 +1269,9 @@ configureMetaChoices(true);</script>
     </section>
     </details>
 <div class="paper">
-      <section class="bound updates block reveal" aria-labelledby="update-heading" id="updates">
-        <p class="kicker">Development updates</p>
-        <div class="section-line"><h2 id="update-heading">What we’re testing</h2><a href="/development/" class="plain">All updates <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
-        <a href="development/lifenook/#lifenook-updates"><span>Your LifeNook</span><strong>Beyond the daily planner</strong><time datetime="2026-12-27">Dec 27, 2026</time><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
-        <a href="development/business/#insights"><span>Small Business Software</span><strong>What’s left from $60 in sales?</strong><time datetime="2026-12-30">Dec 30, 2026</time><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
-      </section>
-
-      <div class="bound notes-link"><a class="plain" href="/blog/goals-for-2027/">From Justin: my goals for 2027 →</a></div>
+      <div class="calm"><section id="notes" class="reveal"><div class="between"><h2 id="feed">What we’re testing</h2><div class="seg" role="group" aria-label="Choose a feed"><button aria-pressed="true" aria-controls="updates">Updates</button><button aria-pressed="false" aria-controls="posts">Studio notes</button></div></div>
+<div id="updates" class="stream"><a class="news-row" href="/development/business/#insights"><time datetime="2026-12-30">Dec 30, 2026</time><strong>What’s left from $60 in sales?</strong><span aria-hidden="true">↗</span></a><a class="news-row" href="/development/lifenook/#lifenook-updates"><time datetime="2026-12-27">Dec 27, 2026</time><strong>Beyond the daily planner</strong><span aria-hidden="true">↗</span></a></div><div class="stream" id="posts" hidden><a class="news-row" href="/blog/goals-for-2027/"><time datetime="2027-01-01">Jan 1, 2027</time><strong>My goals for 2027 at Brightwell Studio</strong><span aria-hidden="true">↗</span></a><a class="news-row" href="/blog/wrapping-up-2026/"><time datetime="2026-12-31">Dec 31, 2026</time><strong>Wrapping up 2026</strong><span aria-hidden="true">↗</span></a><a class="news-row" href="/blog/features-implementation-and-the-learning-curve/"><time datetime="2026-12-26">Dec 26, 2026</time><strong>What I’ve learned building two products</strong><span aria-hidden="true">↗</span></a><a class="news-row" href="/blog/building-practical-software-for-small-businesses-and-everyday-life/"><time datetime="2026-12-25">Dec 25, 2026</time><strong>Why I started Brightwell Studio</strong><span aria-hidden="true">↗</span></a></div></section>
+</div>
 <section class="bound split block faq reveal" id="faq" aria-labelledby="faq-heading">
         <div>
           <p class="kicker">Common questions</p>
@@ -1336,7 +1280,7 @@ configureMetaChoices(true);</script>
         <div>
           <details>
             <summary>Can I use either product today?</summary>
-            <p>Both are in development. Join the <a href="/signup/?form=lifenook" rel="noreferrer" data-join="life">Your LifeNook waitlist</a> or the <a href="/signup/?form=business" rel="noreferrer" data-join="shop">business waitlist</a> for updates. For a chance to test early, check the optional box before joining.</p>
+            <p>Both are in development. Try the examples above without an account. Join the <a href="/signup/?form=lifenook" rel="noreferrer" data-join="life">Your LifeNook waitlist</a> or the <a href="/signup/?form=business" rel="noreferrer" data-join="shop">business waitlist</a> for updates. For a chance to test early, check the optional box before joining.</p>
           </details>
           <details class="plan-faq" id="lifenook-pricing">
   <summary>How much will Your LifeNook cost?</summary><div class="plan-info life-prices" data-for="life">
@@ -1377,7 +1321,7 @@ configureMetaChoices(true);</script>
 </details>
           <details>
             <summary>What happens when I join a waitlist?</summary>
-            <p>We’ll email you when your product enters beta testing and again when it launches. To be considered for a testing invitation, check the optional early testing box before joining.</p>
+            <p>We’ll email you when your product enters beta testing and again when it launches. For the business waitlist, any email you check works. Tell us what you sell or do. A website or social link is optional. To be considered for a testing invitation, check the optional early testing box before joining.</p>
           </details>
           <details>
             <summary>Can I ask a question without signing up?</summary>
@@ -1424,16 +1368,7 @@ configureMetaChoices(true);</script>
     </div>
     <p class="pan-help">Swipe or scroll to explore the full image.</p><div class="scroll-image" tabindex="0" aria-label="Scrollable screenshot"><img alt=""></div>
   </dialog>
-<dialog class="panel" id="light-panel" aria-labelledby="light-title">
-    <div class="bar"><span>Appearance</span><button class="icon-button" data-close aria-label="Close lighting" autofocus>✕</button></div>
-    <h2 id="light-title">Website lighting</h2>
-    <div class="preset-list">
-      <button data-preset="prism">Prism Blue</button>
-      <button data-preset="aurora">Northern Lights</button>
-      <button data-preset="dusk">Blue Hour</button>
-      <button data-preset="original">Original studio</button>
-    </div>
-  </dialog><template id="guide-life"><div class="plan-reading"><h2>Your LifeNook</h2><p>In development · Planned prices in USD</p>
+<template id="guide-life"><div class="plan-reading"><h2>Your LifeNook</h2><p>In development · Planned prices in USD</p>
   <section><h3>Free</h3><p><b>$0/month · $0/year</b></p>
 
     <ul><li>Core planning features</li><li>Ad-free experience</li></ul></section><section><h3>Premium</h3><p><b>$9.99/month · $89.99/year</b></p>

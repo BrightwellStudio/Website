@@ -72,7 +72,7 @@ async function check(browser,width,product){
     assert.equal(await frame.locator('input').count(),0);
     const fallback=p.locator('#direct');
     assert.equal(await fallback.getAttribute('href'),direct);
-    assert.equal(await fallback.getAttribute('rel'),'noreferrer');
+    assert.equal(await fallback.getAttribute('rel'),'noopener noreferrer');
     await fallback.focus();
     assert.ok(await fallback.evaluate(e=>e.matches(':focus')&&e.getBoundingClientRect().height>0));
     assert.deepEqual(errors,[]);

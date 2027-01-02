@@ -60,7 +60,15 @@ async function checkProduct(page, product, screen, form, zoom) {
   assert.ok(bounds.height >= 44, product + ' waitlist target height');
   if (zoom === 1) {
     const viewport = page.viewportSize();
-    assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= viewport.height, product + ' waitlist in first screen');
+    const jump=page.locator('.jump a[href="#order"]');
+    if(product==='shop' && await jump.isVisible()){
+      const j=await jump.boundingBox();
+      assert.ok(j.y>=0 && j.y+j.height<=viewport.height && j.height>=44,'Business shortcut is visible and tappable');
+      await jump.click();
+      await page.waitForFunction(()=>document.getElementById('business-interest').getBoundingClientRect().bottom<=innerHeight,null,{timeout:4000});
+      const b=await primary.boundingBox();
+      assert.ok(b.y>=0 && b.y+b.height<=viewport.height,'Business waitlist reachable from first screen');
+    }else assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= viewport.height, product + ' waitlist in first screen');
   }
   const shot = page.locator('.shot:visible');
   assert.equal(await shot.getAttribute('data-shot'), screen);

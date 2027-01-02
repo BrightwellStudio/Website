@@ -36,27 +36,18 @@ async function positionTour(p){
 async function headerSamples(p,reader,id){
   const offset=await p.evaluate(()=>scrollY);
   await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
-  const first=await sample(p,reader,{headline:'#products h1 span',promise:'#products h1',direct:'#products .quick-link',sample:'#products .pill'},out,id+'-landing');
+  const first=await sample(p,reader,{headline:'#products h1 span',promise:'#products h1',direct:'#products .quick-link',sample:'#products .card .kicker'},out,id+'-landing');
   if(!await p.evaluate(()=>document.documentElement.classList.contains('js'))){
     await p.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),offset);
     return first;
   }
-  const look=p.locator('details.look>summary');
-  const closed=await p.locator('details.look').evaluate(e=>!e.open);
-  if(closed)await look.click();
   const data=await sample(p,reader,{theme:hero.theme,motion:hero.motion,menu:hero.menu},out,id+'-header');
-  if(closed)await look.click();
+
   await p.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),offset);
   return [...data,...first];
 }
 async function option(p,id){
-  if(!await p.locator('details.look').evaluate(e=>e.open))await p.locator('details.look>summary').click();
   await p.locator(id).click();
-  if(id==='#lighting'){
-    await p.locator('#light-panel').waitFor({state:'visible'});
-    return;
-  }
-  if(await p.locator('details.look').evaluate(e=>e.open))await p.locator('details.look>summary').click();
   await positionTour(p);
 }
 const entryOnly=process.argv.includes('--entry-only');
@@ -147,11 +138,10 @@ async function check(browser,width,reader){
     }
     if(!quick && width===390){
       for(const look of ['aurora','dusk','original']){
-        await option(p,'#lighting');await click('[data-preset='+look+']');
-        await p.locator('#light-panel').waitFor({state:'hidden'});
-        await p.waitForFunction(()=>document.activeElement===document.querySelector('details.look>summary'));
-        await rest();
-        await snap(look,'shop','light',top,look);
+        await p.evaluate(id=>localStorage.setItem('brightwell.lighting',id),look);
+        await go('?product=business',true);await enterTour(p);await rest();
+        assert.equal(await p.locator('#lighting,#light-panel,[data-preset]').count(),0);
+        await snap(look,'shop','light',top,'prism');
       }
     }
     assert.deepEqual(issues,[],prefix+' page errors');

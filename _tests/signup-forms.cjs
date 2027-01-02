@@ -116,8 +116,8 @@ async function checkSite(browser, width) {
     const links=page.locator('a[href^="/signup/?form="]');
     const actual=await links.evaluateAll(ls=>ls.map(a=>a.href));
     const expected={
-      '':[...urls,...urls,...urls,urls[1],...urls],
-      'development/':urls,
+      '':[...urls,...urls,urls[1],...urls],
+      'development/':[urls[1],urls[0]],
       'development/lifenook/':[urls[0]],
       'development/business/':[urls[1]]
     };
@@ -128,7 +128,7 @@ async function checkSite(browser, width) {
     assert.equal(await page.locator('h1').count(),1);
     assert.equal(await page.locator('a[href^="mailto:justin@"]').count(),0);
     assert.equal(await page.locator('footer a[href="/privacy/"],footer a[href="/terms/"]').count(),2);
-    if(key==='blog/')assert.equal(await page.locator('main article').count(),4);
+    if(key==='blog/')assert.equal(await page.locator('main .field-notes a').count(),4);
     if(['blog/goals-for-2027/','blog/wrapping-up-2026/'].includes(key)){
       const other=key.includes('goals')?'blog/wrapping-up-2026/':'blog/goals-for-2027/';
       assert.equal(await page.locator('article.article-body h2:visible').count(),4);
@@ -149,6 +149,8 @@ async function checkSite(browser, width) {
   assert.match(await page.locator('#tiktok').innerText(), /Optional TikTok ad measurement.*We don’t load the pixel on signup, privacy or terms pages/);
   assert.ok(await page.getByRole('button', {name:'Ad choices'}).isVisible());
   const privacy = await page.locator('main').innerText();
+  assert.match(privacy,/light or dark mode and whether you paused motion/);
+  assert.doesNotMatch(privacy,/lighting choice|Northern Lights|Blue Hour/i);
   assert.match(privacy, /Both waitlists require your first name and email address[.] A personal email is fine for either product[.]/);
   assert.match(privacy, /optional checkbox for early testing/);
   assert.match(privacy, /The business waitlist also requires a short introduction [(]up to 160 characters[)] about what you sell or what type of business you run/);
