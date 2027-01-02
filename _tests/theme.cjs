@@ -30,7 +30,9 @@ async function checkMode(page, dark) {
     footer: getComputedStyle(document.querySelector('footer')).backgroundColor
   }));
   const studio=await page.locator('.nav-shell').count();
-  const color=dark?'rgb(3, 7, 21)':'rgb(239, 246, 255)';
+  assert.equal(studio,1,'Shared navigation');
+  assert.equal(await page.locator('.look,#lighting,#light-panel,[data-preset]').count(),0,'Prism only');
+  const color=dark?'rgb(9, 21, 42)':'rgb(250, 249, 245)';
   assert.deepEqual(state, {
     theme: dark ? 'midnight' : 'light', tint: dark ? '#0F172A' : '#FFFFFF',
     scheme: dark ? 'dark' : 'light', checked: String(dark),
@@ -62,9 +64,40 @@ async function checkControl(page) {
   if (page.viewportSize().width <= 720) await button.tap();
   else await button.click();
   await checkMode(page, true);
-  await button.press('Space');
-  // A mobile engine can finish the synthesized click after keyup returns.
-  await page.waitForFunction(() => document.documentElement.dataset.theme==='light',null,{timeout:1500});
+  // Verify a new keyboard interaction in its own focused state after the
+  // touch/mouse activation. Use page.keyboard rather than combining focus
+  // and key dispatch inside locator.press (suspected timing issue on Linux mobile CI).
+  await button.focus();
+  await page.waitForFunction(() => document.activeElement === document.querySelector('.palette'), null, {timeout:1500});
+  await page.evaluate(() => {
+    const switchButton = document.querySelector('.palette');
+    window.__themeAuditEvents = [];
+    window.__themeAuditController = new AbortController();
+    for (const type of ['keydown','keyup','click','blur']) {
+      switchButton.addEventListener(type, event => {
+        window.__themeAuditEvents.push({type,key:event.key,detail:event.detail,
+          focused:document.activeElement===switchButton,theme:document.documentElement.dataset.theme});
+      }, {signal:window.__themeAuditController.signal});
+    }
+  });
+  await page.keyboard.press('Space');
+  // Do not retry the activation or extend the deadline. The event trace
+  // identifies whether the key, focus, native click or application failed.
+  await page.waitForFunction(() => document.documentElement.dataset.theme==='light',null,{timeout:1500}).catch(async error => {
+    const state=await page.evaluate(() => ({
+      events:window.__themeAuditEvents,focus:document.activeElement?.id,
+      theme:document.documentElement.dataset.theme,visibility:document.visibilityState,
+      hasFocus:document.hasFocus()
+    }));
+    throw Error(page.url()+' '+page.viewportSize().width+' Space failed: '+JSON.stringify(state)+' '+error.message);
+  });
+  await checkMode(page, false);
+  const events=await page.evaluate(() => {
+    window.__themeAuditController.abort();
+    return window.__themeAuditEvents;
+  });
+  assert.deepEqual(events.filter(e=>e.type==='keydown'||e.type==='keyup').map(e=>[e.type,e.key,e.focused]), [['keydown',' ',true],['keyup',' ',true]], 'Actual keyboard activation');
+  assert.equal(events.filter(e=>e.type==='click'&&e.detail===0).length,1,'Exactly one native keyboard click');
   await checkMode(page, false);
 }
 
@@ -120,7 +153,7 @@ async function checkVisits(browser, origin, configure, local) {
         await configure(plain);
         await plain.goto(origin);
         assert.ok(await plain.locator('.palette').isHidden());
-        assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(239, 246, 255)');
+        assert.equal(await plain.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(250, 249, 245)');
         assert.equal(await plain.locator('#products .quick-link:visible').count(),2);
         await plain.locator('#tour>summary').click();
         assert.equal(await plain.locator('.card-join:visible').count(),2);

@@ -22,7 +22,7 @@ async function checkHeader(page, compact, open, zoom) {
     return {viewport: innerWidth, scroll: document.documentElement.scrollWidth, rects, collisions};
   });
   const expected = ['Brand', 'Dark mode'];
-  if (compact) expected.push('Look','Menu'); else expected.push('Follow');
+  if (compact) expected.push('Reduced motion is on','Menu'); else expected.push('Follow');
   if (!compact || open) {
     expected.push('Products', 'Updates', 'Blog', 'About', 'FAQ', 'Get in touch');
   }
@@ -57,7 +57,7 @@ async function checkRoute(context, route, zoom) {
       document.body.style.zoom = String(z);
       await document.fonts.ready;
     }, zoom);
-    const compact = !['/privacy/', '/terms/'].includes(route);
+    const compact = true;
     const menu = page.locator('#menu-button');
     await checkHeader(page, compact, false, zoom);
     if (compact) {
@@ -76,13 +76,9 @@ async function checkRoute(context, route, zoom) {
       await checkHeader(page,false,true,zoom);
       await follow.click();
     } else {
-      const look=page.locator('.look>summary');
-      await look.click();
-      for(const id of ['#lighting','#motion']){
-        const bounds=await page.locator(id).boundingBox();
-        assert.ok(bounds && bounds.x>=0 && bounds.x+bounds.width<=page.viewportSize().width+1 && bounds.height>=44,id+' usable');
-      }
-      await look.click();
+      const motion=page.locator('#motion');
+      assert(await motion.isVisible() && await motion.isDisabled());
+      assert.equal(await page.locator('#lighting,.look,#light-panel').count(),0);
     }
     const control = page.getByRole('switch', {name: 'Dark mode', exact: true});
     await control.click();

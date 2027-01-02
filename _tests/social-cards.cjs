@@ -13,7 +13,7 @@ const live = process.argv.includes('--live');
 const readText = file=>read(file).toString('utf8').replaceAll('\r\n','\n');
 const productRoutes = ['development/lifenook/','development/business/'];
 const sitemap = [...readText('sitemap.xml').matchAll(/<loc>https:\/\/brightwell\.studio\/([^<]*)<\/loc>/g)].map(m=>m[1]);
-assert.deepEqual(pages.map(row=>row[0]).sort(),[...sitemap,...productRoutes].sort());
+assert.deepEqual(pages.map(row=>row[0]).sort(),[...sitemap,'development/',...productRoutes].sort());
 const files = new Map([['/robots.txt','robots.txt']]);
 for(const [route,key,title,desc] of pages) {
   files.set('/'+route,route+'index.html');

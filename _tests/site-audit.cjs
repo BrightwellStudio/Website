@@ -20,6 +20,53 @@ function geometry(){
   const bad=new Set();
   const report=(e,reason)=>bad.add(reason+' '+(e.id||e.getAttribute('aria-label')||e.className||e.innerText?.trim()||e.tagName).slice(0,39));
   if(document.documentElement.scrollWidth>innerWidth+1)bad.add('page width '+document.documentElement.scrollWidth+' > '+innerWidth);
+  // aria-hidden art can still be wrong in the rendered card. Inspect it before the accessibility filter.
+  for(const list of document.querySelectorAll('#updates,#posts,.index-posts,.update-section')){
+    const dates=[...list.querySelectorAll('time[datetime]')];
+    let previous='9999-12-31';
+    for(const time of dates){
+      const date=time.dateTime;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date)))report(time,'invalid date');
+      if(date>previous)report(time,'newer entry below older entry');
+      previous=date;
+    }
+    for(const item of list.querySelectorAll('article.post-feature,figure.update-shot,:scope > a[href*="development/"]')){
+      if(!item.querySelector('time[datetime]'))report(item,'missing date');
+    }
+  }
+  for(const card of document.querySelectorAll('.post-feature:has(.cover-art)')){
+    const art=card.querySelector('.cover-art,.story-art,.peek');
+    const frame=art.matches('.cover-art')?art:card;
+    const bounds=frame.getBoundingClientRect();
+    if(!shown(art)&&innerWidth>=360)report(card,'missing card art');
+    for(const el of card.querySelectorAll('.cover-art img,.cover-art svg,.peek,.story-art')){
+      if(!shown(el))continue;
+      const r=el.getBoundingClientRect();
+      if(r.left<bounds.left-1||r.top<bounds.top-1||r.right>bounds.right+1||r.bottom>bounds.bottom+1)
+        report(card,'cropped card artwork');
+      if(el.matches('img')&&!el.closest('.river-art')&&getComputedStyle(el).objectFit==='cover')
+        report(card,'unreviewed image crop');
+      for(const label of el.querySelectorAll('text')){
+        const b=label.getBoundingClientRect();
+        if(b.left<r.left||b.top<r.top||b.bottom>r.bottom||b.right>r.right)report(card,'clipped illustration label');
+      }
+    }
+  }
+  for(const link of document.querySelectorAll('a[target="_blank"],a[href^="https://"]')){
+    if(!link.relList.contains('noopener')||!link.relList.contains('noreferrer'))report(link,'external link protection');
+  }
+  if(location.pathname==='/blog/'){
+    const posts=[...document.querySelectorAll('.field-notes a')];
+    if(posts.length!==4||posts.some(a=>!a.querySelector('time[datetime]')||a.querySelector('img')||!a.pathname.startsWith('/blog/')))bad.add('Review field notes pairing and dates');
+    if(!getComputedStyle(document.querySelector('.field-mast'),'::before').backgroundImage.includes('desoto-fields.webp'))bad.add('Field notes artwork');
+  }
+  if(location.pathname==='/'){
+    if(!getComputedStyle(document.querySelector('#about')).backgroundImage.includes('desoto-fields.webp'))bad.add('DeSoto banner');
+    for(const card of document.querySelectorAll('.choices article')){
+      const demo=card.querySelector('.sampler');
+      if(!shown(demo)||demo.scrollWidth>demo.clientWidth+1)report(card,'sample not in frame');
+    }
+  }
   const elements=[...document.querySelectorAll('a,button,summary,.open-image img,h1,h2,h3,p,th,td,label,figcaption')].filter(shown);
   const controls=[];
   for(const el of elements) {
@@ -145,7 +192,21 @@ async function routes(browser,width,reader){
         assert.equal(await p.locator('#products #lifenook-interest:visible,#products #business-interest:visible').count(),2);
         assert.equal(await p.locator('#tour').evaluate(el=>el.open),false);
         for (const issue of await p.evaluate(geometry))check(false,id+' closed '+issue);
+        const groceries='#day label:nth-of-type(2)';
+        await click(groceries);
+        assert.equal(await p.locator('#done').innerText(),'2 of 3 done');
+        await click(groceries);
+        await click('#more'); await click('#more');
+        assert.equal(await p.locator('#number').innerText(),'12');
+        assert.match(await p.locator('#numbers').innerText(),/12 candles.*\$60/);
+        assert.match(await p.locator('#delta').innerText(),/Order covered/);
+        await click('#less'); await click('#less');
+        await click('.seg button[aria-controls=posts]');
+        assert(await p.locator('#posts').isVisible());
+        await click('.seg button[aria-controls=updates]');
+        assert(await p.locator('#updates').isVisible());
         await click('#tour > summary');
+        await p.locator('[data-record=estimate] img').waitFor({state:'attached'});
       }
       await p.evaluate(async()=>{
         // The closed image viewer has no source until a preview is chosen.
@@ -154,6 +215,15 @@ async function routes(browser,width,reader){
         await Promise.all(all.map(i=>i.decode()));
         if(all.some(i=>!i.naturalWidth))throw Error('Undecoded image');
       });
+      if(out&&(!route||route==='blog/'||route==='development/')){
+        const selector=route?'.index-posts':'.choices';
+        p.__capture=true;
+        try{
+          await p.locator(selector).screenshot({path:path.join(out,id+'cards.png'),animations:'disabled'});
+          if(!route)await p.locator('#updates').screenshot({path:path.join(out,id+'updates.png'),animations:'disabled'});
+        }finally{p.__capture=false}
+        await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      }
       assert.equal(await p.locator('main h1:visible').count(),1,id+' one active heading');
       assert.equal(await p.locator('.palette').count(),1);
       await p.locator('.palette').focus();

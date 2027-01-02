@@ -26,8 +26,8 @@ async function run(engine,width) {
   const off=async()=>assert.deepEqual(await page.evaluate(()=>[typeof window.fbq,typeof window.ttq]),['undefined','undefined']);
   const metaOff=async()=>assert.equal(await page.evaluate(()=>typeof window.fbq),'undefined');
   const tikOff=async()=>assert.equal(await page.evaluate(()=>typeof window.ttq),'undefined');
-  const organicLinks=async()=>assert.deepEqual(await page.locator('.quick-link,.pill.cta,.card-join').evaluateAll(ls=>ls.map(a=>a.href)),Array(3).fill(Object.keys(waitlists).map(form=>site+'/signup/?form='+form)).flat());
-  const paidMetaLinks=async()=>assert.deepEqual(await page.locator('.quick-link,.pill.cta,.card-join').evaluateAll(ls=>ls.map(a=>a.href)),Array(3).fill(Object.keys(waitlists).map(form=>site+'/signup/?form='+form+'&utm_source=facebook&utm_medium=paid_social')).flat());
+  const organicLinks=async()=>assert.deepEqual(await page.locator('.quick-link,.pill.cta,.card-join').evaluateAll(ls=>ls.map(a=>a.href)),Array(2).fill(Object.keys(waitlists).map(form=>site+'/signup/?form='+form)).flat());
+  const paidMetaLinks=async()=>assert.deepEqual(await page.locator('.quick-link,.pill.cta,.card-join').evaluateAll(ls=>ls.map(a=>a.href)),Array(2).fill(Object.keys(waitlists).map(form=>site+'/signup/?form='+form+'&utm_source=facebook&utm_medium=paid_social')).flat());
   const leadCount=()=>events.filter(x=>x[1]==='Lead').length;
   const geometry=async()=>{const m=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(m.scroll<=m.width,JSON.stringify(m));};
   async function checkReceiptZoom(){

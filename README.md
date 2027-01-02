@@ -6,13 +6,13 @@ The site introduces the studio, Your LifeNook, the small-business management pla
 
 ### Website and waitlists
 
-All nine waitlist links open `/signup/?form=lifenook` or `/signup/?form=business` on Brightwell. Only that page loads the chosen Tally form. A direct Tally link stays available if the embedded form fails or scripts are disabled. Submitting a published form creates a real record, even from a private preview. The automated tests verify URLs and browser behavior without sending entries. The studio contact email is a separate channel.
+All seven homepage waitlist links open `/signup/?form=lifenook` or `/signup/?form=business` on Brightwell. Only that page loads the chosen Tally form. A direct Tally link stays available if the embedded form fails or scripts are disabled. Submitting a published form creates a real record, even from a private preview. The automated tests verify URLs and browser behavior without sending entries. The studio contact email is a separate channel.
 
 The two embedded waitlists follow the shared Brightwell theme control. Tally serves one dark design per form. Light mode uses a site-side CSS filter on the frame, including its logo and verification images. Switching to dark mode shows the original colors without navigating or clearing answers. Forced colors and the beta and pilot applications skip this adjustment. Recheck both modes if the Tally palette changes. The direct Tally fallback uses the hosted colors.
 
 ### Signup attribution
 
-Ordinary visits open the embedded form without attribution or tracking prompts. Recognized paid Meta visits and consented paid TikTok visits use the same page with the appropriate campaign settings. The optional Google tag loads only on a confirmed submission from the expected Tally frame after consent. Form answers never enter the event. Use the Tally responses for total submissions and the GA4 generate_lead key event for the consenting subset. Direct Tally visits skip GA4. Ad labels describe a link and do not prove a unique ad impression.
+Ordinary visits open the embedded form without attribution or tracking prompts. The exact YouTube waitlist links (`form=business` with `shop_shorts` and `form=lifenook` with `channel`, in the order `form`, `utm_source=youtube`, `utm_medium=organic_social`, `utm_campaign`) send fixed labels to the Tally embed and fallback only. They do not activate analytics or pixels. Recognized paid Meta visits and consented paid TikTok visits use the same page with the appropriate campaign settings. The optional Google tag loads only on a confirmed submission from the expected Tally frame after consent. Form answers never enter the event. Use the Tally responses for total submissions and the GA4 generate_lead key event for the consenting subset. Direct Tally visits skip GA4. Ad labels describe a link and do not prove a unique ad impression.
 
 Run `node _scripts/fingerprint-css.cjs` after changing the scripts, then `node --test _tests/campaign.cjs`. Use only numeric campaign and ad IDs for standard paid links. The LifeNook Messenger campaign also accepts lifenook_beta and work or study. Keep personal details out of URLs.
 
@@ -38,7 +38,7 @@ Run `node _tests/tiktok.cjs` with the same Playwright setup as browser QA. All n
 
 ### Social previews
 
-The initial HTML contains X and Open Graph tags. Use the homepage to share the mobile planner and sample inventory together. For individual links, use `/development/lifenook/` and `/development/business/`. These pages reuse the corresponding development sections and are kept outside the sitemap to avoid duplicate listings.
+The initial HTML contains X and Open Graph tags. Use the homepage to share the mobile planner and sample inventory together. For individual links, use `/development/lifenook/` and `/development/business/`. These pages reuse the corresponding development sections. All three development routes, including `/development/`, retain `noindex,nofollow` and stay out of the eight-page sitemap. They remain reachable via links. This is not access control.
 
 To render new images using the browser QA installation from the repository root, run `node _scripts/social-cards.cjs ../Card-exports`. Check the results before applying them with `node _scripts/link-previews.cjs ../Card-exports`.
 
@@ -48,13 +48,19 @@ Run `node _tests/social-cards.cjs` for loopback tests. After deployment, run `no
 
 ### Light and Midnight
 
-The public pages start in Light. The header switch stores only the selected value (`light` or `midnight`) under `brightwell.theme` in local storage. If storage is unavailable, the switch works until navigation. Without scripts, Light remains usable and the switch stays hidden.
+The public pages start in Prism Blue Light. The separate motion control remembers pause/resume, and the OS reduced-motion setting takes precedence. The header switch stores only the selected value (`light` or `midnight`) under `brightwell.theme` in local storage. If storage is unavailable, the switch works until navigation. Without scripts, Light remains usable and the switch stays hidden.
 
 Edit `_scripts/theme.js` for switch behavior. Campaign filtering lives in `_scripts/campaign.js`. The site uses `_scripts/campaign-links.js` and the isolated signup page uses `_scripts/signup.js`. Run `node _scripts/fingerprint-css.cjs` to update the inline copy and its exact Content Security Policy hash alongside the stylesheet on every page. Never grant general script permission. To verify a release, try a fresh browser profile, switch to Midnight, refresh, open Updates, and return in a new tab. Switch back to Light and repeat.
 
+### Editorial review before a release
+
+Run the release audit. Open the generated cards and updates screenshots at 390 and 1440 px in both engines. Read each headline and teaser beside its artwork. What useful point does that image communicate to this reader? Replace or remove generic screenshots, empty states and illegible details. Confirm the whole subject is visible, including on hover, and that dates run newest first. Check the source capture too: CSS cannot fix a screenshot that is already clipped. Review all siblings when a repeated template fails.
+
+Record the result and evidence before updating the reviewed story/art mapping in _tests/site-audit.cjs. A passing geometry test alone does not count as editorial sign-off. Repeat the review on production.
+
 ### CSS release and visual QA
 
-The homepage, product, development and blog pages use `assets/space.css` and `_scripts/studio.js`. Privacy and terms retain `assets/prism.css`. Edit the appropriate source, run `node _scripts/fingerprint-css.cjs` and commit the regenerated CSS and affected public page references together. Keep prior fingerprinted stylesheets available for cached HTML. The private invitation is separate. Previous stylesheet releases remain available for visitors with cached HTML. CI checks the stylesheet bytes, tests both Chromium and WebKit at representative phone, tablet and desktop widths, and validates the Tally destinations without submissions.
+The homepage, product, development and blog pages use `assets/space.css` and `_scripts/studio.js`. Privacy and terms share the same space.css and navigation but retain their separate tracking-free policy scripts. The homepage includes two working samples. Pricing images load only when visitors open the detailed tour. The blog uses a dated field-notes index, not cropped app screenshots. Edit the appropriate source, run `node _scripts/fingerprint-css.cjs` and commit the regenerated CSS and affected public page references together. Keep prior fingerprinted stylesheets available for cached HTML. The private invitation is separate. Previous stylesheet releases remain available for visitors with cached HTML. CI checks the stylesheet bytes, tests both Chromium and WebKit at representative phone, tablet and desktop widths, and validates the Tally destinations without submissions.
 
 ### Release verification
 
@@ -81,7 +87,7 @@ The planner signals, stars, hanging signs and tool icons loop while visible. The
 
 ### Homepage performance
 
-The homepage preloads the selected product screenshot, including the product restored on a campaign reload. Other views defer loading until needed. Keep the ordinary image links at full resolution for the viewer. The hero reuses its trace and Northern Lights gradients. The footer starts drawing on entering the viewport. The screenshot viewer suspends the background animation until it closes.
+The homepage preloads the selected product screenshot, including the product restored on a campaign reload. Other views defer loading until needed. Keep the ordinary image links at full resolution for the viewer. The gallery reuses its Prism Blue canvas and varies opacity without continuous repainting. The footer starts drawing on entering the viewport. The screenshot viewer suspends the background animation until it closes.
 
 The homepage state name uses a small subset of the included Newsreader italic font. The complete face is retained for other characters. See `assets/fonts/newsreader-OFL.txt`. To rebuild the subset if the text changes, update the Unicode range in `assets/space.css` as well. FontTools 4.69.1 with WOFF support produced this file. The leading space is intentional.
 

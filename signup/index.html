@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-H1uPIZOkNTFaZngQgx5DizGmAB8Maavy4OIRv05JuBg=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' https://*.google-analytics.com; font-src 'self'; style-src 'unsafe-inline'; frame-src https://tally.so; script-src 'sha256-igQXresDffGr4EMiqzpJ5K8eWrUaYCN9FBNQv9iZovk=' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com">
 <title>Sign up | Brightwell Studio</title>
 <link rel="icon" href="/assets/favicon.svg">
 <style>
@@ -182,11 +182,18 @@ function canMeasureLead() {
       return;
     }
     const id = forms.get(key);
+    // Exact waitlist-specific YouTube links only. Keep these labels out of GA4 and ad measurement.
+    const campaign = key === 'business' ? 'shop_shorts' : key === 'lifenook' ? 'channel' : null;
+    const referral = 'utm_source=youtube&utm_medium=organic_social&utm_campaign=' + campaign;
+    const viaYouTube = campaign && location.pathname === '/signup/' && !location.hash &&
+      location.search === '?form=' + key + '&' + referral;
+    const tallyTags = viaYouTube ? referral : tags.toString();
+    if (viaYouTube) document.querySelector('#youtube-note').hidden = false;
     // Only these two forms use the dark Tally palette. Never reload a form to switch colors.
     if (key === 'lifenook' || key === 'business') frame.className = 'waitlist';
     const clean = new URL('/signup/',location.origin);
     clean.searchParams.set('form',key);
-    tags.forEach((value,name) => clean.searchParams.set(name,value));
+    new URLSearchParams(tallyTags).forEach((value,name) => clean.searchParams.set(name,value));
     const viaMeta = ['lifenook','business'].includes(key) && location.pathname === '/signup/' && !location.hash && location.search === '?form=' + key + '&via=meta';
     const viaTikTok = (key === 'lifenook' || key === 'business') &&
       location.pathname === '/signup/' && !location.hash &&
@@ -202,7 +209,7 @@ function canMeasureLead() {
     document.querySelector('#signup-title').textContent = title;
     document.querySelector('#alternatives').hidden = true;
     document.querySelector('#signup').hidden = false;
-    document.querySelector('#direct').href = 'https://tally.so/r/' + id + (tags.size ? '?' + tags : '');
+    document.querySelector('#direct').href = 'https://tally.so/r/' + id + (tallyTags ? '?' + tallyTags : '');
     const consent = document.querySelector('#analytics');
     const analyticsAllowed = () => navigator.globalPrivacyControl !== true && navigator.doNotTrack !== '1';
     const eligible = enabled && location.origin === 'https://brightwell.studio' &&
@@ -268,7 +275,7 @@ function canMeasureLead() {
       script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurement;
       document.head.append(script);
     });
-    frame.src = 'https://tally.so/embed/' + id + '?alignLeft=1' + (tags.size ? '&' + tags : '');
+    frame.src = 'https://tally.so/embed/' + id + '?alignLeft=1' + (tallyTags ? '&' + tallyTags : '');
   });
 })();
 </script>
@@ -277,7 +284,7 @@ function canMeasureLead() {
 <main>
 <header>
 <a href="/"><img src="/assets/favicon.svg" alt="" width="34" height="34">Brightwell Studio</a>
-<a href="/privacy/" aria-label="Privacy policy" target="_blank" rel="noreferrer">Privacy</a>
+<a href="/privacy/" aria-label="Privacy policy" target="_blank" rel="noopener noreferrer">Privacy</a>
 <button class="palette" id="appearance" aria-label="Dark mode" role="switch" aria-checked="false" title="Switch to dark mode">
 <svg class="moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9.1 9.1 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg>
 <svg class="sun" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
@@ -285,17 +292,18 @@ function canMeasureLead() {
 </header>
 <section id="alternatives">
 <h1>Join a waitlist</h1>
-<a data-form="lifenook" href="https://tally.so/r/9NOGxX" rel="noreferrer">Your LifeNook →</a>
-<a data-form="business" href="https://tally.so/r/WJP9QR" rel="noreferrer">Small Business Software →</a>
+<a data-form="lifenook" href="https://tally.so/r/9NOGxX" rel="noopener noreferrer">Your LifeNook →</a>
+<a data-form="business" href="https://tally.so/r/WJP9QR" rel="noopener noreferrer">Small Business Software →</a>
 </section>
 <section id="signup" hidden>
 <h1 id="signup-title"></h1>
+<p id="youtube-note" hidden>Tally saves the YouTube link label with your response so we can count signups from YouTube.</p>
 <label id="choice" hidden><input id="analytics" type="checkbox" autocomplete="off"><span>Optional. Allow Google Analytics to use cookies to count my signup and ad source. Tally saves ad labels with my response either way. Google Analytics gets no form answers.</span></label>
-<label id="lead-choice" hidden><input id="share-lead" type="checkbox" autocomplete="off"><span>Optional. Let TikTok use cookies to measure this signup and personalize ads. If you join, TikTok gets the waitlist name and completion, never your answers. <a href="/privacy/#tiktok" target="_blank" rel="noreferrer">Privacy details</a></span></label>
+<label id="lead-choice" hidden><input id="share-lead" type="checkbox" autocomplete="off"><span>Optional. Let TikTok use cookies to measure this signup and personalize ads. If you join, TikTok gets the waitlist name and completion, never your answers. <a href="/privacy/#tiktok" target="_blank" rel="noopener noreferrer">Privacy details</a></span></label>
 <div class="form-panel">
 <iframe id="signup-frame" referrerpolicy="no-referrer" title="Brightwell Studio signup form hosted by Tally"></iframe>
 </div>
-<footer><a id="direct" rel="noreferrer">Trouble loading? Open in Tally ↗</a><a href="mailto:hello@brightwell.studio">Contact us</a></footer>
+<footer><a id="direct" rel="noopener noreferrer">Trouble loading? Open in Tally ↗</a><a href="mailto:hello@brightwell.studio">Contact us</a></footer>
 </section>
 </main>
 </body>

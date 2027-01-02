@@ -13,7 +13,7 @@ const sourceCss = fs.readFileSync(path.join(root,'assets/space.css'));
 const legacy=fs.readFileSync(path.join(root,'assets/prism.css'));
 const legacyStyles='/assets/prism.'+crypto.createHash('sha256').update(legacy).digest('hex').slice(0,12)+'.css';
 assert.deepEqual(fs.readFileSync(path.join(root,legacyStyles)),legacy);
-const sheetFor=route=>['privacy/','terms/'].includes(route)?legacyStyles:stylesheet;
+const sheetFor=()=>stylesheet;
 const hash = crypto.createHash('sha256').update(sourceCss).digest('hex').slice(0,12);
 const stylesheet = '/assets/space.'+hash+'.css';
 assert.deepEqual(fs.readFileSync(path.join(root,stylesheet)),sourceCss,'Versioned CSS matches the editable source');
@@ -31,7 +31,7 @@ for (const page of [...pages, ...sharePages]) {
 }
 console.log('PASS: nine site pages and two product pages reference a matching fingerprinted stylesheet');
 const homeSource=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const homeFiles=new Set([...homeSource.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map(m=>m[1]).concat([...sourceCss.toString().matchAll(/url\("([^"]+\.woff2)"\)/g)].map(m=>'assets/'+m[1]), [stylesheet.slice(1),'index.html']));
+const homeFiles=new Set([...homeSource.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map(m=>m[1]).concat([...sourceCss.toString().matchAll(/url\("([^"]+\.woff2)"\)/g)].map(m=>'assets/'+m[1]), [stylesheet.slice(1),'assets/desoto-fields.webp','index.html']));
 assert.ok([...homeFiles].every(f=>!f.includes('://')&&!f.startsWith('/')),'Homepage assets are same-origin relative paths');
 const transferBudget=[...homeFiles].reduce((sum,f)=>sum+fs.statSync(path.join(root,f)).size,0);
 assert.ok(transferBudget<=1100000,'Homepage source asset budget: '+transferBudget);
@@ -71,7 +71,7 @@ async function guardLive(page) {
 function verifySitemapContents(xml) {
   assert.match(xml,/http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9/);
   const found = [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m=>m[1]).sort();
-  assert.deepEqual(found,pages.map(route=>origin+route).sort(),'Sitemap contains exactly the expected public URLs');
+  assert.deepEqual(found,pages.filter(route=>route!=='development/').map(route=>origin+route).sort(),'Sitemap contains exactly the expected public URLs');
 }
 async function waitForDeployment() {
   // Check that the live routes point at the new immutable stylesheet. HTML delivery
@@ -293,7 +293,7 @@ async function verifyNavigation(browser) {
         const box=el.getBoundingClientRect();
         return box.top>=-1 && box.bottom<=innerHeight+1 && box.left>=-1 && box.right<=innerWidth+1;
       }),'Ad choices should fit the screen at 200% zoom');
-      if (!route) assert.equal(await panel.evaluate(el=>getComputedStyle(el.querySelector('a')).color),'rgb(36, 76, 204)','Light mode privacy links use the dark blue accent');
+      if (!route) assert.equal(await panel.evaluate(el=>getComputedStyle(el.querySelector('a')).color),'rgb(23, 71, 188)','Light mode privacy links use the dark blue accent');
       await page.getByRole('button',{name:'Close without changes'}).click();
       assert.ok(await page.locator('#ad-choices').isHidden());
       assert.deepEqual(await page.evaluate(()=>['meta','tiktok'].map(k=>localStorage.getItem('brightwell.'+k+'.v1'))),[null,null]);
@@ -330,13 +330,14 @@ async function verifyMotion(browser,width) {
         window.rayPaints=0;
         ctx.clearRect=(...args)=>{ window.rayPaints++; clear(...args); };
       });
-      await page.waitForFunction(()=>window.rayPaints>=2);
+      const moving=async()=>page.waitForFunction(before=>getComputedStyle(document.getElementById('rays')).opacity!==before,await page.locator('#rays').evaluate(el=>getComputedStyle(el).opacity),{timeout:5000});
+      await moving();
       await page.locator('#enlarge').click();
       const paints=await page.evaluate(()=>window.rayPaints);
       await page.waitForFunction(t=>performance.now()-t>300,await page.evaluate(()=>performance.now()));
       assert.equal(await page.evaluate(()=>window.rayPaints),paints,'Do not redraw behind the screenshot viewer');
       await page.keyboard.press('Escape');
-      await page.waitForFunction(n=>window.rayPaints>n,paints);
+      await moving();
     }
     assert.equal(await page.locator('#spot').getAttribute('width'),null,'Do not size a full-width footer canvas on first paint');
     await show('.nook-stars');
@@ -347,7 +348,7 @@ async function verifyMotion(browser,width) {
     await show('.diagram');
     const values=()=>page.locator('.diagram .pulse').evaluateAll(nodes=>nodes.map(el=>{
       const style=getComputedStyle(el);
-      return [style.animationIterationCount,style.animationPlayState,style.strokeDashoffset];
+      return [style.animationIterationCount,style.animationPlayState,style.opacity];
     }));
     // Previous version stopped after 4.2 seconds plus a 460 ms stagger.
     await page.waitForTimeout(6700);
@@ -355,7 +356,7 @@ async function verifyMotion(browser,width) {
     assert.equal(first.length,2);
     for(const [count,state] of first)assert.deepEqual([count,state],['infinite','running']);
     await page.waitForFunction(previous=>[...document.querySelectorAll('.diagram .pulse')].every((e,i)=>
-      getComputedStyle(e).strokeDashoffset!==previous[i][2]),first,{timeout:3500});
+      getComputedStyle(e).opacity!==previous[i][2]),first,{timeout:3500});
     await page.locator('#order').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await page.waitForFunction(()=>!document.querySelector('.diagram').classList.contains('in-frame'),null,{timeout:4000});
     assert((await values()).every(v=>v[1]==='paused'));
@@ -419,7 +420,15 @@ async function check(browser, width) {
       assert.equal(await primary.getAttribute('href'),targets[i]);
       assert.equal(await primary.getAttribute('rel'),'noreferrer');
       const b=await primary.boundingBox();
-      assert(b && b.height>=44 && b.y>=0 && b.y+b.height<=844,form+' waitlist within first screen '+JSON.stringify(b));
+      assert(b && b.height>=44,form+' accessible waitlist target');
+      const jump=page.locator('.jump a[href="#order"]');
+      if(i && await jump.isVisible()){
+        const j=await jump.boundingBox();
+        assert(j.y>=0 && j.y+j.height<=844,'Business shortcut visible on first screen');
+        await jump.click();
+        await page.waitForFunction(()=>document.getElementById('business-interest').getBoundingClientRect().bottom<=innerHeight);
+        assert((await primary.boundingBox()).y>=0,'Business waitlist visible after shortcut');
+      }else assert(b.y>=0 && b.y+b.height<=844,form+' waitlist within first screen '+JSON.stringify(b));
     }
     await page.locator('#tour>summary').click();
     for(const [i,product] of ['life','shop'].entries()){
@@ -446,7 +455,7 @@ async function check(browser, width) {
     for(const route of ['development/',...sharePages,...pages.slice(2)]){
       await assertPage(page,route);
       const links=await page.locator('a[href^="/signup/?form="]').evaluateAll(ls=>ls.map(a=>a.getAttribute('href')));
-      if(route==='development/')assert.deepEqual(links,targets);
+      if(route==='development/')assert.deepEqual(links,[targets[1],targets[0]]);
       if(sharePages.includes(route)){
         assert.deepEqual(links,[targets[sharePages.indexOf(route)]]);
         assert(await page.locator('.open-image').count()>=3);

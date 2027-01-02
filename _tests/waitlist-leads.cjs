@@ -143,7 +143,7 @@ async function run(engine, width) {
     await go('/');
     assert.equal(await page.locator('.choice.business .card-join').getAttribute('href'),'/signup/?form=business');
     await go('/development/?utm_source=tiktok&utm_medium=paid_social');
-    assert.equal(await page.locator('.update-actions a.button').last().getAttribute('href'),'/signup/?form=business&via=tiktok');
+    assert.deepEqual(await page.locator('.update-actions a.button').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),['/signup/?form=business&via=tiktok','/signup/?form=lifenook&via=tiktok']);
     await go('/development/lifenook/?ttclid=Ad_1');
     assert.ok(await page.locator('a[href="/signup/?form=lifenook&via=tiktok"]').count());
     await go(paid+'&name=private');
