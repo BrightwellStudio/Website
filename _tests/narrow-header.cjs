@@ -109,7 +109,7 @@ async function checkRoute(context, route, zoom) {
             catch (error) { failures.push(desc + ' ' + route + ' ' + error.message); }
           }
         } finally { await context.close(); }
-        if (start === failures.length) console.log('PASS', desc, 'eleven routes, menu, target sizes and theme controls');
+        if (start === failures.length) console.log('PASS', desc, pages.length, 'routes, menu, target sizes and theme controls');
       }
     } finally { await browser.close(); }
   }

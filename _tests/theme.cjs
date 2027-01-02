@@ -64,6 +64,9 @@ async function checkControl(page) {
   if (page.viewportSize().width <= 720) await button.tap();
   else await button.click();
   await checkMode(page, true);
+  // A touch click can arrive before the browser releases its pressed state.
+  // Separate the gestures without retrying Space or synthesizing a click.
+  await page.waitForFunction(() => !document.querySelector('.palette').matches(':active'), null, {timeout:1500});
   // Verify a new keyboard interaction in its own focused state after the
   // touch/mouse activation. Use page.keyboard rather than combining focus
   // and key dispatch inside locator.press (suspected timing issue on Linux mobile CI).
